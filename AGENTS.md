@@ -10,7 +10,7 @@ izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除�
 
 - Python 3.9 / Django 2.2.28（已 EOL）/ MySQL 5.7 / Redis / Celery 4.4.2 / gunicorn 19.9
 - **不要顺手做大版本升级**；升级（尤其 Django）是独立的 P2 计划，需要单独排期。
-- `requirements.txt` 已移除 `django-haystack`、`Whoosh`；`jieba` 保留（词云工具用，已改为函数内延迟导入）。
+- `requirements.txt` 已移除 `django-haystack`、`Whoosh`、`jieba`：搜索走 MySQL FULLTEXT n-gram，全站无 Python 分词依赖；词云图工具已下线（页面保留，接口返回下线提示）。
 
 ## 本地开发
 
@@ -21,7 +21,7 @@ izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除�
   - `python manage.py migrate` / `makemigrations`
   - `python manage.py clear_cache`（清 Django 缓存）
   - `django-admin compilemessages`（编译 locale 翻译）
-  - `celery -A izone worker -l info -B --pool=solo`（本地起 Celery，worker 与 beat 一体，与生产一致）
+  - `celery -A izone worker -l info -B --pool=solo --without-gossip --without-mingle --without-heartbeat`（本地起 Celery，worker 与 beat 一体，与生产一致）
 - **搜索无需构建索引**：已切换到 MySQL FULLTEXT，直接查询活库（旧的 `rebuild_index` 命令已随 haystack 移除）。
 
 ## 架构
@@ -56,7 +56,7 @@ izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除�
 
 ### Celery（2026-09-05 优化后，2026-09-11 补充配置）
 
-- **worker 与 beat 合并为单进程**：`celery -A izone worker -l info -B --pool=solo`（Celery 4.4 的嵌入式 beat 会作为子进程，实际是 supervisord + gunicorn master/worker + celery 共 4 个 Python 进程）
+- **worker 与 beat 合并为单进程**：`celery -A izone worker -l info -B --pool=solo --without-gossip --without-mingle --without-heartbeat`（Celery 4.4 的嵌入式 beat 会作为子进程，实际是 supervisord + gunicorn master/worker + celery 共 4 个 Python 进程）
 - 关键配置（`izone/settings.py`）：`prefetch_multiplier=1`；**`CELERY_TASK_ACKS_LATE=False`（默认收到即 ack，脚本执行/推送等非幂等任务重复执行代价高于丢失），仅 `update_cache` 显式 `acks_late=True`**；`result_expires=1 天`；`visibility_timeout=12 小时`
 - 任务定义在 `apps/easytask/tasks.py`：缓存刷新、友链检查、通知清理、百度推送、日访问量统计、feed 采集、session 清理、主机监控、动态脚本执行等
 - 任务实现注意：外呼一律带超时（feed 8s、友链/导航 5s）；批量校验用有界并发（友链 semaphore、导航 8 线程且线程内 `connection.close()`）；`execute_task` 有 300s 硬超时与 100KB 输出截断，只继承 PATH/HOME/LANG/TZ
@@ -72,7 +72,7 @@ izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除�
 ## 构建与部署约束（仅项目层面）
 
 - `supervisord.conf` 在 Dockerfile 中 `COPY` 进镜像：**改进程配置（gunicorn/celery 启动参数）= 改仓库文件 → 重新构建镜像 → 重启容器**，无法在运行中的容器里持久修改
-- gunicorn 固定 `--workers 1 --max-requests 1000 --max-requests-jitter 100`（2C2G 上防内存增长）
+- gunicorn 固定 `--workers 1 --preload --worker-tmp-dir /dev/shm --max-requests 400 --max-requests-jitter 50`（2C2G 上防内存增长；preload 让 worker 回收后直接从主进程 fork）
 - 生产 compose 不在本仓库，在服务器上独立维护；**服务器地址、SSH、部署命令等运维细节见本地记忆，勿写入本文件**
 - 遗留优化：Dockerfile 多阶段构建瘦身、INSTALLED_APPS 裁剪（需确认未用功能）、Django/celery/gunicorn 版本升级
 

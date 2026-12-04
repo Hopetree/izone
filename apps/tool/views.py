@@ -7,7 +7,6 @@ from blog.utils import add_views
 from .apis.bd_push import push_urls, get_urls
 from .apis.useragent import get_user_agent
 from .apis.docker_search import DockerSearch
-from .apis.word_cloud import jieba_word_cloud
 from .utils import IMAGE_LIST
 
 import re
@@ -134,15 +133,16 @@ def editor_view(request):
     return render(request, 'tool/editor.html')
 
 
-# 词云图
+# 词云图（功能已下线：页面保留，接口统一返回业务错误提示）
 @add_views('tool:word_cloud', '词云图')
 def word_cloud(request):
     if request.is_ajax() and request.method == "POST":
-        data = request.POST
-        text = data.get('text')
-        stop_text = data.get('stop_text')
-        res = jieba_word_cloud(text, stop_text)
-        return JsonResponse(res)
+        return JsonResponse({
+            'code': 40300,
+            'error': '词云图工具已下线，不再提供词频统计功能',
+            'message': 'word cloud tool is offline',
+            'data': {},
+        })
     return render(request, 'tool/word_cloud.html')
 
 

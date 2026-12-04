@@ -29,7 +29,6 @@ gunicorn==19.9.0
 html5lib==1.0.1
 idna==2.8
 importlib-metadata==6.6.0
-jieba==0.39
 kombu==4.6.11
 markdown-checklist==0.4.4
 Markdown==3.4.3
