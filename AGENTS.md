@@ -72,7 +72,7 @@ izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除�
 ## 构建与部署约束（仅项目层面）
 
 - `supervisord.conf` 在 Dockerfile 中 `COPY` 进镜像：**改进程配置（gunicorn/celery 启动参数）= 改仓库文件 → 重新构建镜像 → 重启容器**，无法在运行中的容器里持久修改
-- gunicorn 固定 `--workers 1 --preload --worker-tmp-dir /dev/shm --max-requests 400 --max-requests-jitter 50`（2C2G 上防内存增长；preload 让 worker 回收后直接从主进程 fork）
+- gunicorn 固定 `--workers 1 --worker-tmp-dir /dev/shm --max-requests 400 --max-requests-jitter 50`（2C2G 上防内存增长；未启用 preload，worker 回收时重新导入应用）
 - 生产 compose 不在本仓库，在服务器上独立维护；**服务器地址、SSH、部署命令等运维细节见本地记忆，勿写入本文件**
 - 遗留优化：Dockerfile 多阶段构建瘦身、INSTALLED_APPS 裁剪（需确认未用功能）、Django/celery/gunicorn 版本升级
 
