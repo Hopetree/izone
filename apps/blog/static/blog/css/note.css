@@ -1,5 +1,18 @@
 /* style.css —— 真正完美的三列瀑布流（2025 最稳方案） */
-* { margin:0; padding:0; box-sizing:border-box; }
+/* 只重置便签页内容区域，不能使用全局 * 规则：会连带清掉导航栏、搜索框等公共组件的 padding */
+.app-container *,
+.app-container *::before,
+.app-container *::after,
+.note-modal *,
+.note-modal *::before,
+.note-modal *::after,
+.note-viewer *,
+.note-viewer *::before,
+.note-viewer *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -133,7 +146,7 @@ body {
     padding: 12px !important;
     font-size: 14.5px !important;
 }
-.note-card dl, ol, ul {
+.note-card dl, .note-card ol, .note-card ul {
     margin-left: 1rem;
 }
 

@@ -26,7 +26,7 @@ def get_site_config_data():
 STATIC_VERSION = {
     'css_blog_base': '20240305.02',
     'css_blog_detail': '20261016.01',
-    'css_blog_night': '20260905.01',
+    'css_blog_night': '20261213.01',
 
     'js_blog_base': '20240305.01',
     'js_blog_article': '20240115.01',
@@ -34,6 +34,8 @@ STATIC_VERSION = {
 
     'css_tool_tool': '20241009.01',
     'js_tool_tool': '20241030.01',
+
+    'css_portinfo_index': '20261213.01',
 }
 
 
