@@ -48,6 +48,7 @@ urlpatterns = [
                   path('rss/', include(('rsshub.urls', 'rsshub'), namespace='rsshub')),
                   path('monitor/', include(('monitor.urls', 'monitor'), namespace='monitor')),
                   path('port/', include(('portinfo.urls', 'portinfo'), namespace='portinfo')),
+                  path('evolution/', include(('evolution.urls', 'evolution'), namespace='evolution')),
                   path('flow/', include(('flow.urls', 'flow'), namespace='flow')),
               ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)  # 加入这个才能显示media文件
 

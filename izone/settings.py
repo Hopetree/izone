@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     'rsshub',  # RSSHub，自定义第三方rss订阅
     'monitor',  # 服务监控
     'portinfo',  # 端口信息
+    'evolution',  # 模型进化史（单文件 HTML Demo）
     'flow',  # 流程图服务
     'scripts',  # 脚本分享
 ]

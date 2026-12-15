@@ -1,0 +1,96 @@
+{% extends "blog/base.html" %}
+{% load static %}
+
+{% block head_title %}模型进化史{% endblock %}
+{% block metas %}
+    <meta name="description" content="记录不同时间、不同大模型生成的单文件 HTML Demo，见证模型能力变迁">
+    <meta name="keywords" content="大模型,模型进化史,HTML,AI Demo">
+{% endblock %}
+
+{% block top-file %}
+    <link rel="stylesheet" href="{% static 'evolution/css/evolution.css' %}?v={{ static_version.css_evolution_index }}">
+{% endblock %}
+
+{% block base_content %}
+    <div class="container evolution-page">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb bg-white border-0 rounded-6 mb-2 py-2 f-15">
+                <li class="breadcrumb-item">
+                    <i class="fa fa-home mr-1"></i><a href="{% url 'blog:index' %}">首页</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">模型进化史</li>
+            </ol>
+        </nav>
+
+        <div class="evolution-head">
+            <h1 class="evolution-title"><i class="fa fa-history text-info mr-2"></i>模型进化史</h1>
+            <p class="evolution-subtitle">记录不同时间、不同大模型生成的单文件 HTML Demo</p>
+        </div>
+
+        <div class="card border-0 rounded-6 evolution-filter-card mb-3">
+            <div class="card-body py-3 px-3 px-md-4">
+                <div class="evolution-filter-row">
+                    <span class="evolution-filter-label">模型</span>
+                    <div class="evolution-filter-options">
+                        {% for option in model_options %}
+                            <a class="evolution-filter-chip{% if option.active %} active{% endif %}"
+                               href="{{ option.url }}">{{ option.label }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="evolution-filter-row">
+                    <span class="evolution-filter-label">系列</span>
+                    <div class="evolution-filter-options">
+                        {% for option in series_options %}
+                            <a class="evolution-filter-chip{% if option.active %} active{% endif %}"
+                               href="{{ option.url }}">{{ option.label }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="evolution-result">
+            共 {{ items|length }} 条记录{% if selected_model or selected_series %}（全部 {{ total_count }} 条）{% endif %}
+        </div>
+
+        {% if items %}
+            <div class="evolution-grid">
+                {% for item in items %}
+                    <a class="card border-0 rounded-6 evolution-card"
+                       href="{% url 'evolution:detail' item.slug %}"
+                       target="_blank" rel="noopener noreferrer"
+                       aria-label="打开 {{ item.title }}，{{ item.model }}，{{ item.date }}">
+                        <div class="evolution-cover">
+                            {% if item.cover %}
+                                <img src="{% static item.cover %}?v={{ static_version.css_evolution_index }}"
+                                     alt="{{ item.title }} 预览图" loading="lazy">
+                            {% else %}
+                                <span class="evolution-cover-placeholder"><i class="fa fa-file-code-o"></i></span>
+                            {% endif %}
+                        </div>
+                        <div class="evolution-card-bar">
+                            <span class="evolution-model" title="{{ item.model }}">{{ item.model }}</span>
+                            <span class="evolution-date">{{ item.date }}</span>
+                        </div>
+                        {% if item.event %}
+                            <div class="evolution-event">
+                                <div class="evolution-event-head">
+                                    <span class="evolution-event-title"><i class="fa fa-flag-o mr-1"></i>{{ item.event.title }}</span>
+                                    <span class="evolution-event-date">{{ item.event.date }}</span>
+                                </div>
+                                <p class="evolution-event-desc">{{ item.event.description }}</p>
+                            </div>
+                        {% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card border-0 rounded-6 evolution-empty">
+                <i class="fa fa-folder-open-o evolution-empty-icon"></i>
+                <p class="mb-2">没有符合条件的记录</p>
+                <a href="{% url 'evolution:index' %}">清除筛选</a>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

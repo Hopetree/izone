@@ -37,6 +37,11 @@
                        href="{{ tool_url }}">在线工具</a>
                 </li>
             {% endif %}
+            <li class="nav-item">
+                {% url 'evolution:index' as evolution_url %}
+                <a class="nav-link py-md-3 {% if request.path == evolution_url %}active{% endif %}"
+                   href="{{ evolution_url }}">模型进化史</a>
+            </li>
 
             <li class="nav-item dropdown d-xs-block d-sm-none d-lg-block">
                 {% url 'webstack:webstack_index' as webstack_index_url %}

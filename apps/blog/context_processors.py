@@ -36,6 +36,7 @@ STATIC_VERSION = {
     'js_tool_tool': '20241030.01',
 
     'css_portinfo_index': '20261213.01',
+    'css_evolution_index': '20261215.03',
 }
 
 
