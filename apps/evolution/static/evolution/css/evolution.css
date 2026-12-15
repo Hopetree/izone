@@ -1,24 +1,7 @@
 /* 模型进化史列表页 */
 .evolution-page {
-    padding-top: .25rem;
+    padding-top: .75rem;
     padding-bottom: 1rem;
-}
-
-.evolution-head {
-    margin-bottom: 1rem;
-}
-
-.evolution-title {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 600;
-    color: var(--izone-font-1);
-}
-
-.evolution-subtitle {
-    margin: .3rem 0 0;
-    color: var(--izone-font-3);
-    font-size: .82rem;
 }
 
 /* 条件过滤 */
@@ -69,12 +52,6 @@
 .evolution-filter-chip.active {
     background-color: #17a2b8;
     color: #fff;
-}
-
-.evolution-result {
-    margin-bottom: .65rem;
-    color: var(--izone-font-3);
-    font-size: .78rem;
 }
 
 /* 卡片网格：只展示预览画面 + 模型 + 日期 */
