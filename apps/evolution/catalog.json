@@ -39,7 +39,7 @@
       "event": {
         "date": "2026-12-14",
         "title": "DeepSeek 发布 V4.1-Flash-1214",
-        "description": "Agent 能力全面提升，支持 Computer Use 与并行工具调用，网页端、App、API 同步上线并开源权重；本作品为次日基于该版本的 SVG 动画实测。"
+        "description": "Agent 与 Computer Use 能力全面提升，支持并行工具调用，网页端/App/API 同步上线并开源权重；本作品为次日在 ZCode 基于该版本的 SVG 动画实测。"
       },
       "source": "daily-tasks/archive/2026-12/2026-12-15-pelican-bicycle/artifacts/pelican-riding-bicycle-2026-12-15-deepseek-v4.1-flash.html"
     }
