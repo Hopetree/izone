@@ -50,17 +50,26 @@ class EvolutionCatalogTests(SimpleTestCase):
             return view.get_context_data()
 
         all_context = context_for()
-        self.assertGreaterEqual(len(all_context['items']), 1)
+        self.assertGreaterEqual(len(all_context['items']), 2)
         self.assertEqual(len(all_context['model_options']), len({i['model'] for i in all_context['items']}) + 1)
         self.assertEqual(len(all_context['series_options']), len({i['series'] for i in all_context['items']}) + 1)
+        dates = [item['date'] for item in all_context['items']]
+        self.assertEqual(dates, sorted(dates, reverse=True))
 
         item = all_context['items'][0]
         same_model = context_for('?model=' + item['model'])
         self.assertTrue(all(i['model'] == item['model'] for i in same_model['items']))
-        self.assertEqual(len(same_model['items']), len(all_context['items']))
+        self.assertEqual(
+            len(same_model['items']),
+            len([i for i in all_context['items'] if i['model'] == item['model']]),
+        )
 
         same_series = context_for('?series=' + item['series'])
         self.assertTrue(all(i['series'] == item['series'] for i in same_series['items']))
+        self.assertEqual(
+            len(same_series['items']),
+            len([i for i in all_context['items'] if i['series'] == item['series']]),
+        )
 
         unknown = context_for('?model=not-exist')
         self.assertEqual(unknown['selected_model'], '')

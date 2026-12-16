@@ -4,6 +4,26 @@
   },
   "items": [
     {
+      "slug": "pelican-bike-2026-12-16-deepseek-v4-1-flash-free",
+      "title": "鹈鹕骑自行车",
+      "summary": "首屏为铺满视口的鹈鹕骑自行车 SVG 动画，下方为制作信息说明区；单文件、零外部依赖。",
+      "date": "2026-12-16",
+      "model": "deepseek-v4.1-flash-free",
+      "platform": "OpenCode",
+      "skill": "frontend-design",
+      "series": "pelican-bike",
+      "tags": ["SVG", "动画"],
+      "note": "OpenCode 平台 deepseek-v4.1-flash-free 生成的同题版本，与 ZCode 上 12-15 版本形成跨平台对照。",
+      "file": "2026/12/2026-12-16-pelican-bicycle/pelican-riding-bicycle-2026-12-16-deepseek-v4.1-flash-free.html",
+      "cover": "evolution/covers/pelican-bike-2026-12-16-deepseek-v4-1-flash-free.jpg",
+      "event": {
+        "date": "2026-12-14",
+        "title": "DeepSeek 发布 V4.1-Flash-1214",
+        "description": "Agent 能力全面提升，支持 Computer Use 与并行工具调用，网页端、App、API 同步上线并开源权重；本作品为后续在 OpenCode 使用该模型的 SVG 动画实测。"
+      },
+      "source": "opencode/daily-task/pelican-riding-bicycle-2026-12-16-deepseek-v4.1-flash-free.html"
+    },
+    {
       "slug": "pelican-bike-2026-12-15-deepseek-v4-1-flash",
       "title": "鹈鹕骑自行车",
       "summary": "首屏为铺满视口的鹈鹕骑自行车 SVG 动画，下方为制作信息说明区；单文件、零外部依赖。",
