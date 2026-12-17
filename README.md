@@ -56,7 +56,8 @@
 - 友链管理（在线申请、定时自动校链，外呼有并发上限）
 - RSS 订阅、Sitemap 网站地图、百度 SEO 推送
 - RESTful API（条件启用，DRF DefaultRouter；列表接口不返回正文）
-- 在线工具（条件启用）、服务监控、导航网站、流程图、脚本工具分享
+- 在线工具（条件启用）、导航网站、流程图、脚本工具分享
+- 独立管理台（`/console/`）：网站总览、文章/笔记查看、新增笔记、文章发布状态切换、定时任务与执行结果关联查看、手动执行任务
 - 响应式设计（PC / iPad / 手机），暗色主题支持
 - Redis 缓存（文章渲染/RSS 正文/站点配置/侧边栏统计/未读计数），Celery 定时任务调度
 
@@ -129,7 +130,7 @@ izone/
 │   ├── easytask/       # Celery 异步任务
 │   ├── api/            # REST API（条件启用）
 │   ├── tool/           # 在线工具（条件启用）
-│   ├── monitor/        # 服务监控
+│   ├── console/        # 独立管理台（/console/）
 │   └── ...             # webstack, resume, flow, portinfo, rsshub
 ├── templates/          # 共享模板
 ├── utils/              # 共享工具（Markdown 扩展等）
@@ -145,3 +146,4 @@ izone/
 | — | 2026-07-24 | 根据 commit 2ca6b0b 更新：文档索引新增 Code Review 报告，功能列表新增脚本工具分享 |
 | — | 2026-09-05 | 搜索切换为 MySQL FULLTEXT（移除 haystack/Whoosh）；Celery Worker 与 Beat 合并单进程；新增 AGENTS.md |
 | — | 2026-09-11 | 浏览量改为按访客 30 分钟 Redis 去重；补充缓存清单与列表接口不返回正文；友链校链并发上限 |
+| — | 2026-12-17 | 归档分页改为 50 条/页；移除服务监控应用；新增独立管理台 `/console/`（只读查看、定时任务与执行结果关联） |

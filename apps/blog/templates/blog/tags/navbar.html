@@ -46,12 +46,11 @@
             <li class="nav-item dropdown d-xs-block d-sm-none d-lg-block">
                 {% url 'webstack:webstack_index' as webstack_index_url %}
                 {% url 'blog:feedhub' as feed_hub_url %}
-                {% url 'monitor:demo' as monitor_demo_url %}
                 {% url 'portinfo:index' as portinfo_url %}
                 {% url 'blog:health' as health_url %}
                 {% url 'flow:index' as flow_url %}
                 {% url 'scripts:list' as scripts_url %}
-                <a class="nav-link dropdown-toggle py-md-3 {% if request.path == webstack_index_url or request.path == feed_hub_url or request.path == health_url or request.path == monitor_demo_url or request.path == portinfo_url or request.path == scripts_url %}active{% endif %}"
+                <a class="nav-link dropdown-toggle py-md-3 {% if request.path == webstack_index_url or request.path == feed_hub_url or request.path == health_url or request.path == portinfo_url or request.path == scripts_url %}active{% endif %}"
                    href="#"
                    id="more-link"
                    role="button"
@@ -66,8 +65,6 @@
                     <a class="dropdown-item pl-3" href="{{ feed_hub_url }}"
                        title="个人的内容聚合平台">
                         <i class="fa fa-fw fa-rss-square text-info mr-2"></i>Feed Hub</a>
-                    <a class="dropdown-item pl-3" href="{{ monitor_demo_url }}"><i
-                                    class="fa fa-fw fa-tachometer text-info mr-2"></i>监控Demo</a>
                     <a class="dropdown-item pl-3" href="{{ health_url }}"><i
                                     class="fa fa-fw fa-street-view text-info mr-2"></i>运动看板</a>
                     <a class="dropdown-item pl-3" href="{{ portinfo_url }}"><i
@@ -80,27 +77,6 @@
             </li>
             <!-- 个人外链 -->
             {% load_menu_link %}
-
-            <!-- 控制台 -->
-            {% if user.is_staff %}
-            <li class="nav-item dropdown d-xs-block d-sm-none d-lg-block">
-                <a class="nav-link dropdown-toggle py-md-3" href="#" id="admin-link" role="button"
-                   data-toggle="dropdown"
-                   aria-haspopup="true"
-                   aria-expanded="false"
-                >控制台</a>
-                <div class="dropdown-menu dropdown-menu-left mt-0 border-0" aria-labelledby="navbarDropdown">
-                    <a class="dropdown-item pl-3" href="{% url 'admin:index' %}"><i
-                                    class="fa fa-fw fa-key text-info mr-2"></i>后台管理</a>
-                            <a class="dropdown-item pl-3" href="{% url 'blog:dashboard' %}"><i
-                                    class="fa fa-fw fa-line-chart text-info mr-2"></i>网站看板</a>
-                            <a class="dropdown-item pl-3" href="{% url 'blog:task_run' %}"><i
-                                    class="fa fa-fw fa-tasks text-info mr-2"></i>执行任务</a>
-                            <a class="dropdown-item pl-3" href="{% url 'admin:blog_article_add' %}"><i
-                                    class="fa fa-fw fa-book text-info mr-2"></i>新增文章</a>
-                </div>
-            </li>
-            {% endif %}
 
             <li class="nav-item">
                 {% url 'blog:friend' as friend_url %}
@@ -141,6 +117,13 @@
                     </a>
                     <div class="dropdown-menu dropdown-menu-right mt-0 border-0"
                          aria-labelledby="navbarDropdown">
+                        {% if user.is_staff %}
+                            <a class="dropdown-item pl-3" href="{% url 'console:index' %}"><i
+                                    class="fa fa-fw fa-dashboard text-info mr-2"></i>管理台</a>
+                            <a class="dropdown-item pl-3" href="{% url 'admin:index' %}"><i
+                                    class="fa fa-fw fa-key text-info mr-2"></i>后台管理</a>
+                            <div class="dropdown-divider"></div>
+                        {% endif %}
                         <a class="dropdown-item pl-3" href="{% url 'oauth:profile' %}"><i
                                 class="fa fa-fw fa-user text-info mr-2"></i>个人资料</a>
                         {% url 'comment:notification_no_read' as no_read_url %}

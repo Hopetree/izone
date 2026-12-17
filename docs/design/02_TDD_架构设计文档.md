@@ -45,7 +45,6 @@ izone/
 │   │   ├── admin.py           # 后台注册
 │   │   ├── context_processors.py # 全局模板上下文（含静态文件版本号管理）
 │   │   ├── utils.py           # 工具函数（浏览量装饰器、RedisKeys、API 响应类等）
-│   │   ├── task_views.py      # Celery 任务手动触发视图
 │   │   ├── feeds.py           # RSS Feed
 │   │   ├── sitemaps.py        # Sitemap
 │   │   ├── signals.py         # Django 信号处理
@@ -76,7 +75,7 @@ izone/
 │   │   └── urls.py            # DRF Router
 │   │
 │   ├── tool/                  # 在线工具（条件启用）
-│   ├── monitor/               # 服务器监控
+│   ├── console/               # 独立管理台（/console/）
 │   ├── webstack/              # 导航网站
 │   ├── resume/                # 个人简历
 │   ├── portinfo/              # 端口信息
@@ -139,7 +138,7 @@ Django (izone/wsgi.py → urls.py → app views)
     ├── MySQL 数据库（CONN_MAX_AGE=60 复用连接）
     │   ├── 文章 / 分类 / 标签 / 专题
     │   ├── 用户 / 评论 / 通知 / Session
-    │   ├── 友链 / 导航 / 监控 / 脚本
+    │   ├── 友链 / 导航 / 脚本
     │   └── Celery 任务结果
     │
     └── MySQL FULLTEXT 全文索引
@@ -158,8 +157,7 @@ Celery Beat (DatabaseScheduler)
     ├── baidu_push             → 百度 SEO URL 推送
     ├── set_feed_data          → RSS Feed 数据采集
     ├── check_navigation_site  → 导航网站校验
-    ├── clear_expired_sessions → 过期 Session 清理
-    └── check_host_status      → 服务监控节点状态检查
+    └── clear_expired_sessions → 过期 Session 清理
 
 Celery Worker（与 Beat 合并单进程：celery worker -B --pool=solo，Beat 以子进程运行）
     │

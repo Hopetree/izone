@@ -1,0 +1,140 @@
+{% extends 'console/base.html' %}
+{% load static %}
+
+{% block console_title %}执行任务{% endblock %}
+
+{% block console_page_title %}执行任务{% endblock %}
+
+{% block console_subtitle %}
+    <p class="console-subtitle">选择定时任务立即执行一次，提交后可在「执行结果」中按 Task ID 查看</p>
+{% endblock %}
+
+{% block console_content %}
+    <div class="card border-0 rounded-6 console-run-card">
+        <div class="card-body console-detail-card">
+            <form id="task-run-form" method="post" action="{% url 'console:task_execute' %}">
+                {% csrf_token %}
+                <div class="console-run-row">
+                    <div class="console-field console-run-task-field">
+                        <label for="run-task">定时任务</label>
+                        <select id="run-task" name="task_name" class="console-select console-select-wide">
+                            <option value="">选择要执行的任务</option>
+                            {% for task in tasks %}
+                                <option value="{{ task.task }}" data-args="{{ task.args }}"
+                                        data-kwargs="{{ task.kwargs }}">{{ task.name }} · {{ task.task }}{% if not task.enabled %}（已停用）{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="console-btn console-btn-primary" id="run-task-btn">执行任务</button>
+                </div>
+
+                <div class="console-hint console-run-tip">
+                    选择任务后会带入该定时任务当前的 args / kwargs，可按需修改；args 需为 JSON 数组，kwargs 需为 JSON 对象。
+                </div>
+
+                <div class="console-run-grid">
+                    <div class="console-field-col">
+                        <label for="run-args">Args (JSON 数组)</label>
+                        <textarea id="run-args" name="args" class="console-textarea" rows="3"
+                                  spellcheck="false">[]</textarea>
+                    </div>
+                    <div class="console-field-col">
+                        <label for="run-kwargs">Kwargs (JSON 对象)</label>
+                        <textarea id="run-kwargs" name="kwargs" class="console-textarea" rows="3"
+                                  spellcheck="false">{}</textarea>
+                    </div>
+                </div>
+
+                <div id="run-task-result" class="console-hint console-run-result" style="display:none;"></div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block end_file %}
+    {{ block.super }}
+    <script>
+        (function () {
+            var form = document.getElementById('task-run-form');
+            var select = document.getElementById('run-task');
+            var argsEl = document.getElementById('run-args');
+            var kwargsEl = document.getElementById('run-kwargs');
+            var resultBox = document.getElementById('run-task-result');
+            var submitBtn = document.getElementById('run-task-btn');
+
+            function escapeHtml(value) {
+                var div = document.createElement('div');
+                div.textContent = value == null ? '' : String(value);
+                return div.innerHTML;
+            }
+
+            function autoSize(el) {
+                el.style.height = 'auto';
+                el.style.height = Math.max(72, el.scrollHeight) + 'px';
+            }
+
+            function showResult(html, isError) {
+                resultBox.innerHTML = html;
+                resultBox.className = 'console-hint console-run-result ' +
+                    (isError ? 'console-hint-danger' : 'console-hint-success');
+                resultBox.style.display = 'block';
+            }
+
+            function fillParams() {
+                var option = select.options[select.selectedIndex];
+                if (!option || !option.value) {
+                    argsEl.value = '[]';
+                    kwargsEl.value = '{}';
+                } else {
+                    argsEl.value = (option.getAttribute('data-args') || '').trim() || '[]';
+                    kwargsEl.value = (option.getAttribute('data-kwargs') || '').trim() || '{}';
+                }
+                autoSize(argsEl);
+                autoSize(kwargsEl);
+            }
+
+            select.addEventListener('change', fillParams);
+            argsEl.addEventListener('input', function () { autoSize(argsEl); });
+            kwargsEl.addEventListener('input', function () { autoSize(kwargsEl); });
+            autoSize(argsEl);
+            autoSize(kwargsEl);
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                resultBox.style.display = 'none';
+                if (!select.value) {
+                    showResult('请先选择要执行的任务。', true);
+                    return;
+                }
+                submitBtn.disabled = true;
+                submitBtn.textContent = '提交中…';
+                fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value}
+                }).then(function (resp) {
+                    return resp.json().catch(function () {
+                        return {error: '请求失败（' + resp.status + '）'};
+                    });
+                }).then(function (data) {
+                    if (data.task_id) {
+                        var resultsUrl = "{% url 'console:task_result_list' %}?q=" +
+                            encodeURIComponent(data.task_id);
+                        showResult(
+                            '任务已提交，Task ID：<a class="console-link console-mono" href="' +
+                            resultsUrl + '">' + escapeHtml(data.task_id) + '</a>（点击到执行结果中查看）',
+                            false
+                        );
+                    } else {
+                        showResult(escapeHtml(data.error || '任务提交失败'), true);
+                    }
+                }).catch(function () {
+                    showResult('任务提交失败，请稍后重试', true);
+                }).finally(function () {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '执行任务';
+                });
+            });
+        })();
+    </script>
+{% endblock %}

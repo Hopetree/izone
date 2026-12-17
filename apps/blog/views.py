@@ -4,19 +4,13 @@ import markdown
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, Q
-from django.http import (
-    Http404,
-    HttpResponseForbidden,
-    JsonResponse,
-    HttpResponseBadRequest
-)
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render, reverse, redirect
 from django.utils.decorators import method_decorator
 from django.utils.text import slugify
 from django.views import generic
 from django.views.generic import TemplateView
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_http_methods
 from django.db.models.functions import ExtractYear
 from markdown.extensions.codehilite import CodeHiliteExtension
 from markdown.extensions.toc import TocExtension  # 锚点的拓展
@@ -116,8 +110,8 @@ class ArchiveView(generic.ListView):
     model = Article
     template_name = 'blog/archive.html'
     context_object_name = 'articles'
-    paginate_by = 100
-    paginate_orphans = 50
+    paginate_by = 50
+    paginate_orphans = 10
 
     def get_queryset(self, **kwargs):
         # 归档页模板只用标题/日期/链接，链接依赖 topic，预取 topic 即可，不需要标签和评论数
@@ -382,88 +376,6 @@ def robots(request):
     return render(request, 'robots.txt', context={'site_url': site_url}, content_type='text/plain')
 
 
-class DetailEditView(generic.DetailView):
-    """
-    文章编辑视图
-    """
-    model = Article
-    template_name = 'blog/articleEdit.html'
-    context_object_name = 'article'
-
-    def get_object(self, queryset=None):
-        obj = super(DetailEditView, self).get_object()
-        # 非作者及超管无权访问
-        if not self.request.user.is_superuser and obj.author != self.request.user:
-            raise Http404('Invalid request.')
-        return obj
-
-
-@require_http_methods(["POST"])
-def update_article(request):
-    """更新文章，仅管理员和作者可以更新"""
-    if request.method == 'POST' and request.is_ajax():
-        article_slug = request.POST.get('article_slug')
-        article_body = request.POST.get('article_body')
-        article_img_link = request.POST.get('article_img_link')
-        change_img_link_flag = request.POST.get('change_img_link_flag')
-
-        try:
-            article = Article.objects.get(slug=article_slug)
-            # 检查当前用户是否是作者
-            if not request.user.is_superuser and article.author != request.user:
-                return HttpResponseForbidden("You don't have permission to update this article.")
-
-            # 更新article模型的数据
-            article.body = article_body
-            if change_img_link_flag == 'true':
-                article.img_link = article_img_link  # 更新封面图地址
-            article.save()  # 这里不要设置更新的字段，不然会导致其他要在save更新的字段不更新
-
-            callback = article.get_absolute_url()
-            response_data = {'message': 'Success', 'data': {'callback': callback}, 'code': 0}
-            return JsonResponse(response_data)
-        except Article.DoesNotExist:
-            return HttpResponseBadRequest("Article not found.")
-    return HttpResponseBadRequest("Invalid request.")
-
-
-@require_http_methods(["POST"])
-def delete_article(request):
-    """删除文章，仅管理员和作者可以操作"""
-    if not request.is_ajax():
-        return HttpResponseBadRequest("Invalid request.")
-    article_slug = request.POST.get('article_slug')
-    try:
-        article = Article.objects.get(slug=article_slug)
-        if not request.user.is_superuser and article.author != request.user:
-            return JsonResponse({'message': '无权限操作', 'code': 1}, status=403)
-        article.delete()
-        return JsonResponse({'message': '删除成功', 'code': 0})
-    except Article.DoesNotExist:
-        return JsonResponse({'message': '文章不存在', 'code': 1}, status=404)
-
-
-@require_http_methods(["POST"])
-def publish_article(request):
-    """发布文章（将草稿转为已发布），仅管理员和作者可以操作"""
-    article_slug = request.POST.get('article_slug')
-    try:
-        article = Article.objects.get(slug=article_slug)
-        if not request.user.is_superuser and article.author != request.user:
-            return JsonResponse({'message': '无权限操作', 'code': 1}, status=403)
-        if article.is_publish:
-            return JsonResponse({'message': '文章已是发布状态', 'code': 1})
-        article.is_publish = True
-        article.save()  # save() 会自动更新 create_date 为发布时间
-        return JsonResponse({
-            'message': '发布成功',
-            'code': 0,
-            'data': {'url': article.get_absolute_url()}
-        })
-    except Article.DoesNotExist:
-        return JsonResponse({'message': '文章不存在', 'code': 1}, status=404)
-
-
 def friend_add(request):
     """
     申请友链
@@ -533,13 +445,6 @@ class TagListView(generic.ListView):
         return queryset.annotate(
             total_num=Count('article', filter=Q(article__is_publish=True))
         )
-
-
-# dashboard页面，仅管理员可以访问，其他用户不能访问
-def dashboard(request):
-    if request.user.is_staff:
-        return render(request, 'blog/dashboard.html')
-    return render(request, '403.html')
 
 
 # feed hub

@@ -1,0 +1,114 @@
+{% extends 'console/base.html' %}
+
+{% block console_title %}文章管理{% endblock %}
+
+{% block console_page_title %}文章{% endblock %}
+
+{% block console_subtitle %}
+    <p class="console-subtitle">只读查看网站文章及发布状态</p>
+{% endblock %}
+
+{% block console_actions %}
+    <span class="console-muted">共 {{ paginator.count }} 篇</span>
+    <a class="console-btn console-btn-primary ml-2" href="{% url 'admin:blog_article_add' %}"
+       target="_blank" rel="noopener"><i class="fa fa-plus mr-1"></i>创建文章</a>
+{% endblock %}
+
+{% block console_content %}
+    <form method="get" class="console-filter" action="{% url 'console:article_list' %}">
+        <div class="console-filter-row">
+            <div class="console-field">
+                <label for="article-status">状态</label>
+                <select id="article-status" name="status" class="console-select">
+                    <option value="">全部</option>
+                    <option value="published" {% if current_status == 'published' %}selected{% endif %}>已发布</option>
+                    <option value="draft" {% if current_status == 'draft' %}selected{% endif %}>草稿</option>
+                </select>
+            </div>
+            <div class="console-field">
+                <label for="article-category">分类</label>
+                <select id="article-category" name="category" class="console-select">
+                    <option value="">全部分类</option>
+                    {% for category in categories %}
+                        <option value="{{ category.slug }}"
+                                {% if current_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="console-field">
+                <label for="article-q">搜索</label>
+                <input id="article-q" type="text" name="q" value="{{ q }}"
+                       class="console-input" placeholder="标题 / 作者 / 主题">
+            </div>
+            <div class="console-filter-actions">
+                <button type="submit" class="console-btn console-btn-primary">筛选</button>
+                <a href="{% url 'console:article_list' %}" class="console-btn console-btn-ghost">重置</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 rounded-6 console-table-card">
+        <div class="table-responsive">
+            <table class="table console-table mb-0">
+                <thead>
+                <tr>
+                    <th>文章</th>
+                    <th class="d-none d-md-table-cell">作者</th>
+                    <th class="d-none d-md-table-cell">分类</th>
+                    <th class="d-none d-lg-table-cell">专题 / 主题</th>
+                    <th>发布状态</th>
+                    <th class="d-none d-md-table-cell">数据</th>
+                    <th class="d-none d-lg-table-cell">更新时间</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for article in page_obj %}
+                    <tr>
+                        <td>
+                            <a class="console-item-link" href="{{ article.get_absolute_url }}" target="_blank"
+                               rel="noopener">{{ article.title }}</a>
+                            <div class="console-muted console-mono">{{ article.slug }}</div>
+                        </td>
+                        <td class="console-nowrap d-none d-md-table-cell">{{ article.author }}</td>
+                        <td class="console-nowrap d-none d-md-table-cell">{{ article.category.name }}</td>
+                        <td class="d-none d-lg-table-cell">
+                            {% if article.topic %}
+                                {{ article.topic.subject.name }} / {{ article.topic.name }}
+                            {% else %}
+                                <span class="console-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="console-nowrap">
+                            <label class="console-switch"
+                                   title="{% if user.is_superuser or user == article.author %}点击切换发布状态{% else %}仅作者或超管可修改发布状态{% endif %}">
+                                <input type="checkbox" class="console-switch-input"
+                                       data-url="{% url 'console:article_toggle_publish' article.pk %}"
+                                       {% if article.is_publish %}checked{% endif %}
+                                       {% if not user.is_superuser and user != article.author %}disabled data-permission-disabled="1"{% endif %}>
+                                <span class="console-switch-slider"></span>
+                                <span class="console-switch-label{% if article.is_publish %} is-published{% endif %}">{% if article.is_publish %}已发布{% else %}草稿{% endif %}</span>
+                            </label>
+                            {% if article.is_top %}
+                                <span class="console-badge console-badge-info ml-1">置顶</span>
+                            {% endif %}
+                        </td>
+                        <td class="console-nowrap d-none d-md-table-cell">浏览 {{ article.views }} · 评论 {{ article.comment_num }}</td>
+                        <td class="console-nowrap console-muted d-none d-lg-table-cell">{{ article.update_date|date:"Y-m-d H:i" }}</td>
+                        <td class="console-nowrap">
+                            <a class="console-link" href="{% url 'admin:blog_article_change' article.pk %}"
+                               target="_blank" rel="noopener">后台</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="console-empty">暂无文章</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% include 'console/includes/pagination.html' %}
+{% endblock %}

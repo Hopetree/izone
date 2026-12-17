@@ -1,30 +1,3 @@
-function article_update_save(csrf, api_url, article_slug) {
-    const article_body = testEditor.getMarkdown();
-    const article_img_link = $.trim($('#article-img-link').val());
-    const change_img_link_flag = $('#change-img-link-flag').prop('checked');
-    $.ajaxSetup({
-        data: {
-            csrfmiddlewaretoken: csrf
-        }
-    });
-    $.ajax({
-        type: 'post',
-        url: api_url,
-        data: {
-            'article_slug': article_slug,
-            'article_img_link': article_img_link,
-            'change_img_link_flag': change_img_link_flag,
-            'article_body': article_body
-        },
-        dataType: 'json',
-        success: function (data) {
-            if (data.code === 0) {
-                window.location.href = data.data.callback
-            }
-        },
-    })
-}
-
 function friend_post() {
     const regex = /^https:\/\/([\w.-]+)\.([a-z]{2,})(\/\S*)?$/i;
     const friend_name = $.trim($('#link-name').val());

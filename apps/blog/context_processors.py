@@ -29,7 +29,7 @@ STATIC_VERSION = {
     'css_blog_night': '20261213.01',
 
     'js_blog_base': '20240305.01',
-    'js_blog_article': '20240115.01',
+    'js_blog_article': '20261217.01',
     'js_blog_code': '20240129.02',
 
     'css_tool_tool': '20241009.01',
@@ -37,6 +37,9 @@ STATIC_VERSION = {
 
     'css_portinfo_index': '20261213.01',
     'css_evolution_index': '20261215.04',
+
+    'css_console': '20261217.06',
+    'js_console': '20261217.03',
 }
 
 

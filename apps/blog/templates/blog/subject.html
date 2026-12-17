@@ -38,12 +38,7 @@
                             <a href="{% url 'blog:subject_index' %}">专题</a>
                         </li>
                         <li class="breadcrumb-item active" aria-current="page">
-                            {% if user.is_superuser %}
-                                <a class="edit-blog" href="{% url 'admin:blog_subject_change' subject.pk %}"
-                                   target="_blank" title="后台编辑专题">{{ subject.name }}</a>
-                            {% else %}
-                                {{ subject.name }}
-                            {% endif %}
+                            {{ subject.name }}
                         </li>
                     </ol>
                 </nav>
@@ -70,12 +65,7 @@
                                     <li class="subject-topic-li">
                                         <h2 class="text-info mb-0" id="{{ topic.name }}"
                                             style="line-height: inherit;font-size: inherit">
-                                            {% if user.is_superuser %}
-                                                <a class="edit-blog" href="{% url 'admin:blog_topic_change' topic.pk %}"
-                                                   target="_blank" title="后台编辑主题">{{ topic.name }}</a>
-                                            {% else %}
-                                                <a href="#{{ topic.name }}">{{ topic.name }}</a>
-                                            {% endif %}
+                                            <a href="#{{ topic.name }}">{{ topic.name }}</a>
                                         </h2>
                                         <ul class="pl-2">
                                             {% for article in topic.get_articles %}

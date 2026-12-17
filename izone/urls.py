@@ -46,10 +46,10 @@ urlpatterns = [
                   path('resume/', include(('resume.urls', 'resume'), namespace='resume')),  # 个人简历
                   path('nav/', include(('webstack.urls', 'webstack'), namespace='webstack')),
                   path('rss/', include(('rsshub.urls', 'rsshub'), namespace='rsshub')),
-                  path('monitor/', include(('monitor.urls', 'monitor'), namespace='monitor')),
                   path('port/', include(('portinfo.urls', 'portinfo'), namespace='portinfo')),
                   path('evolution/', include(('evolution.urls', 'evolution'), namespace='evolution')),
                   path('flow/', include(('flow.urls', 'flow'), namespace='flow')),
+                  path('console/', include(('console.urls', 'console'), namespace='console')),
               ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)  # 加入这个才能显示media文件
 
 if settings.API_FLAG:

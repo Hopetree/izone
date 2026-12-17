@@ -4,7 +4,7 @@
 
 ## 项目概览
 
-izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除博客外还包含评论、站内搜索、在线工具、REST API（DRF）、服务监控、脚本分享平台等（`apps/` 下 12 个 app）。生产以 Docker 部署（见 `Dockerfile` / `Dockerfile-slim`）。
+izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除博客外还包含评论、站内搜索、在线工具、REST API（DRF）、独立管理台（`/console/`）、脚本分享平台等（`apps/` 下 13 个 app）。生产以 Docker 部署（见 `Dockerfile` / `Dockerfile-slim`）。
 
 ## 技术栈与版本（整体偏老，升级是已知计划）
 
@@ -53,8 +53,8 @@ izone 是一个基于 **Django 2.2 + Bootstrap 4** 的个人博客站点，除�
 ### Celery（2026-09-05 优化后）
 
 - **worker 与 beat 合并为单进程**：`celery -A izone worker -l info -B --pool=solo --without-gossip --without-mingle --without-heartbeat`（Celery 4.4 的嵌入式 beat 会作为子进程，实际是 supervisord + gunicorn master/worker + celery 共 4 个 Python 进程）
-- 任务定义在 `apps/easytask/tasks.py`：缓存刷新、友链检查、通知清理、百度推送、日访问量统计、feed 采集、session 清理、主机监控、动态脚本执行等
-- 定时调度用 `django_celery_beat` DatabaseScheduler（admin 里管理），admin 还有「运行任务」页面（`blog/task_views.py`，`send_task` 动态执行）
+- 任务定义在 `apps/easytask/tasks.py`：缓存刷新、友链检查、通知清理、百度推送、日访问量统计、feed 采集、session 清理、动态脚本执行等
+- 定时调度用 `django_celery_beat` DatabaseScheduler（admin 里管理）；独立管理台 `/console/`（`apps/console/`）查看定时任务及 TaskResult（按 `task_name` 关联），并提供「执行任务」页面（`current_app.send_task` 手动触发）
 
 ### 关键模式
 

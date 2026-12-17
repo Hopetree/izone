@@ -1,0 +1,89 @@
+{% extends 'console/base.html' %}
+{% load console_tags %}
+
+{% block console_title %}执行结果详情{% endblock %}
+
+{% block console_page_title %}执行结果详情{% endblock %}
+
+{% block console_subtitle %}
+    <p class="console-subtitle console-mono">{{ result.task_id }}</p>
+{% endblock %}
+
+{% block console_content %}
+    <div class="card border-0 rounded-6 mb-2">
+        <div class="card-body console-detail-card">
+            <div class="mb-2">
+                <span class="console-badge {{ result.status|status_badge_class }}">{{ result.status }}</span>
+            </div>
+            <div class="console-info-grid">
+                <div class="console-info-item">
+                    <span class="console-meta-label">Task ID</span>
+                    <span class="console-mono">{{ result.task_id }}</span>
+                </div>
+                <div class="console-info-item">
+                    <span class="console-meta-label">任务名称</span>
+                    <span class="console-mono">{{ result.task_name }}</span>
+                </div>
+                <div class="console-info-item">
+                    <span class="console-meta-label">关联定时任务</span>
+                    <span>
+                        {% for name in periodic_task_names %}
+                            <span class="console-badge console-badge-info mr-1">{{ name }}</span>
+                        {% empty %}
+                            <span class="console-muted">未关联定时任务</span>
+                        {% endfor %}
+                    </span>
+                </div>
+                <div class="console-info-item">
+                    <span class="console-meta-label">Worker</span>
+                    <span>{{ result.worker|default:"-" }}</span>
+                </div>
+                <div class="console-info-item">
+                    <span class="console-meta-label">开始时间</span>
+                    <span>{{ result.date_created|date:"Y-m-d H:i:s"|default:"-" }}</span>
+                </div>
+                <div class="console-info-item">
+                    <span class="console-meta-label">结束时间</span>
+                    <span>{{ result.date_done|date:"Y-m-d H:i:s"|default:"-" }}</span>
+                </div>
+                <div class="console-info-item">
+                    <span class="console-meta-label">耗时</span>
+                    <span>{{ duration_text }}</span>
+                </div>
+                {% if result.content_type %}
+                    <div class="console-info-item">
+                        <span class="console-meta-label">Content-Type</span>
+                        <span class="console-mono">{{ result.content_type }}</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 rounded-6 mb-2">
+        <div class="card-body console-detail-card">
+            <h2 class="console-card-title">任务参数 args</h2>
+            <pre class="console-pre">{{ task_args_pretty }}</pre>
+
+            <h2 class="console-card-title">任务参数 kwargs</h2>
+            <pre class="console-pre">{{ task_kwargs_pretty }}</pre>
+
+            <h2 class="console-card-title">执行结果</h2>
+            {% if result_pretty %}
+                <pre class="console-pre">{{ result_pretty }}</pre>
+            {% else %}
+                <div class="console-muted">无返回结果</div>
+            {% endif %}
+
+            {% if traceback_text %}
+                <h2 class="console-card-title console-text-danger">异常堆栈</h2>
+                <pre class="console-pre console-pre-traceback">{{ traceback_text }}</pre>
+            {% endif %}
+
+            {% if meta_pretty %}
+                <h2 class="console-card-title">Meta</h2>
+                <pre class="console-pre">{{ meta_pretty }}</pre>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

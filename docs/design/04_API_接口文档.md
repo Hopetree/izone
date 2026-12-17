@@ -233,34 +233,7 @@ POST /comment/notification/mark-to-delete/  # 删除通知
 
 ---
 
-## 4. Monitor 应用 API
-
-挂载于 `/monitor/`。
-
-### 4.1 获取服务器列表
-
-```
-GET /monitor/servers
-```
-
-返回 JSON 格式的监控服务器列表及当前状态数据。
-
-### 4.2 客户端上报数据
-
-```
-POST /monitor/server/push
-```
-
-| 项目 | 说明 |
-|------|------|
-| 鉴权 | 加密凭证（`secret_key` 解密验证 username/password/push_url） |
-| Content-Type | `application/json` |
-
-客户端（Golang/Python）定期向此端点上报服务器运行数据，数据以加密形式传输。`secret_key` 和 `secret_value` 在 `MonitorServer` 模型保存时自动生成。
-
----
-
-## 5. Flow 应用 API
+## 4. Flow 应用 API
 
 挂载于 `/flow/`。
 

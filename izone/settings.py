@@ -86,11 +86,11 @@ INSTALLED_APPS = [
     'webstack',  # 导航应用
 
     'rsshub',  # RSSHub，自定义第三方rss订阅
-    'monitor',  # 服务监控
     'portinfo',  # 端口信息
     'evolution',  # 模型进化史（单文件 HTML Demo）
     'flow',  # 流程图服务
     'scripts',  # 脚本分享
+    'console',  # 独立管理台
 ]
 
 # 自定义用户model

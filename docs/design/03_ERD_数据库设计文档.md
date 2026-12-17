@@ -237,16 +237,6 @@ Category Tag Keyword Topic ─── Subject
 
 ### 2.5 其他应用实体
 
-#### MonitorServer（monitor 应用）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(30) (unique) | 服务器名称 |
-| interval | IntegerField | 上报间隔（秒） |
-| username / password / push_url | - | 客户端认证信息 |
-| secret_key / secret_value | - | AES 加密凭证（自动生成） |
-| data | TEXT (JSON) | 上报数据 |
-| active / alarm | BooleanField | 是否有效 / 是否告警 |
-
 #### TaskScript / EnvironmentVariable（easytask 应用）
 | 字段 | 类型 | 说明 |
 |------|------|------|
