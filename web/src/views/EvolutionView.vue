@@ -84,25 +84,14 @@
             <span class="evolution-date"><AppIcon name="calendar-o" />{{ item.date }}</span>
           </div>
           <h2 class="evolution-card__title">{{ item.title }}</h2>
-          <p v-if="item.summary" class="evolution-card__summary">{{ item.summary }}</p>
           <div v-if="item.platform || item.skill || seriesLabel(item.series)" class="evolution-meta">
             <span v-if="item.platform"><AppIcon name="desktop" />{{ item.platform }}</span>
             <span v-if="item.skill"><AppIcon name="tool" />{{ item.skill }}</span>
             <span v-if="seriesLabel(item.series)"><AppIcon name="folder" />{{ seriesLabel(item.series) }}</span>
           </div>
-          <div v-if="item.tags?.length" class="evolution-tags">
-            <span v-for="tag in item.tags" :key="tag" class="tag-pill">{{ tag }}</span>
-          </div>
           <div v-if="item.event" class="evolution-event">
-            <div class="evolution-event__head">
-              <span class="evolution-event__title"><AppIcon name="flag" />{{ item.event.title }}</span>
-              <span class="evolution-event__date">{{ item.event.date }}</span>
-            </div>
-            <p>{{ item.event.description }}</p>
-          </div>
-          <div class="evolution-card__foot">
-            <span>{{ item.note || '单文件 HTML 作品' }}</span>
-            <AppIcon name="arrow-right" />
+            <span class="evolution-event__title"><AppIcon name="flag" />{{ item.event.title }}</span>
+            <span class="evolution-event__date">{{ item.event.date }}</span>
           </div>
         </div>
       </a>
