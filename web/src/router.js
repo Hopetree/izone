@@ -31,4 +31,18 @@ const router = createRouter({
   },
 })
 
+// 匿名页面访问统计：文章页由详情接口独立统计，其余页面在路由切换时上报
+router.afterEach((to) => {
+  if (to.path.startsWith('/article/') || to.path.startsWith('/subject/article/')) return
+  try {
+    fetch('/api/v1/stats/pageview', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: to.path }),
+      keepalive: true,
+    }).catch(() => {})
+  } catch { /* ignore */ }
+})
+
 export default router

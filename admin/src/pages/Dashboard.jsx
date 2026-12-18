@@ -1,70 +1,315 @@
 import { useEffect, useState } from 'react'
-import { Card, Col, Row, Spin, Statistic, Typography } from 'antd'
+import { App as AntdApp, Card, Col, Progress, Row, Segmented, Spin, Statistic, Table, Tag, Tooltip, Typography } from 'antd'
 import {
+  EyeOutlined,
+  TeamOutlined,
   FileTextOutlined,
-  EditOutlined,
+  FireOutlined,
+  RiseOutlined,
+  ClockCircleOutlined,
   FolderOutlined,
   TagsOutlined,
   BookOutlined,
   ContainerOutlined,
   LinkOutlined,
+  EditOutlined,
 } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 
-const items = [
-  { key: 'articles', label: '文章总数', icon: <FileTextOutlined />, color: '#1677ff' },
-  { key: 'drafts', label: '草稿数量', icon: <EditOutlined />, color: '#fa8c16' },
-  { key: 'categories', label: '分类数量', icon: <FolderOutlined />, color: '#13c2c2' },
-  { key: 'tags', label: '标签数量', icon: <TagsOutlined />, color: '#722ed1' },
-  { key: 'subjects', label: '专题数量', icon: <BookOutlined />, color: '#eb2f96' },
-  { key: 'notes', label: '便签笔记', icon: <ContainerOutlined />, color: '#52c41a' },
-  { key: 'friends', label: '友链数量', icon: <LinkOutlined />, color: '#fa541c' },
+const PAGE_LABELS = {
+  home: '首页',
+  archive: '归档',
+  subjects: '专题列表',
+  subject: '专题详情',
+  notes: '便签笔记',
+  friend: '友情链接',
+  friend_add: '申请友链',
+  about: '关于页面',
+  tags: '标签云',
+  search: '站内搜索',
+  category: '分类页',
+  tag: '标签页',
+}
+
+const EMPTY_SUMMARY = { pv: 0, uv: 0, article_views: 0, page_views: 0 }
+const EMPTY_STATS = {
+  days: 14,
+  today: EMPTY_SUMMARY,
+  yesterday: EMPTY_SUMMARY,
+  range: EMPTY_SUMMARY,
+  total_article_views: 0,
+  total_page_views: 0,
+  total_visitors: 0,
+  total_articles: 0,
+  daily: [],
+  pages: [],
+  top_articles: [],
+  hourly_today: Array(24).fill(0),
+  hourly_yesterday: Array(24).fill(0),
+}
+
+const contentItems = [
+  { key: 'articles', label: '文章总数', icon: <FileTextOutlined />, color: '#0ea5e9', to: '/articles' },
+  { key: 'drafts', label: '草稿数量', icon: <EditOutlined />, color: '#f59e0b', to: '/articles' },
+  { key: 'categories', label: '分类数量', icon: <FolderOutlined />, color: '#06b6d4', to: '/categories' },
+  { key: 'tags', label: '标签数量', icon: <TagsOutlined />, color: '#8b5cf6', to: '/tags' },
+  { key: 'subjects', label: '专题数量', icon: <BookOutlined />, color: '#ec4899', to: '/subjects' },
+  { key: 'notes', label: '便签笔记', icon: <ContainerOutlined />, color: '#10b981', to: '/notes' },
+  { key: 'friends', label: '友链数量', icon: <LinkOutlined />, color: '#f97316', to: '/friend-links' },
 ]
 
+function HourlyChart({ today, yesterday }) {
+  const max = Math.max(1, ...today, ...yesterday)
+  return (
+    <div>
+      <div className="hourly-legend">
+        <span><i className="hourly-dot hourly-dot--today" />今日</span>
+        <span><i className="hourly-dot hourly-dot--yesterday" />昨日</span>
+      </div>
+      <div className="hourly-chart">
+        {Array.from({ length: 24 }).map((_, h) => (
+          <Tooltip
+            key={h}
+            title={`${String(h).padStart(2, '0')}:00  今日 ${today[h] || 0} · 昨日 ${yesterday[h] || 0}`}
+          >
+            <div className="hourly-col">
+              <div className="hourly-bars">
+                <span className="hourly-bar hourly-bar--today" style={{ height: `${Math.max(2, Math.round((today[h] || 0) / max * 100))}%` }} />
+                <span className="hourly-bar hourly-bar--yesterday" style={{ height: `${Math.max(2, Math.round((yesterday[h] || 0) / max * 100))}%` }} />
+              </div>
+              <span className="hourly-label">{h % 3 === 0 ? h : ''}</span>
+            </div>
+          </Tooltip>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function Dashboard() {
-  const [counts, setCounts] = useState({})
-  const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
+  const { message } = AntdApp.useApp()
+  const [counts, setCounts] = useState({})
+  const [stats, setStats] = useState(EMPTY_STATS)
+  const [days, setDays] = useState(14)
+  const [loadingCounts, setLoadingCounts] = useState(true)
+  const [loadingStats, setLoadingStats] = useState(true)
 
   useEffect(() => {
     api.get('/admin/dashboard')
       .then((res) => setCounts(res || {}))
-      .catch(() => {})
-      .finally(() => setLoading(false))
+      .catch((e) => message.error(e.message || '加载内容统计失败'))
+      .finally(() => setLoadingCounts(false))
   }, [])
 
+  useEffect(() => {
+    setLoadingStats(true)
+    api.get(`/admin/stats/overview?days=${days}`)
+      .then((res) => setStats({ ...EMPTY_STATS, ...(res || {}) }))
+      .catch((e) => message.error(e.message || '加载访问统计失败'))
+      .finally(() => setLoadingStats(false))
+  }, [days])
+
+  const { today, yesterday, range, daily, pages, top_articles: topArticles } = stats
+  const totalPagesPv = Math.max(1, range.page_views || 0)
+  const maxPv = Math.max(1, ...daily.map((d) => d.pv))
+  const dailyData = [...daily].reverse().map((d, idx) => ({
+    ...d,
+    key: d.date,
+    isToday: idx === 0,
+    isYesterday: idx === 1,
+  }))
+  const dailyColumns = [
+    {
+      title: '日期',
+      dataIndex: 'date',
+      width: 170,
+      render: (v, r) => (
+        <span style={{ whiteSpace: 'nowrap' }}>
+          {v}
+          {r.isToday ? <Tag color="blue" style={{ marginLeft: 6 }}>今天</Tag> : null}
+          {r.isYesterday ? <Tag style={{ marginLeft: 6 }}>昨天</Tag> : null}
+        </span>
+      ),
+    },
+    { title: '浏览量 PV', dataIndex: 'pv', align: 'right', width: 100, render: (v) => <strong>{v}</strong> },
+    { title: '独立访客 UV', dataIndex: 'uv', align: 'right', width: 105 },
+    { title: '文章阅读', dataIndex: 'article_views', align: 'right', width: 95 },
+    { title: '页面浏览', dataIndex: 'page_views', align: 'right', width: 95 },
+    {
+      title: '趋势',
+      key: 'trend',
+      width: 120,
+      render: (_, r) => (
+        <div className="dash-bar">
+          <span style={{ width: `${Math.max(2, Math.round(r.pv / maxPv * 100))}%` }} />
+        </div>
+      ),
+    },
+  ]
+  const topArticleColumns = [
+    {
+      title: '排名',
+      key: 'rank',
+      width: 62,
+      align: 'center',
+      render: (_, __, idx) => <span className={`dash-rank ${idx < 3 ? 'is-top' : ''}`}>{idx + 1}</span>,
+    },
+    { title: '文章', dataIndex: 'title', ellipsis: true },
+    { title: '分类', dataIndex: 'category', width: 130, render: (v) => (v ? <Tag>{v}</Tag> : '-') },
+    { title: '区间阅读', dataIndex: 'range_views', width: 95, align: 'right' },
+    { title: '累计阅读', dataIndex: 'total_views', width: 95, align: 'right' },
+  ]
+  const pageColumns = [
+    {
+      title: '页面',
+      dataIndex: 'page',
+      render: (v) => <span>{PAGE_LABELS[v] || v}<Typography.Text type="secondary" style={{ marginLeft: 6, fontSize: 12 }}>{v}</Typography.Text></span>,
+    },
+    { title: '浏览量', dataIndex: 'views', width: 80, align: 'right' },
+    {
+      title: '占比',
+      key: 'ratio',
+      width: 170,
+      render: (_, r) => {
+        const pct = Math.min(100, Math.round(r.views / totalPagesPv * 1000) / 10)
+        return (
+          <div className="dash-ratio">
+            <Progress percent={pct} size="small" showInfo={false} strokeColor="#0ea5e9" />
+            <span>{pct}%</span>
+          </div>
+        )
+      },
+    },
+  ]
+
   return (
-    <PageContainer title="管理总览" subTitle="博客内容与站点数据概览">
-      <Spin spinning={loading}>
+    <PageContainer title="管理总览" subTitle="访问统计与内容数据概览">
+      <Spin spinning={loadingStats}>
         <Row gutter={[16, 16]}>
-          {items.map((it) => (
-            <Col key={it.key} xs={24} sm={12} lg={6}>
-              <Card hoverable onClick={() => {
-                const map = {
-                  articles: '/articles', drafts: '/articles', categories: '/categories',
-                  tags: '/tags', subjects: '/subjects', notes: '/notes',
-                  friends: '/friend-links',
-                }
-                navigate(map[it.key])
-              }}>
-                <Statistic
-                  title={it.label}
-                  value={counts[it.key] ?? 0}
-                  prefix={<span style={{ color: it.color }}>{it.icon}</span>}
-                  valueStyle={{ fontWeight: 700 }}
-                />
-              </Card>
-            </Col>
-          ))}
+          <Col xs={24} sm={12} lg={6}>
+            <Card className="dash-kpi">
+              <Statistic title="今日访问" value={today.pv} suffix="PV" prefix={<EyeOutlined style={{ color: '#0ea5e9' }} />} />
+              <div className="dash-kpi__sub">
+                <span><TeamOutlined /> 访客 {today.uv}</span>
+                <span>文章 {today.article_views} · 页面 {today.page_views}</span>
+              </div>
+            </Card>
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <Card className="dash-kpi">
+              <Statistic title="昨日访问" value={yesterday.pv} suffix="PV" prefix={<ClockCircleOutlined style={{ color: '#8b5cf6' }} />} />
+              <div className="dash-kpi__sub">
+                <span><TeamOutlined /> 访客 {yesterday.uv}</span>
+                <span>文章 {yesterday.article_views} · 页面 {yesterday.page_views}</span>
+              </div>
+            </Card>
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <Card className="dash-kpi">
+              <Statistic title={`近 ${days} 天访问`} value={range.pv} suffix="PV" prefix={<RiseOutlined style={{ color: '#10b981' }} />} />
+              <div className="dash-kpi__sub">
+                <span><TeamOutlined /> 累计访客 {range.uv}</span>
+                <span>文章 {range.article_views} · 页面 {range.page_views}</span>
+              </div>
+            </Card>
+          </Col>
+          <Col xs={24} sm={12} lg={6}>
+            <Card className="dash-kpi">
+              <Statistic title="累计文章阅读" value={stats.total_article_views} suffix="次" prefix={<FireOutlined style={{ color: '#f97316' }} />} />
+              <div className="dash-kpi__sub">
+                <span><FileTextOutlined /> 共 {stats.total_articles} 篇文章</span>
+                <span>独立访客累计 {stats.total_visitors}</span>
+              </div>
+            </Card>
+          </Col>
         </Row>
-        <Card style={{ marginTop: 16 }} title="快捷操作">
-          <Typography.Text type="secondary">
-            从左侧菜单管理文章、分类、标签、专题、便签、轮播图、友链和站点配置。
-          </Typography.Text>
-        </Card>
+
+        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+          <Col xs={24} lg={15}>
+            <Card
+              title="每日访问统计"
+              extra={(
+                <Segmented
+                  size="small"
+                  value={days}
+                  onChange={(v) => setDays(Number(v))}
+                  options={[
+                    { label: '近 7 天', value: 7 },
+                    { label: '近 14 天', value: 14 },
+                    { label: '近 30 天', value: 30 },
+                  ]}
+                />
+              )}
+            >
+              <Table
+                size="small"
+                rowKey="date"
+                columns={dailyColumns}
+                dataSource={dailyData}
+                pagination={false}
+                scroll={{ y: 328, x: 640 }}
+              />
+            </Card>
+          </Col>
+          <Col xs={24} lg={9}>
+            <Card title="时段访问分布（今日 / 昨日）" style={{ height: '100%' }}>
+              <HourlyChart today={stats.hourly_today || []} yesterday={stats.hourly_yesterday || []} />
+              <div className="dash-hourly-note">
+                <span>今日合计 <strong>{today.pv}</strong> PV</span>
+                <span>昨日合计 <strong>{yesterday.pv}</strong> PV</span>
+              </div>
+            </Card>
+          </Col>
+        </Row>
+
+        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+          <Col xs={24} lg={15}>
+            <Card title={`文章阅读排行（近 ${days} 天）`}>
+              <Table
+                size="small"
+                rowKey="id"
+                columns={topArticleColumns}
+                dataSource={topArticles}
+                pagination={false}
+                scroll={{ x: 560 }}
+              />
+            </Card>
+          </Col>
+          <Col xs={24} lg={9}>
+            <Card title={`页面访问排行（近 ${days} 天）`}>
+              <Table
+                size="small"
+                rowKey="page"
+                columns={pageColumns}
+                dataSource={pages}
+                pagination={false}
+                locale={{ emptyText: '暂无页面访问数据' }}
+              />
+            </Card>
+          </Col>
+        </Row>
       </Spin>
+
+      <Card title="内容概览" style={{ marginTop: 16 }}>
+        <Spin spinning={loadingCounts}>
+          <Row gutter={[12, 12]}>
+            {contentItems.map((it) => (
+              <Col xs={12} sm={8} lg={6} xl={3} key={it.key} style={{ flex: '1 1 12%', maxWidth: 'none' }}>
+                <button type="button" className="dash-content-stat" onClick={() => navigate(it.to)}>
+                  <span className="dash-content-stat__icon" style={{ color: it.color, background: `${it.color}18` }}>{it.icon}</span>
+                  <span className="dash-content-stat__meta">
+                    <span className="dash-content-stat__label">{it.label}</span>
+                    <strong>{counts[it.key] ?? 0}</strong>
+                  </span>
+                </button>
+              </Col>
+            ))}
+          </Row>
+        </Spin>
+      </Card>
     </PageContainer>
   )
 }

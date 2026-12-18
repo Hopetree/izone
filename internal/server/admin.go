@@ -54,6 +54,22 @@ func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, counts)
 }
 
+func (s *Server) handleAdminStatsOverview(w http.ResponseWriter, r *http.Request) {
+	days := queryInt(r, "days", 14)
+	if days < 1 {
+		days = 14
+	}
+	if days > 90 {
+		days = 90
+	}
+	stats, err := s.store.StatsOverview(days)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, stats)
+}
+
 func (s *Server) handleAdminMarkdownPreview(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Body string `json:"body"`

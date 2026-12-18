@@ -633,6 +633,86 @@ func (s *Server) handleFriendApply(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"code": 0, "data": map[string]any{"id": id}, "message": "提交成功，等待管理员审核"})
 }
 
+func normalizePageKey(path string) string {
+	p := strings.SplitN(path, "?", 2)[0]
+	switch p {
+	case "/", "":
+		return "home"
+	case "/archive/", "/archive":
+		return "archive"
+	case "/subject/", "/subject":
+		return "subjects"
+	case "/note/", "/note":
+		return "notes"
+	case "/friend/", "/friend":
+		return "friend"
+	case "/friend/add/", "/friend/add":
+		return "friend_add"
+	case "/about/", "/about":
+		return "about"
+	case "/tags/", "/tags":
+		return "tags"
+	case "/search/", "/search":
+		return "search"
+	}
+	if strings.HasPrefix(p, "/article/") || strings.HasPrefix(p, "/subject/article/") {
+		// 文章阅读由文章详情接口统一统计，避免重复计数
+		return ""
+	}
+	if strings.HasPrefix(p, "/category/") {
+		return "category"
+	}
+	if strings.HasPrefix(p, "/tag/") {
+		return "tag"
+	}
+	if strings.HasPrefix(p, "/subject/") {
+		return "subject"
+	}
+	return ""
+}
+
+func (s *Server) handleTrackPageView(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Path string `json:"path"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "请求格式错误")
+		return
+	}
+	page := normalizePageKey(req.Path)
+	if page == "" {
+		writeJSON(w, http.StatusOK, map[string]any{"recorded": false})
+		return
+	}
+	if s.currentAdmin(r) != nil || s.isLikelyBot(r) {
+		writeJSON(w, http.StatusOK, map[string]any{"recorded": false})
+		return
+	}
+	visitor := s.visitorID(w, r)
+	key := "page:" + page + ":" + visitor
+	now := time.Now()
+	s.mu.Lock()
+	if len(s.viewSeen) > 50000 {
+		for k, exp := range s.viewSeen {
+			if now.After(exp) {
+				delete(s.viewSeen, k)
+			}
+		}
+	}
+	if exp, ok := s.viewSeen[key]; ok && now.Before(exp) {
+		s.mu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]any{"recorded": false})
+		return
+	}
+	s.viewSeen[key] = now.Add(30 * time.Minute)
+	s.mu.Unlock()
+	if err := s.store.RecordPageView(page, visitor); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"recorded": true})
+}
+
 func (s *Server) handleAbout(w http.ResponseWriter, r *http.Request) {
 	body, updated, err := s.store.AboutBlog()
 	if err != nil {

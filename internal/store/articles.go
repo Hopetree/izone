@@ -502,7 +502,7 @@ func (s *Store) fillArticleNavigation(a *ArticleDetail) error {
 	return nil
 }
 
-// IncrementArticleViews increases total views and today's counter.
+// IncrementArticleViews increases total views, today's counter, visitor UV and hourly traffic.
 func (s *Store) IncrementArticleViews(id int64, visitor string) (bool, error) {
 	res, err := s.DB.Exec(`UPDATE articles SET views = views + 1 WHERE id = ?`, id)
 	if err != nil {
@@ -512,8 +512,19 @@ func (s *Store) IncrementArticleViews(id int64, visitor string) (bool, error) {
 	if affected == 0 {
 		return false, nil
 	}
-	_, err = s.DB.Exec(`INSERT INTO article_daily_views(date, article_id, views) VALUES (?, ?, 1)
-		ON CONFLICT(date, article_id) DO UPDATE SET views = views + 1`, NowDate(), id)
+	now := NowDateTime()
+	date := now.Format("2006-01-02")
+	if _, err = s.DB.Exec(`INSERT INTO article_daily_views(date, article_id, views) VALUES (?, ?, 1)
+		ON CONFLICT(date, article_id) DO UPDATE SET views = views + 1`, date, id); err != nil {
+		return true, err
+	}
+	if visitor != "" {
+		if _, err = s.DB.Exec(`INSERT OR IGNORE INTO daily_visitors(date, visitor_id) VALUES (?, ?)`, date, visitor); err != nil {
+			return true, err
+		}
+	}
+	_, err = s.DB.Exec(`INSERT INTO visit_hourly(date, hour, views) VALUES (?, ?, 1)
+		ON CONFLICT(date, hour) DO UPDATE SET views = views + 1`, date, now.Hour())
 	return true, err
 }
 

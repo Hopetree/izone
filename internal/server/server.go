@@ -98,12 +98,14 @@ func (s *Server) Handler() http.Handler {
 		api.GET("/friend-links", a(s.handleFriendLinks))
 		api.POST("/friend-links/apply", a(s.handleFriendApply))
 		api.GET("/about", a(s.handleAbout))
+		api.POST("/stats/pageview", a(s.handleTrackPageView))
 
 		// ---------- admin API ----------
 		api.POST("/admin/login", a(s.handleAdminLogin))
 		api.POST("/admin/logout", a(s.handleAdminLogout))
 		api.GET("/admin/me", a(s.requireAdmin(s.handleAdminMe)))
 		api.GET("/admin/dashboard", a(s.requireAdmin(s.handleAdminDashboard)))
+		api.GET("/admin/stats/overview", a(s.requireAdmin(s.handleAdminStatsOverview)))
 		api.POST("/admin/markdown/preview", a(s.requireAdmin(s.handleAdminMarkdownPreview)))
 		api.POST("/admin/upload", a(s.requireAdmin(s.handleAdminUpload)))
 
