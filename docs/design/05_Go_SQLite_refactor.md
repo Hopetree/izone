@@ -19,11 +19,12 @@
 | 层 | 选型 |
 |----|------|
 | Go | 1.27.5（brew 升级到最新稳定版） |
-| HTTP | 标准库 `net/http`（Go 1.22+ 路由模式） |
+| HTTP | Gin（成熟 Go Web 框架，处理路由/中间件；handler 仍复用 http.HandlerFunc，通过适配层注入 Gin 路径参数） |
 | SQLite | `modernc.org/sqlite`（纯 Go，无 CGO），WAL + busy_timeout + foreign_keys |
 | Markdown | `goldmark` + GFM + Footnote + DefinitionList + Linkify；自定义 `::: primary` 提示块、`::: code-group`/`::: code-item` 代码分组、`icon:xxx`、Mermaid、表格横向滚动容器、TOC |
 | 代码高亮 | Chroma（class 输出兼容原有 `monokai-3.css` 的 `.codehilite .k` 等选择器） |
-| 前端 | Vue 3 + Vite 5 + Vue Router 4（History 模式）；复用 v1 `base.css` / `detail.css` / `night.css` / `note.css` / Bootstrap 4 / Font Awesome 4 / Mermaid |
+| 公共前台 | Vue 3 + Vite 5 + Vue Router 4（History 模式）；复用 v1 `base.css` / `detail.css` / `night.css` / `note.css` / Bootstrap 4 / Font Awesome 4 / Mermaid |
+| 管理后台 | 独立 `admin/` 子工程：React 18 + Vite 5 + Ant Design 5 + `@ant-design/pro-components`（ProLayout/ProTable/PageContainer），Ant Design Pro 风格；Vite `base=/admin/`，构建产物 embed 进 Go 二进制，与公共前台完全分离 |
 | 鉴权 | 单管理员账号（bcrypt 密码），HMAC-SHA256 签名 HttpOnly Cookie（30 天） |
 | 浏览量 | 访客 Cookie + 进程内 30 分钟去重表；UA 黑名单过滤；管理员不计入；写入 `articles.views` 与 `article_daily_views`（昨日热榜） |
 | 搜索 | FTS5 trigram 子串召回 + 逐词 LIKE 过滤；<3 字词直接 LIKE；标题/摘要服务端安全高亮 |
@@ -37,7 +38,8 @@ internal/database/              # SQLite 打开/迁移；migrations/001_init.sql
 internal/markdown/              # Markdown 渲染（含测试）
 internal/store/                 # 数据模型/查询（articles/taxonomy/misc）
 internal/server/                # 路由、公开与后台 API、鉴权、SEO、SPA/媒体托管
-web/                            # Vue 3 + Vite SPA
+web/                            # Vue 3 公共前台 SPA
+admin/                          # React + Ant Design Pro 独立管理后台
 tools/import_legacy_mysql.py    # 旧库迁移脚本
 ```
 

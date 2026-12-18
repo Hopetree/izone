@@ -1,9 +1,12 @@
-.PHONY: web build run test clean
+.PHONY: web admin build run test clean
 
 web:
 	cd web && npm install --no-audit --no-fund && npm run build
 
-build: web
+admin:
+	cd admin && npm install --no-audit --no-fund && npm run build
+
+build: web admin
 	go build -o bin/izone .
 
 run: build
@@ -13,4 +16,4 @@ test:
 	go test ./...
 
 clean:
-	rm -rf bin web/dist/assets
+	rm -rf bin web/dist/assets admin/dist/assets

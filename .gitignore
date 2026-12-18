@@ -124,6 +124,9 @@ data/
 !web/dist/
 web/dist/*
 !web/dist/.gitkeep
+!admin/dist/
+admin/dist/*
+!admin/dist/.gitkeep
 
 # Go build output
 bin/

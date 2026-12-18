@@ -3,16 +3,17 @@
 TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 SPA**。
 
 - 分支：`refactor/go-sqlite`（从 `latest` 切出；旧 Django 代码暂时保留作对照，功能对齐并完成数据迁移后再删除）
-- 前端：Vue 3 + Vite + Vue Router，构建产物 embed 进 Go 二进制，运行时只有 Go 一个进程
-- 后端：Go 1.27.5 + 标准库 `net/http` + `modernc.org/sqlite`（纯 Go，无需 CGO）
+- 公共前台：Vue 3 + Vite + Vue Router，构建产物 embed 进 Go 二进制
+- 管理后台：独立 React 18 + Vite + Ant Design 5 + ProComponents（Ant Design Pro 风格）子工程 `admin/`，构建产物同样 embed 进 Go 二进制
+- 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL 模式）+ FTS5 trigram 中文全文搜索，不再需要 MySQL / Redis / Celery
 - 视觉：沿用 `latest` v1 的博客风格（普通文章详情单栏，专题文章详情左中右三栏，暗色主题）
 
 ## 快速开始
 
 ```bash
-# 1. 构建前端并编译 Go 二进制（需要 Node.js 20+ 与 Go 1.27.5+）
-make build          # 等价于：cd web && npm install && npm run build && cd .. && go build -o bin/izone .
+# 1. 构建公共前台 + 管理后台并编译 Go 二进制（需要 Node.js 20+ 与 Go 1.27.5+）
+make build          # 依次构建 web/、admin/，再 go build -o bin/izone .
 
 # 2. 运行（首次启动会自动创建 SQLite 表和管理员账号）
 cp .env.example .env   # 按需修改管理员密码、站点地址
@@ -25,8 +26,11 @@ cp .env.example .env   # 按需修改管理员密码、站点地址
 # 终端 1：Go API 服务（:8000）
 go run .
 
-# 终端 2：Vite 开发服务器（:5173，已代理 /api /media /feed 等）
+# 终端 2：公共前台 Vite 开发服务器（:5173，已代理 /api /media /feed 等）
 cd web && npm run dev
+
+# 管理后台开发（另开终端，:5174，已代理 /api /media）
+cd admin && npm run dev
 ```
 
 ## 环境变量
@@ -88,9 +92,11 @@ internal/
   markdown/                   # goldmark + Chroma + 博客自定义扩展
   store/                      # 数据模型与查询
   server/                     # HTTP API、鉴权、SPA/媒体/静态、SEO
-web/                          # Vue 3 + Vite 前端 SPA
+web/                          # Vue 3 公共前台 SPA
   public/static/blog/         # 复用的 v1 CSS / 图片 / 字体 / Bootstrap / FontAwesome / Mermaid
-  src/views/                  # 公开页面 + /admin 管理后台
+  src/views/                  # 公开页面
+admin/                        # React + Ant Design Pro 独立管理后台（base /admin/）
+  src/pages/                  # 登录、总览、文章编辑、各资源 CRUD
 tools/import_legacy_mysql.py  # 旧 MySQL → SQLite 迁移脚本
 docs/design/05_Go_SQLite_refactor.md  # 重构范围与架构决策记录
 ```

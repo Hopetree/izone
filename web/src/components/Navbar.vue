@@ -53,9 +53,9 @@
       </ul>
       <ul class="navbar-nav">
         <li class="nav-item mr-2">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/admin') }" to="/admin/">
-            <i class="fa fa-user-o mr-1"></i>{{ adminUser ? '管理' : '管理' }}
-          </router-link>
+          <a class="nav-link py-md-3" href="/admin/">
+            <i class="fa fa-user-o mr-1"></i>管理
+          </a>
         </li>
       </ul>
     </div>
@@ -65,7 +65,7 @@
 <script setup>
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { site, loadSite, admin } from '../state'
+import { site, loadSite } from '../state'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,7 +73,6 @@ const mobileOpen = ref(false)
 const menuOpen = ref(false)
 const keyword = ref('')
 const hidden = ref(false)
-const adminUser = ref(null)
 let lastY = 0
 
 function isActive(prefix, exact = false) {
@@ -110,7 +109,6 @@ watch(() => route.query.q, (q) => {
 
 onMounted(() => {
   loadSite()
-  adminUser.value = admin.user
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))

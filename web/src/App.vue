@@ -1,8 +1,5 @@
 <template>
-  <div v-if="isAdminRoute" class="admin-root">
-    <router-view />
-  </div>
-  <div v-else class="public-shell">
+  <div class="public-shell">
     <Navbar />
     <div class="text-center print-none" id="change-theme" title="切换主题"
          :style="{ display: showFloat ? 'block' : 'none' }" @click="toggleTheme">
@@ -25,11 +22,10 @@ import { useRoute } from 'vue-router'
 import Navbar from './components/Navbar.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import { isDark, toggleTheme } from './theme'
-import { loadSite, admin } from './state'
+import { loadSite } from './state'
 
 const route = useRoute()
 const showFloat = ref(false)
-const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 const hideFooter = computed(() => route.path.startsWith('/subject/article/'))
 
 function onScroll() {

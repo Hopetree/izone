@@ -26,11 +26,6 @@ export const sidebar = reactive({
   hot: [],
 })
 
-export const admin = reactive({
-  checked: false,
-  user: null,
-})
-
 export async function loadSite(force = false) {
   if (site.loaded && !force) return site
   try {
@@ -61,15 +56,4 @@ export async function loadSidebar(force = false) {
     sidebar.loading = false
   }
   return sidebar
-}
-
-export async function ensureAdmin() {
-  if (admin.checked) return admin.user
-  try {
-    admin.user = await api.get('/admin/me')
-  } catch {
-    admin.user = null
-  }
-  admin.checked = true
-  return admin.user
 }

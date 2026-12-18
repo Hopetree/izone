@@ -13,17 +13,18 @@ import (
 
 	"github.com/Hopetree/izone/internal/config"
 	"github.com/Hopetree/izone/internal/store"
+	"github.com/gin-gonic/gin"
 )
 
 type Server struct {
-	cfg        config.Config
-	store      *store.Store
-	webFS      fs.FS
-	assetsFS   fs.FS
-	mu         sync.Mutex
-	mdCache    map[string]mdCacheEntry
-	viewSeen   map[string]time.Time
-	clientIPMu sync.Mutex
+	cfg      config.Config
+	store    *store.Store
+	webFS    fs.FS
+	adminFS  fs.FS
+	assetsFS fs.FS
+	mu       sync.Mutex
+	mdCache  map[string]mdCacheEntry
+	viewSeen map[string]time.Time
 }
 
 type mdCacheEntry struct {
@@ -32,141 +33,169 @@ type mdCacheEntry struct {
 	hasMermaid bool
 }
 
-func New(cfg config.Config, st *store.Store, webFS fs.FS) *Server {
+func New(cfg config.Config, st *store.Store, webFS, adminFS fs.FS) *Server {
 	assetsFS, _ := fs.Sub(webFS, "assets")
 	return &Server{
 		cfg:      cfg,
 		store:    st,
 		webFS:    webFS,
+		adminFS:  adminFS,
 		assetsFS: assetsFS,
 		mdCache:  make(map[string]mdCacheEntry),
 		viewSeen: make(map[string]time.Time),
 	}
 }
 
-func (s *Server) Handler() http.Handler {
-	mux := http.NewServeMux()
-
-	// ---------- public API ----------
-	mux.HandleFunc("GET /api/v1/site/config", s.handleSiteConfig)
-	mux.HandleFunc("GET /api/v1/site/sidebar", s.handleSidebar)
-	mux.HandleFunc("GET /api/v1/menu-links", s.handleMenuLinks)
-	mux.HandleFunc("GET /api/v1/carousels", s.handleCarousels)
-	mux.HandleFunc("GET /api/v1/topics", s.handleTopics)
-	mux.HandleFunc("GET /api/v1/articles", s.handleArticles)
-	mux.HandleFunc("GET /api/v1/articles/{slug}", s.handleArticleDetail)
-	mux.HandleFunc("GET /api/v1/archive", s.handleArchive)
-	mux.HandleFunc("GET /api/v1/categories", s.handleCategories)
-	mux.HandleFunc("GET /api/v1/categories/{slug}", s.handleCategoryDetail)
-	mux.HandleFunc("GET /api/v1/tags", s.handleTags)
-	mux.HandleFunc("GET /api/v1/tags/{slug}", s.handleTagDetail)
-	mux.HandleFunc("GET /api/v1/subjects", s.handleSubjects)
-	mux.HandleFunc("GET /api/v1/subjects/{id}", s.handleSubjectDetail)
-	mux.HandleFunc("GET /api/v1/search", s.handleSearch)
-	mux.HandleFunc("GET /api/v1/notes", s.handleNotes)
-	mux.HandleFunc("GET /api/v1/projects", s.handleProjects)
-	mux.HandleFunc("GET /api/v1/friend-links", s.handleFriendLinks)
-	mux.HandleFunc("POST /api/v1/friend-links/apply", s.handleFriendApply)
-	mux.HandleFunc("GET /api/v1/about", s.handleAbout)
-
-	// ---------- admin API ----------
-	mux.HandleFunc("POST /api/v1/admin/login", s.handleAdminLogin)
-	mux.HandleFunc("POST /api/v1/admin/logout", s.handleAdminLogout)
-	mux.HandleFunc("GET /api/v1/admin/me", s.requireAdmin(s.handleAdminMe))
-	mux.HandleFunc("GET /api/v1/admin/dashboard", s.requireAdmin(s.handleAdminDashboard))
-	mux.HandleFunc("POST /api/v1/admin/markdown/preview", s.requireAdmin(s.handleAdminMarkdownPreview))
-	mux.HandleFunc("POST /api/v1/admin/upload", s.requireAdmin(s.handleAdminUpload))
-
-	mux.HandleFunc("GET /api/v1/admin/articles", s.requireAdmin(s.handleAdminListArticles))
-	mux.HandleFunc("POST /api/v1/admin/articles", s.requireAdmin(s.handleAdminCreateArticle))
-	mux.HandleFunc("GET /api/v1/admin/articles/{id}", s.requireAdmin(s.handleAdminGetArticle))
-	mux.HandleFunc("PUT /api/v1/admin/articles/{id}", s.requireAdmin(s.handleAdminUpdateArticle))
-	mux.HandleFunc("DELETE /api/v1/admin/articles/{id}", s.requireAdmin(s.handleAdminDeleteArticle))
-
-	mux.HandleFunc("GET /api/v1/admin/categories", s.requireAdmin(s.handleAdminListCategories))
-	mux.HandleFunc("POST /api/v1/admin/categories", s.requireAdmin(s.handleAdminCreateCategory))
-	mux.HandleFunc("GET /api/v1/admin/categories/{id}", s.requireAdmin(s.handleAdminGetCategory))
-	mux.HandleFunc("PUT /api/v1/admin/categories/{id}", s.requireAdmin(s.handleAdminUpdateCategory))
-	mux.HandleFunc("DELETE /api/v1/admin/categories/{id}", s.requireAdmin(s.handleAdminDeleteCategory))
-
-	mux.HandleFunc("GET /api/v1/admin/tags", s.requireAdmin(s.handleAdminListTags))
-	mux.HandleFunc("POST /api/v1/admin/tags", s.requireAdmin(s.handleAdminCreateTag))
-	mux.HandleFunc("GET /api/v1/admin/tags/{id}", s.requireAdmin(s.handleAdminGetTag))
-	mux.HandleFunc("PUT /api/v1/admin/tags/{id}", s.requireAdmin(s.handleAdminUpdateTag))
-	mux.HandleFunc("DELETE /api/v1/admin/tags/{id}", s.requireAdmin(s.handleAdminDeleteTag))
-
-	mux.HandleFunc("GET /api/v1/admin/subjects", s.requireAdmin(s.handleAdminListSubjects))
-	mux.HandleFunc("POST /api/v1/admin/subjects", s.requireAdmin(s.handleAdminCreateSubject))
-	mux.HandleFunc("GET /api/v1/admin/subjects/{id}", s.requireAdmin(s.handleAdminGetSubject))
-	mux.HandleFunc("PUT /api/v1/admin/subjects/{id}", s.requireAdmin(s.handleAdminUpdateSubject))
-	mux.HandleFunc("DELETE /api/v1/admin/subjects/{id}", s.requireAdmin(s.handleAdminDeleteSubject))
-
-	mux.HandleFunc("GET /api/v1/admin/topics", s.requireAdmin(s.handleAdminListTopics))
-	mux.HandleFunc("POST /api/v1/admin/topics", s.requireAdmin(s.handleAdminCreateTopic))
-	mux.HandleFunc("GET /api/v1/admin/topics/{id}", s.requireAdmin(s.handleAdminGetTopic))
-	mux.HandleFunc("PUT /api/v1/admin/topics/{id}", s.requireAdmin(s.handleAdminUpdateTopic))
-	mux.HandleFunc("DELETE /api/v1/admin/topics/{id}", s.requireAdmin(s.handleAdminDeleteTopic))
-
-	mux.HandleFunc("GET /api/v1/admin/notes", s.requireAdmin(s.handleAdminListNotes))
-	mux.HandleFunc("POST /api/v1/admin/notes", s.requireAdmin(s.handleAdminCreateNote))
-	mux.HandleFunc("GET /api/v1/admin/notes/{id}", s.requireAdmin(s.handleAdminGetNote))
-	mux.HandleFunc("PUT /api/v1/admin/notes/{id}", s.requireAdmin(s.handleAdminUpdateNote))
-	mux.HandleFunc("DELETE /api/v1/admin/notes/{id}", s.requireAdmin(s.handleAdminDeleteNote))
-
-	mux.HandleFunc("GET /api/v1/admin/projects", s.requireAdmin(s.handleAdminListProjects))
-	mux.HandleFunc("POST /api/v1/admin/projects", s.requireAdmin(s.handleAdminCreateProject))
-	mux.HandleFunc("GET /api/v1/admin/projects/{id}", s.requireAdmin(s.handleAdminGetProject))
-	mux.HandleFunc("PUT /api/v1/admin/projects/{id}", s.requireAdmin(s.handleAdminUpdateProject))
-	mux.HandleFunc("DELETE /api/v1/admin/projects/{id}", s.requireAdmin(s.handleAdminDeleteProject))
-
-	mux.HandleFunc("GET /api/v1/admin/carousels", s.requireAdmin(s.handleAdminListCarousels))
-	mux.HandleFunc("POST /api/v1/admin/carousels", s.requireAdmin(s.handleAdminCreateCarousel))
-	mux.HandleFunc("GET /api/v1/admin/carousels/{id}", s.requireAdmin(s.handleAdminGetCarousel))
-	mux.HandleFunc("PUT /api/v1/admin/carousels/{id}", s.requireAdmin(s.handleAdminUpdateCarousel))
-	mux.HandleFunc("DELETE /api/v1/admin/carousels/{id}", s.requireAdmin(s.handleAdminDeleteCarousel))
-
-	mux.HandleFunc("GET /api/v1/admin/friend-links", s.requireAdmin(s.handleAdminListFriendLinks))
-	mux.HandleFunc("POST /api/v1/admin/friend-links", s.requireAdmin(s.handleAdminCreateFriendLink))
-	mux.HandleFunc("GET /api/v1/admin/friend-links/{id}", s.requireAdmin(s.handleAdminGetFriendLink))
-	mux.HandleFunc("PUT /api/v1/admin/friend-links/{id}", s.requireAdmin(s.handleAdminUpdateFriendLink))
-	mux.HandleFunc("DELETE /api/v1/admin/friend-links/{id}", s.requireAdmin(s.handleAdminDeleteFriendLink))
-
-	mux.HandleFunc("GET /api/v1/admin/menu-links", s.requireAdmin(s.handleAdminListMenuLinks))
-	mux.HandleFunc("POST /api/v1/admin/menu-links", s.requireAdmin(s.handleAdminCreateMenuLink))
-	mux.HandleFunc("GET /api/v1/admin/menu-links/{id}", s.requireAdmin(s.handleAdminGetMenuLink))
-	mux.HandleFunc("PUT /api/v1/admin/menu-links/{id}", s.requireAdmin(s.handleAdminUpdateMenuLink))
-	mux.HandleFunc("DELETE /api/v1/admin/menu-links/{id}", s.requireAdmin(s.handleAdminDeleteMenuLink))
-
-	mux.HandleFunc("GET /api/v1/admin/about", s.requireAdmin(s.handleAdminGetAbout))
-	mux.HandleFunc("PUT /api/v1/admin/about", s.requireAdmin(s.handleAdminUpdateAbout))
-	mux.HandleFunc("GET /api/v1/admin/site-config", s.requireAdmin(s.handleAdminGetSiteConfig))
-	mux.HandleFunc("PUT /api/v1/admin/site-config", s.requireAdmin(s.handleAdminUpdateSiteConfig))
-
-	// ---------- SEO endpoints ----------
-	mux.HandleFunc("GET /feed/", s.handleRSS)
-	mux.HandleFunc("GET /sitemap.xml", s.handleSitemap)
-	mux.HandleFunc("GET /robots.txt", s.handleRobots)
-	mux.HandleFunc("GET /favicon.ico", s.handleFavicon)
-
-	// ---------- dynamic/static handlers ----------
-	mux.Handle("/media/", http.StripPrefix("/media/", s.mediaHandler()))
-	mux.Handle("/cdn/", http.StripPrefix("/cdn/", s.cdnHandler()))
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		writeError(w, http.StatusNotFound, "接口不存在")
-	})
-	mux.HandleFunc("/", s.handleSPA)
-
-	return s.loggingMiddleware(mux)
+// ginAdapter lets existing http.HandlerFunc handlers run inside Gin while
+// preserving path parameters (Gin params are copied to Request.PathValue).
+func ginAdapter(s *Server, h http.HandlerFunc) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		for _, p := range c.Params {
+			c.Request.SetPathValue(p.Key, p.Value)
+		}
+		h(c.Writer, c.Request)
+	}
 }
 
-func (s *Server) loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func ginWrap(h http.Handler) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		h.ServeHTTP(c.Writer, c.Request)
+	}
+}
+
+func (s *Server) Handler() http.Handler {
+	gin.SetMode(gin.ReleaseMode)
+	r := gin.New()
+	r.Use(gin.Recovery())
+	r.Use(func(c *gin.Context) {
 		start := time.Now()
-		next.ServeHTTP(w, r)
+		c.Next()
 		if s.cfg.Debug {
-			fmt.Printf("%s %s %s\n", r.Method, r.URL.RequestURI(), time.Since(start).Round(time.Millisecond))
+			fmt.Printf("%s %s %d %s\n", c.Request.Method, c.Request.URL.RequestURI(), c.Writer.Status(), time.Since(start).Round(time.Millisecond))
 		}
 	})
+	a := func(h http.HandlerFunc) gin.HandlerFunc { return ginAdapter(s, h) }
+
+	api := r.Group("/api/v1")
+	{
+		// ---------- public API ----------
+		api.GET("/site/config", a(s.handleSiteConfig))
+		api.GET("/site/sidebar", a(s.handleSidebar))
+		api.GET("/menu-links", a(s.handleMenuLinks))
+		api.GET("/carousels", a(s.handleCarousels))
+		api.GET("/topics", a(s.handleTopics))
+		api.GET("/articles", a(s.handleArticles))
+		api.GET("/articles/:slug", a(s.handleArticleDetail))
+		api.GET("/archive", a(s.handleArchive))
+		api.GET("/categories", a(s.handleCategories))
+		api.GET("/categories/:slug", a(s.handleCategoryDetail))
+		api.GET("/tags", a(s.handleTags))
+		api.GET("/tags/:slug", a(s.handleTagDetail))
+		api.GET("/subjects", a(s.handleSubjects))
+		api.GET("/subjects/:id", a(s.handleSubjectDetail))
+		api.GET("/search", a(s.handleSearch))
+		api.GET("/notes", a(s.handleNotes))
+		api.GET("/projects", a(s.handleProjects))
+		api.GET("/friend-links", a(s.handleFriendLinks))
+		api.POST("/friend-links/apply", a(s.handleFriendApply))
+		api.GET("/about", a(s.handleAbout))
+
+		// ---------- admin API ----------
+		api.POST("/admin/login", a(s.handleAdminLogin))
+		api.POST("/admin/logout", a(s.handleAdminLogout))
+		api.GET("/admin/me", a(s.requireAdmin(s.handleAdminMe)))
+		api.GET("/admin/dashboard", a(s.requireAdmin(s.handleAdminDashboard)))
+		api.POST("/admin/markdown/preview", a(s.requireAdmin(s.handleAdminMarkdownPreview)))
+		api.POST("/admin/upload", a(s.requireAdmin(s.handleAdminUpload)))
+
+		api.GET("/admin/articles", a(s.requireAdmin(s.handleAdminListArticles)))
+		api.POST("/admin/articles", a(s.requireAdmin(s.handleAdminCreateArticle)))
+		api.GET("/admin/articles/:id", a(s.requireAdmin(s.handleAdminGetArticle)))
+		api.PUT("/admin/articles/:id", a(s.requireAdmin(s.handleAdminUpdateArticle)))
+		api.DELETE("/admin/articles/:id", a(s.requireAdmin(s.handleAdminDeleteArticle)))
+
+		api.GET("/admin/subjects", a(s.requireAdmin(s.handleAdminListSubjects)))
+		api.POST("/admin/subjects", a(s.requireAdmin(s.handleAdminCreateSubject)))
+		api.GET("/admin/subjects/:id", a(s.requireAdmin(s.handleAdminGetSubject)))
+		api.PUT("/admin/subjects/:id", a(s.requireAdmin(s.handleAdminUpdateSubject)))
+		api.DELETE("/admin/subjects/:id", a(s.requireAdmin(s.handleAdminDeleteSubject)))
+
+		api.GET("/admin/categories", a(s.requireAdmin(s.handleAdminListCategories)))
+		api.POST("/admin/categories", a(s.requireAdmin(s.handleAdminCreateCategory)))
+		api.GET("/admin/categories/:id", a(s.requireAdmin(s.handleAdminGetCategory)))
+		api.PUT("/admin/categories/:id", a(s.requireAdmin(s.handleAdminUpdateCategory)))
+		api.DELETE("/admin/categories/:id", a(s.requireAdmin(s.handleAdminDeleteCategory)))
+
+		api.GET("/admin/tags", a(s.requireAdmin(s.handleAdminListTags)))
+		api.POST("/admin/tags", a(s.requireAdmin(s.handleAdminCreateTag)))
+		api.GET("/admin/tags/:id", a(s.requireAdmin(s.handleAdminGetTag)))
+		api.PUT("/admin/tags/:id", a(s.requireAdmin(s.handleAdminUpdateTag)))
+		api.DELETE("/admin/tags/:id", a(s.requireAdmin(s.handleAdminDeleteTag)))
+
+		api.GET("/admin/topics", a(s.requireAdmin(s.handleAdminListTopics)))
+		api.POST("/admin/topics", a(s.requireAdmin(s.handleAdminCreateTopic)))
+		api.GET("/admin/topics/:id", a(s.requireAdmin(s.handleAdminGetTopic)))
+		api.PUT("/admin/topics/:id", a(s.requireAdmin(s.handleAdminUpdateTopic)))
+		api.DELETE("/admin/topics/:id", a(s.requireAdmin(s.handleAdminDeleteTopic)))
+
+		api.GET("/admin/notes", a(s.requireAdmin(s.handleAdminListNotes)))
+		api.POST("/admin/notes", a(s.requireAdmin(s.handleAdminCreateNote)))
+		api.GET("/admin/notes/:id", a(s.requireAdmin(s.handleAdminGetNote)))
+		api.PUT("/admin/notes/:id", a(s.requireAdmin(s.handleAdminUpdateNote)))
+		api.DELETE("/admin/notes/:id", a(s.requireAdmin(s.handleAdminDeleteNote)))
+
+		api.GET("/admin/projects", a(s.requireAdmin(s.handleAdminListProjects)))
+		api.POST("/admin/projects", a(s.requireAdmin(s.handleAdminCreateProject)))
+		api.GET("/admin/projects/:id", a(s.requireAdmin(s.handleAdminGetProject)))
+		api.PUT("/admin/projects/:id", a(s.requireAdmin(s.handleAdminUpdateProject)))
+		api.DELETE("/admin/projects/:id", a(s.requireAdmin(s.handleAdminDeleteProject)))
+
+		api.GET("/admin/carousels", a(s.requireAdmin(s.handleAdminListCarousels)))
+		api.POST("/admin/carousels", a(s.requireAdmin(s.handleAdminCreateCarousel)))
+		api.GET("/admin/carousels/:id", a(s.requireAdmin(s.handleAdminGetCarousel)))
+		api.PUT("/admin/carousels/:id", a(s.requireAdmin(s.handleAdminUpdateCarousel)))
+		api.DELETE("/admin/carousels/:id", a(s.requireAdmin(s.handleAdminDeleteCarousel)))
+
+		api.GET("/admin/friend-links", a(s.requireAdmin(s.handleAdminListFriendLinks)))
+		api.POST("/admin/friend-links", a(s.requireAdmin(s.handleAdminCreateFriendLink)))
+		api.GET("/admin/friend-links/:id", a(s.requireAdmin(s.handleAdminGetFriendLink)))
+		api.PUT("/admin/friend-links/:id", a(s.requireAdmin(s.handleAdminUpdateFriendLink)))
+		api.DELETE("/admin/friend-links/:id", a(s.requireAdmin(s.handleAdminDeleteFriendLink)))
+
+		api.GET("/admin/menu-links", a(s.requireAdmin(s.handleAdminListMenuLinks)))
+		api.POST("/admin/menu-links", a(s.requireAdmin(s.handleAdminCreateMenuLink)))
+		api.GET("/admin/menu-links/:id", a(s.requireAdmin(s.handleAdminGetMenuLink)))
+		api.PUT("/admin/menu-links/:id", a(s.requireAdmin(s.handleAdminUpdateMenuLink)))
+		api.DELETE("/admin/menu-links/:id", a(s.requireAdmin(s.handleAdminDeleteMenuLink)))
+
+		api.GET("/admin/about", a(s.requireAdmin(s.handleAdminGetAbout)))
+		api.PUT("/admin/about", a(s.requireAdmin(s.handleAdminUpdateAbout)))
+		api.GET("/admin/site-config", a(s.requireAdmin(s.handleAdminGetSiteConfig)))
+		api.PUT("/admin/site-config", a(s.requireAdmin(s.handleAdminUpdateSiteConfig)))
+	}
+
+	// ---------- SEO endpoints ----------
+	r.GET("/feed/", a(s.handleRSS))
+	r.GET("/sitemap.xml", a(s.handleSitemap))
+	r.GET("/robots.txt", a(s.handleRobots))
+	r.GET("/favicon.ico", a(s.handleFavicon))
+
+	// ---------- media ----------
+	r.GET("/media/*filepath", ginWrap(http.StripPrefix("/media/", s.mediaHandler())))
+	r.GET("/cdn/*filepath", ginWrap(http.StripPrefix("/cdn/", s.cdnHandler())))
+	r.HEAD("/media/*filepath", ginWrap(http.StripPrefix("/media/", s.mediaHandler())))
+	r.HEAD("/cdn/*filepath", ginWrap(http.StripPrefix("/cdn/", s.cdnHandler())))
+
+	// ---------- SPA fallback ----------
+	r.NoRoute(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
+			writeError(c.Writer, http.StatusNotFound, "接口不存在")
+			return
+		}
+		s.handleSPA(c.Writer, c.Request)
+	})
+
+	return r
 }
 
 func (s *Server) mediaHandler() http.Handler {
@@ -193,14 +222,37 @@ func (s *Server) cdnHandler() http.Handler {
 	})
 }
 
-// handleSPA serves embedded Vite assets and falls back to index.html for
-// client-side routes such as /article/foo/ or /admin/articles.
+// handleSPA serves embedded Vite assets for the public site and the separate
+// React admin app (/admin), falling back to their index.html files.
 func (s *Server) handleSPA(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.NotFound(w, r)
 		return
 	}
 	p := r.URL.Path
+
+	// React admin app (React + Ant Design Pro), built with base "/admin/".
+	if p == "/admin" || strings.HasPrefix(p, "/admin/") {
+		rel := strings.TrimPrefix(strings.TrimPrefix(p, "/admin"), "/")
+		if rel != "" && (strings.HasPrefix(rel, "assets/") || strings.Contains(rel[strings.LastIndex(rel, "/")+1:], ".")) {
+			if _, err := fs.Stat(s.adminFS, rel); err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			if strings.HasPrefix(rel, "assets/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "public, max-age=86400")
+			}
+			http.ServeFileFS(w, r, s.adminFS, rel)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFileFS(w, r, s.adminFS, "index.html")
+		return
+	}
+
+	// Public Vue SPA.
 	if strings.HasPrefix(p, "/static/") || strings.HasPrefix(p, "/assets/") {
 		if _, err := fs.Stat(s.webFS, strings.TrimPrefix(p, "/")); err != nil {
 			http.NotFound(w, r)
@@ -214,7 +266,6 @@ func (s *Server) handleSPA(w http.ResponseWriter, r *http.Request) {
 		http.FileServer(http.FS(s.webFS)).ServeHTTP(w, r)
 		return
 	}
-	// Missing asset-like paths should 404 instead of returning HTML.
 	last := p
 	if idx := strings.LastIndex(p, "/"); idx >= 0 {
 		last = p[idx+1:]

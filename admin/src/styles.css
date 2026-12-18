@@ -1,0 +1,116 @@
+html, body, #root { min-height: 100%; }
+body { margin: 0; background: #f5f7fa; }
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 15% 20%, rgba(22, 119, 255, .35), transparent 40%),
+              radial-gradient(circle at 85% 75%, rgba(114, 46, 209, .28), transparent 42%),
+              linear-gradient(135deg, #0b1220 0%, #14213d 55%, #1d3557 100%);
+}
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(255, 255, 255, .96);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+  padding: 34px 36px 26px;
+  backdrop-filter: blur(10px);
+}
+.login-title {
+  text-align: center;
+  margin-bottom: 26px;
+}
+.login-title h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: .5px;
+}
+.login-title p {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.markdown-preview {
+  font-size: 15px;
+  line-height: 1.85;
+  color: #1f2937;
+  word-break: break-word;
+}
+.markdown-preview h1, .markdown-preview h2, .markdown-preview h3, .markdown-preview h4 {
+  font-weight: 700;
+  margin: 1.1em 0 .6em;
+  color: #111827;
+}
+.markdown-preview h1 { font-size: 1.6em; }
+.markdown-preview h2 {
+  font-size: 1.32em;
+  padding: 4px 10px;
+  border-left: 4px solid #20c997;
+  background: #f7f7f7;
+  line-height: 1.8;
+}
+.markdown-preview h3 { font-size: 1.15em; }
+.markdown-preview p { margin: .6em 0; }
+.markdown-preview img { max-width: 100%; height: auto; display: block; margin: 10px auto; border-radius: 4px; }
+.markdown-preview a { color: #1677ff; }
+.markdown-preview blockquote {
+  margin: .8em 0;
+  padding: .5em 1em;
+  border-left: 4px solid #d9d9d9;
+  background: #fafafa;
+  color: #4b5563;
+}
+.markdown-preview table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.markdown-preview th, .markdown-preview td { border: 1px solid #d9d9d9; padding: 6px 12px; }
+.markdown-preview th { background: #f0f2f5; }
+.markdown-preview code {
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: .92em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.markdown-preview .codehilite,
+.markdown-preview pre {
+  background: #1e1e2e;
+  color: #cdd6f4;
+  border-radius: 8px;
+  padding: 0;
+  overflow: auto;
+  margin: 12px 0;
+}
+.markdown-preview .codehilite pre { margin: 0; padding: 12px 14px; background: transparent; }
+.markdown-preview pre code { background: transparent; padding: 0; color: inherit; font-size: 13px; line-height: 1.65; }
+.markdown-preview .codehilite .k { color: #54b0fc; }
+.markdown-preview .codehilite .nf { color: #d8d89a; }
+.markdown-preview .codehilite .s, .markdown-preview .codehilite .s1, .markdown-preview .codehilite .s2 { color: #C3E88D; }
+.markdown-preview .codehilite .c, .markdown-preview .codehilite .c1 { color: #676E95; }
+.markdown-preview .codehilite .mi, .markdown-preview .codehilite .m { color: #ae81ff; }
+.markdown-preview .alert { border-radius: 8px; border: 1px solid; padding: 8px 12px; margin: 10px 0; }
+.markdown-preview .alert-primary { background: #e6f4ff; border-color: #91caff; }
+.markdown-preview .alert-warning { background: #fffbe6; border-color: #ffe58f; }
+.markdown-preview .alert-danger { background: #fff2f0; border-color: #ffccc7; }
+.markdown-preview .alert-success { background: #f6ffed; border-color: #b7eb8f; }
+.markdown-preview .alert-info { background: #e6f7ff; border-color: #91d5ff; }
+.markdown-preview .table-wrap { overflow-x: auto; }
+.markdown-preview .mermaid { background: #fff; padding: 10px; border: 1px dashed #d9d9d9; }
+.markdown-preview .highlighted { background: #fffb8f; padding: 0 2px; border-radius: 2px; }
+
+.transfer-wrap .ant-transfer { width: 100%; }
+.transfer-wrap .ant-transfer-list { flex: 1; min-width: 0; width: auto !important; }
+
+.crud-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+@media (max-width: 640px) {
+  .crud-form-grid { grid-template-columns: 1fr; }
+}

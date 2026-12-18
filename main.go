@@ -14,7 +14,7 @@ import (
 	"github.com/Hopetree/izone/internal/store"
 )
 
-//go:embed all:web/dist
+//go:embed all:web/dist all:admin/dist
 var embeddedWeb embed.FS
 
 func main() {
@@ -41,10 +41,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("embedded web dist: %v", err)
 	}
+	adminFS, err := fs.Sub(embeddedWeb, "admin/dist")
+	if err != nil {
+		log.Fatalf("embedded admin dist: %v", err)
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           server.New(cfg, st, webFS).Handler(),
+		Handler:           server.New(cfg, st, webFS, adminFS).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
