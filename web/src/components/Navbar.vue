@@ -11,7 +11,6 @@
           <router-link class="nav-link" :class="{ active: isActive('/subject') }" to="/subject/">专题</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/archive') }" to="/archive/">归档</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/note') }" to="/note/">便签笔记</router-link>
-          <router-link class="nav-link" :class="{ active: isActive('/tool') }" to="/tool/">在线工具</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/evolution') }" to="/evolution/">模型进化史</router-link>
           <div
             v-if="site.menuLinks.length"

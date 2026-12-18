@@ -54,7 +54,6 @@ cd admin && npm run dev
 - 文章：Markdown（代码高亮、提示块、代码分组、Mermaid、表格横向滚动、任务列表、TOC、`~~删除线~~`、`icon:xxx` 图标）、置顶、草稿/发布、封面图、摘要、slugs、SEO meta
 - 分类、标签、专题 → 主题 → 文章
 - 首页（时间/热度排序、三列图文推荐位、侧边栏）、分类页、标签页、标签云、归档、搜索、专题列表/专题页/专题文章页（三栏）
-- 在线工具 `/tool/`：仅保留纯前端工具——正则表达式测试、Markdown 编辑器、综合所得年度汇算、利率计算器、Base64 编解码、JSON/YAML 互转、时间戳转换
 - 模型进化史 `/evolution/`：按模型/系列筛选作品卡片，新窗口打开沙箱化单文件 HTML 作品（`/evolution/<slug>/`）
 - 关于页、友情链接展示 + 在线申请（后台审核）、便签笔记
 - 浏览量统计（访客 30 分钟去重）、昨日热榜
@@ -63,7 +62,7 @@ cd admin && npm run dev
 
 ### 已砍掉的功能
 
-评论与用户注册/OAuth/通知、导航网站、个人简历、流程图、端口大全、脚本分享平台、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检、Celery/Redis/MySQL 运行依赖、Django REST API 旧实现（新 REST API 已重写，见下）。首页轮播图与专题状态字段也已移除（迁移 005/006/007）。
+评论与用户注册/OAuth/通知、在线工具、导航网站、个人简历、流程图、端口大全、脚本分享平台、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检、Celery/Redis/MySQL 运行依赖、Django REST API 旧实现（新 REST API 已重写，见下）。首页轮播图与专题状态字段也已移除（迁移 005/006/007）。
 
 ## REST API 与 MCP
 
@@ -99,7 +98,7 @@ web/                          # Vue 3 公共前台 SPA
   public/static/blog/         # 图片、Mermaid、代码高亮配色等静态资源
   public/static/evolution/    # 模型进化史作品、封面与 catalog.json
   src/styles/public.css       # 公共前台全新设计系统（明暗主题 CSS 变量）
-  src/views/                  # 公开页面（含在线工具、模型进化史）
+  src/views/                  # 公开页面（含模型进化史）
 admin/                        # React + Ant Design Pro 独立管理后台（base /admin/）
   src/pages/                  # 登录、总览、文章编辑、各资源 CRUD
 tools/import_legacy_mysql.py  # 旧 MySQL → SQLite 迁移脚本

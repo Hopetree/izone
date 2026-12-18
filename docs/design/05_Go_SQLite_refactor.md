@@ -8,8 +8,8 @@
 1. **运行时**：Go 单进程；前端用 Vue 3 + Vite 开发，构建产物 embed 进 Go 二进制；全站 Vue SPA，Go 提供 JSON API。
 2. **数据库**：SQLite（WAL），不再使用 MySQL / Redis / Celery；搜索使用 SQLite FTS5 trigram。
 3. **功能范围**：只保留博客功能，评论、用户注册/OAuth/通知全部砍掉（仅保留管理员本地登录）。
-   - 保留：文章/分类/标签、专题-主题-文章、首页（三列推荐位）/归档/搜索/标签云、关于、友链展示+后台+在线申请、便签笔记、在线工具（7 个纯前端工具）、模型进化史（静态作品 + 筛选列表）、RSS/Sitemap/robots、统一后台 `/admin/`。
-   - 砍掉：评论、用户系统/OAuth/通知、导航网站、简历、流程图、端口大全、脚本分享、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、项目页、`/console/`、死链页面、百度推送、友链自动巡检；首页轮播与专题状态字段已移除。
+   - 保留：文章/分类/标签、专题-主题-文章、首页（三列推荐位）/归档/搜索/标签云、关于、友链展示+后台+在线申请、便签笔记、模型进化史（静态作品 + 筛选列表）、RSS/Sitemap/robots、统一后台 `/admin/`。
+   - 砍掉：评论、用户系统/OAuth/通知、导航网站、简历、流程图、端口大全、脚本分享、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、项目页、`/console/`、死链页面、百度推送、友链自动巡检、在线工具；首页轮播与专题状态字段已移除。
 4. **视觉**：保留原页面排版结构（普通文章详情单栏，专题文章详情左专题目录 + 中正文 + 右大纲三栏，列表 + 侧边栏、专题卡片网格、归档时间线等），样式不再沿用旧 v1 实现，重写为专业 CSS 设计系统，支持明暗主题与响应式。
 5. **接口**：重写所有资源的 REST API（`/api/v1`）；全部资源的 MCP 管理接口放到重构尾期实现。
 6. **迁移**：数据迁移在重构完成后单独执行；保留原 ID/slug/媒体文件路径。
@@ -50,7 +50,6 @@ tools/import_legacy_mysql.py    # 旧库迁移脚本
 - `/`、`/article/:slug/`、`/subject/article/:slug/`
 - `/subject/`、`/subject/:id/`、`/category/:slug/`、`/tags/`、`/tag/:slug/`
 - `/archive/`、`/search/?q=`、`/friend/`、`/friend/add/`、`/about/`、`/note/`
-- `/tool/`、`/tool/:slug/`（regex、markdown-editor、tax、interest-rate、base64、json2yaml、timestamp）
 - `/evolution/`（模型/系列筛选）、`/evolution/:slug/`（Go 直接返回沙箱化单文件 HTML 作品）
 - `/feed/`、`/sitemap.xml`、`/robots.txt`、`/media/*` 由 Go 直接提供
 - 后台：`/admin/login`、`/admin/`（总览）、`/admin/articles`、`/admin/articles/new|:id/edit` 及各资源 CRUD 页面
