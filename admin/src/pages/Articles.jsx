@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { App as AntdApp, Button, Input, Popconfirm, Select, Space, Tag } from 'antd'
+import { App as AntdApp, Button, Input, Popconfirm, Select, Space, Switch } from 'antd'
 import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageContainer, ProTable } from '@ant-design/pro-components'
 import { Link, useNavigate } from 'react-router-dom'
@@ -16,6 +16,7 @@ export default function Articles() {
   const [status, setStatus] = useState(undefined)
   const [categoryId, setCategoryId] = useState(undefined)
   const [categories, setCategories] = useState([])
+  const [pending, setPending] = useState({})
 
   useEffect(() => {
     api.get('/admin/categories')
@@ -40,15 +41,23 @@ export default function Articles() {
     setCategoryId(undefined)
   }
 
-  const togglePublish = async (record) => {
+  const toggleField = async (record, field, checked) => {
+    const key = `${record.id}:${field}`
+    setPending((prev) => ({ ...prev, [key]: true }))
     try {
       const full = await api.get(`/admin/articles/${record.id}`)
-      full.is_publish = !full.is_publish
+      full[field] = checked
       await api.put(`/admin/articles/${record.id}`, full)
-      message.success(full.is_publish ? '已发布' : '已转为草稿')
+      message.success('状态已更新')
       reload()
     } catch (e) {
       message.error(e.message || '操作失败')
+    } finally {
+      setPending((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
     }
   }
 
@@ -63,23 +72,41 @@ export default function Articles() {
   }
 
   const columns = [
-    { title: 'ID', dataIndex: 'id', width: 76, sorter: true },
-    { title: '标题', dataIndex: 'title', width: 220, ellipsis: true },
+    { title: 'ID', dataIndex: 'id', width: 56, sorter: true },
+    { title: '标题', dataIndex: 'title', width: 240, ellipsis: true },
     { title: '分类', dataIndex: 'category', width: 110 },
     { title: '专题/主题', dataIndex: 'topic_name', width: 120, ellipsis: true, render: (_, r) => r.topic_name || '-' },
-    { title: '置顶', dataIndex: 'is_top', width: 64, render: (v) => (v ? <Tag color="red">置顶</Tag> : '-') },
     {
-      title: '状态', dataIndex: 'is_publish', width: 76,
-      render: (v) => <Tag color={v ? 'green' : 'orange'}>{v ? '已发布' : '草稿'}</Tag>,
+      title: '置顶', dataIndex: 'is_top', width: 76,
+      render: (v, record) => (
+        <Switch
+          size="small"
+          checked={!!v}
+          loading={!!pending[`${record.id}:is_top`]}
+          onChange={(checked) => toggleField(record, 'is_top', checked)}
+        />
+      ),
     },
-    { title: '阅读', dataIndex: 'views', width: 90, sorter: true },
-    { title: '更新时间', dataIndex: 'updated_at', width: 155, sorter: true, render: (v) => formatDateTime(v) },
     {
-      title: '操作', valueType: 'option', width: 150, fixed: 'right',
+      title: '发布状态', dataIndex: 'is_publish', width: 96,
+      render: (v, record) => (
+        <Switch
+          size="small"
+          checked={!!v}
+          checkedChildren="发布"
+          unCheckedChildren="草稿"
+          loading={!!pending[`${record.id}:is_publish`]}
+          onChange={(checked) => toggleField(record, 'is_publish', checked)}
+        />
+      ),
+    },
+    { title: '阅读', dataIndex: 'views', width: 64, sorter: true },
+    { title: '更新时间', dataIndex: 'updated_at', width: 145, sorter: true, render: (v) => formatDateTime(v) },
+    {
+      title: '操作', valueType: 'option', width: 110, fixed: 'right',
       render: (_, record) => (
-        <Space size={4}>
+        <Space size={8}>
           <Link to={`/articles/${record.id}/edit`}>编辑</Link>
-          <a onClick={() => togglePublish(record)}>{record.is_publish ? '转草稿' : '发布'}</a>
           <Popconfirm title={`确定删除《${record.title.slice(0, 20)}》吗？`} onConfirm={() => remove(record)}>
             <a style={{ color: '#ff4d4f' }}>删除</a>
           </Popconfirm>
@@ -117,7 +144,7 @@ export default function Articles() {
           }
         }}
         pagination={{ defaultPageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 篇` }}
-        scroll={{ x: 1005 }}
+        scroll={{ x: 1017 }}
         headerTitle={(
           <Space wrap size={8}>
             <Input.Search
