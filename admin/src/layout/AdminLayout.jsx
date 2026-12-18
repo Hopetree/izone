@@ -6,7 +6,6 @@ import {
   FolderOutlined,
   BookOutlined,
   AppstoreOutlined,
-  ProjectOutlined,
   PictureOutlined,
   LinkOutlined,
   GlobalOutlined,
@@ -45,7 +44,6 @@ const menuRoutes = [
     icon: <ContainerOutlined />,
     routes: [
       { path: '/notes', name: '便签笔记', icon: <ContainerOutlined /> },
-      { path: '/projects', name: '项目展示', icon: <ProjectOutlined /> },
       { path: '/carousels', name: '首页轮播', icon: <PictureOutlined /> },
       { path: '/friend-links', name: '友链管理', icon: <LinkOutlined /> },
       { path: '/menu-links', name: '个人外链', icon: <GlobalOutlined /> },

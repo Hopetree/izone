@@ -86,7 +86,6 @@ func (s *Server) handleSitemap(w http.ResponseWriter, r *http.Request) {
 		{Loc: base + "/friend/"},
 		{Loc: base + "/about/"},
 		{Loc: base + "/note/"},
-		{Loc: base + "/project/"},
 	}
 	for page := 1; ; page++ {
 		articles, err := s.store.ListArticles(store.ListParams{Page: page, PageSize: 200})

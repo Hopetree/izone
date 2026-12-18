@@ -95,25 +95,6 @@ export const crudConfigs = {
     ],
     defaults: { title: '', tags: '', is_publish: true, content: '' },
   },
-  projects: {
-    title: '项目管理',
-    resource: 'projects',
-    columns: [
-      { title: 'ID', dataIndex: 'id', width: 70 },
-      { title: '封面', dataIndex: 'cover_image', width: 90, image: true },
-      { title: '名称', dataIndex: 'name' },
-      { title: '链接', dataIndex: 'link', ellipsis: true },
-      { title: '排序', dataIndex: 'sort_order', width: 80 },
-    ],
-    fields: [
-      { name: 'name', label: '项目名称', type: 'text', required: true },
-      { name: 'link', label: '跳转地址', type: 'text', required: true },
-      { name: 'sort_order', label: '排序', type: 'number' },
-      { name: 'cover_image', label: '封面图', type: 'image', full: true },
-      { name: 'description', label: '描述', type: 'textarea', rows: 3, full: true },
-    ],
-    defaults: { name: '', description: '', link: '', sort_order: 99, cover_image: '' },
-  },
   carousels: {
     title: '首页轮播图',
     resource: 'carousels',

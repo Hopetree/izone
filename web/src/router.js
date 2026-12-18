@@ -15,7 +15,6 @@ const routes = [
   { path: '/friend/add/', name: 'friend_add', component: () => import('./views/FriendAddView.vue') },
   { path: '/about/', name: 'about', component: () => import('./views/AboutView.vue') },
   { path: '/note/', name: 'note', component: () => import('./views/NoteView.vue') },
-  { path: '/project/', name: 'project', component: () => import('./views/ProjectView.vue') },
 
   { path: '/:pathMatch(.*)*', name: 'not_found', component: () => import('./views/NotFoundView.vue') },
 ]

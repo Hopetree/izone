@@ -95,69 +95,6 @@ func (s *Store) DeleteNote(id int64) error {
 	return err
 }
 
-// ---------- projects ----------
-
-type Project struct {
-	ID          int64  `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Link        string `json:"link"`
-	SortOrder   int    `json:"sort_order"`
-	CoverImage  string `json:"cover_image"`
-	CreatedAt   string `json:"created_at"`
-	UpdatedAt   string `json:"updated_at"`
-}
-
-func (s *Store) ListProjects() ([]Project, error) {
-	rows, err := s.DB.Query(`SELECT id, name, description, link, sort_order, cover_image, created_at, updated_at FROM projects ORDER BY sort_order ASC, id ASC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Project{}
-	for rows.Next() {
-		var p Project
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Link, &p.SortOrder, &p.CoverImage, &p.CreatedAt, &p.UpdatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, p)
-	}
-	return out, rows.Err()
-}
-
-func (s *Store) GetProject(id int64) (*Project, error) {
-	p := &Project{}
-	err := s.DB.QueryRow(`SELECT id, name, description, link, sort_order, cover_image, created_at, updated_at FROM projects WHERE id = ?`, id).
-		Scan(&p.ID, &p.Name, &p.Description, &p.Link, &p.SortOrder, &p.CoverImage, &p.CreatedAt, &p.UpdatedAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return p, err
-}
-
-func (s *Store) SaveProject(p *Project, id int64) (int64, error) {
-	now := Now()
-	if p.CoverImage == "" {
-		p.CoverImage = "subject/default/default.png"
-	}
-	if id > 0 {
-		_, err := s.DB.Exec(`UPDATE projects SET name=?, description=?, link=?, sort_order=?, cover_image=?, updated_at=? WHERE id=?`,
-			p.Name, p.Description, p.Link, p.SortOrder, p.CoverImage, now, id)
-		return id, err
-	}
-	res, err := s.DB.Exec(`INSERT INTO projects(name, description, link, sort_order, cover_image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		p.Name, p.Description, p.Link, p.SortOrder, p.CoverImage, now, now)
-	if err != nil {
-		return 0, err
-	}
-	return res.LastInsertId()
-}
-
-func (s *Store) DeleteProject(id int64) error {
-	_, err := s.DB.Exec(`DELETE FROM projects WHERE id = ?`, id)
-	return err
-}
-
 // ---------- carousels ----------
 
 type Carousel struct {

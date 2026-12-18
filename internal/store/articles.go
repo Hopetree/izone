@@ -816,7 +816,6 @@ func (s *Store) DashboardCounts() (map[string]int, error) {
 		"tags":       "SELECT COUNT(*) FROM tags",
 		"subjects":   "SELECT COUNT(*) FROM subjects",
 		"notes":      "SELECT COUNT(*) FROM notes",
-		"projects":   "SELECT COUNT(*) FROM projects",
 		"friends":    "SELECT COUNT(*) FROM friend_links",
 	}
 	for k, q := range queries {

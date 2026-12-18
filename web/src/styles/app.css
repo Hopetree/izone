@@ -45,8 +45,7 @@ div.archive > ul:before {
   height: 99%;
 }
 
-.card-text,
-.project-card-text {
+.card-text {
   height: 4.5em;
   line-height: 1.5;
   overflow: hidden;

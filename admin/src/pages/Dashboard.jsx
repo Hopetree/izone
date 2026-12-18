@@ -7,7 +7,6 @@ import {
   TagsOutlined,
   BookOutlined,
   ContainerOutlined,
-  ProjectOutlined,
   LinkOutlined,
 } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
@@ -21,7 +20,6 @@ const items = [
   { key: 'tags', label: '标签数量', icon: <TagsOutlined />, color: '#722ed1' },
   { key: 'subjects', label: '专题数量', icon: <BookOutlined />, color: '#eb2f96' },
   { key: 'notes', label: '便签笔记', icon: <ContainerOutlined />, color: '#52c41a' },
-  { key: 'projects', label: '项目数量', icon: <ProjectOutlined />, color: '#2f54eb' },
   { key: 'friends', label: '友链数量', icon: <LinkOutlined />, color: '#fa541c' },
 ]
 
@@ -47,7 +45,7 @@ export default function Dashboard() {
                 const map = {
                   articles: '/articles', drafts: '/articles', categories: '/categories',
                   tags: '/tags', subjects: '/subjects', notes: '/notes',
-                  projects: '/projects', friends: '/friend-links',
+                  friends: '/friend-links',
                 }
                 navigate(map[it.key])
               }}>
@@ -63,7 +61,7 @@ export default function Dashboard() {
         </Row>
         <Card style={{ marginTop: 16 }} title="快捷操作">
           <Typography.Text type="secondary">
-            从左侧菜单管理文章、分类、标签、专题、便签、项目、轮播图、友链和站点配置。
+            从左侧菜单管理文章、分类、标签、专题、便签、轮播图、友链和站点配置。
           </Typography.Text>
         </Card>
       </Spin>

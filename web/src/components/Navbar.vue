@@ -36,9 +36,6 @@
         <li class="nav-item mr-2">
           <router-link class="nav-link py-md-3" :class="{ active: isActive('/about') }" to="/about/">关于</router-link>
         </li>
-        <li class="nav-item">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/project') }" to="/project/">项目</router-link>
-        </li>
         <li class="nav-item navbar-form py-md-2 mr-2">
           <form role="search" class="input-group" @submit.prevent="submitSearch">
             <input v-model="keyword" type="search" name="q" class="form-control" placeholder="站内搜索"

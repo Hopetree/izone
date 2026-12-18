@@ -9,8 +9,8 @@ Environment variables (or CLI flags):
     IZONE_MYSQL_NAME=izone IZONE_MYSQL_USER=root IZONE_MYSQL_PASSWORD=python
 
 Only the retained blog features are imported (articles, categories, tags,
-subjects/topics, notes, projects, carousels, friend links, menu links, about
-page, site config). Legacy comments/users/tools/etc. are skipped.
+subjects/topics, notes, carousels, friend links, menu links, about page,
+site config). Legacy comments/users/tools/projects etc. are skipped.
 Media files are not copied here; copy the old media/ directory as-is.
 """
 import argparse
@@ -100,7 +100,7 @@ def main():
     if not args.no_clear:
         for table in [
             "article_tags", "articles", "topics", "subjects",
-            "tags", "categories", "notes", "projects", "carousels",
+            "tags", "categories", "notes", "carousels",
             "friend_links", "about_blog", "site_config", "menu_links", "article_daily_views",
         ]:
             conn.execute(f"DELETE FROM {table}")
@@ -194,23 +194,6 @@ def main():
         ],
     )
     counts["notes"] = len(rows)
-
-    rows = fetch_json_rows(
-        "blog_project",
-        ["id", "name", "description", "link", "sort_order", "cover_image", "create_date", "update_date"],
-    )
-    conn.executemany(
-        "INSERT INTO projects(id, name, description, link, sort_order, cover_image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-            (
-                r["id"], s(r["name"]), s(r["description"]), s(r["link"]), int(r["sort_order"] or 99),
-                s(r["cover_image"]) or "subject/default/default.png",
-                dt(r["create_date"]) or now, dt(r["update_date"]) or now,
-            )
-            for r in rows
-        ],
-    )
-    counts["projects"] = len(rows)
 
     rows = fetch_json_rows("blog_carousel", ["id", "number", "title", "content", "img_url", "url"])
     conn.executemany(

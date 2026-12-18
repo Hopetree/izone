@@ -95,7 +95,6 @@ func (s *Server) Handler() http.Handler {
 		api.GET("/subjects/:id", a(s.handleSubjectDetail))
 		api.GET("/search", a(s.handleSearch))
 		api.GET("/notes", a(s.handleNotes))
-		api.GET("/projects", a(s.handleProjects))
 		api.GET("/friend-links", a(s.handleFriendLinks))
 		api.POST("/friend-links/apply", a(s.handleFriendApply))
 		api.GET("/about", a(s.handleAbout))
@@ -143,12 +142,6 @@ func (s *Server) Handler() http.Handler {
 		api.GET("/admin/notes/:id", a(s.requireAdmin(s.handleAdminGetNote)))
 		api.PUT("/admin/notes/:id", a(s.requireAdmin(s.handleAdminUpdateNote)))
 		api.DELETE("/admin/notes/:id", a(s.requireAdmin(s.handleAdminDeleteNote)))
-
-		api.GET("/admin/projects", a(s.requireAdmin(s.handleAdminListProjects)))
-		api.POST("/admin/projects", a(s.requireAdmin(s.handleAdminCreateProject)))
-		api.GET("/admin/projects/:id", a(s.requireAdmin(s.handleAdminGetProject)))
-		api.PUT("/admin/projects/:id", a(s.requireAdmin(s.handleAdminUpdateProject)))
-		api.DELETE("/admin/projects/:id", a(s.requireAdmin(s.handleAdminDeleteProject)))
 
 		api.GET("/admin/carousels", a(s.requireAdmin(s.handleAdminListCarousels)))
 		api.POST("/admin/carousels", a(s.requireAdmin(s.handleAdminCreateCarousel)))
