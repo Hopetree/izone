@@ -22,6 +22,7 @@ import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import { useAdminTheme } from '../AdminTheme'
+import { useSiteConfig } from '../site'
 
 const menuRoutes = [
   { path: '/', name: '总览', icon: <DashboardOutlined /> },
@@ -148,10 +149,12 @@ function AdminSiderFooter({ collapsed }) {
 
 export default function AdminLayout() {
   const location = useLocation()
+  const siteConfig = useSiteConfig()
+  const adminTitle = siteConfig.site_logo_name ? `${siteConfig.site_logo_name} 管理后台` : '管理后台'
 
   return (
     <ProLayout
-      title="izone 管理台"
+      title={adminTitle}
       logo={false}
       layout="side"
       fixSiderbar

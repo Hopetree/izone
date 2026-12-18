@@ -3,6 +3,7 @@ import { App as AntdApp, Button, Form, Input } from 'antd'
 import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
+import { useSiteConfig } from '../site'
 
 export default function Login() {
   const { login } = useAuth()
@@ -10,6 +11,8 @@ export default function Login() {
   const location = useLocation()
   const { message } = AntdApp.useApp()
   const [loading, setLoading] = useState(false)
+  const siteConfig = useSiteConfig()
+  const adminTitle = siteConfig.site_logo_name ? `${siteConfig.site_logo_name} 管理后台` : '管理后台'
 
   const onFinish = async (values) => {
     setLoading(true)
@@ -29,7 +32,7 @@ export default function Login() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-title">
-          <h1>izone 管理后台</h1>
+          <h1>{adminTitle}</h1>
         </div>
         <Form layout="vertical" size="large" onFinish={onFinish} initialValues={{ username: '', password: '' }}>
           <Form.Item name="username" rules={[{ required: true, message: '请输入用户名' }]}>
