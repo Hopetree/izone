@@ -187,6 +187,23 @@ export default function Dashboard() {
 
   return (
     <PageContainer title="管理总览" subTitle="访问统计与内容数据概览">
+      <Card title="内容概览" style={{ marginBottom: 16 }}>
+        <Spin spinning={loadingCounts}>
+          <Row gutter={[12, 12]}>
+            {contentItems.map((it) => (
+              <Col xs={12} sm={8} lg={6} xl={3} key={it.key} style={{ flex: '1 1 12%', maxWidth: 'none' }}>
+                <button type="button" className="dash-content-stat" onClick={() => navigate(it.to)}>
+                  <span className="dash-content-stat__icon" style={{ color: it.color, background: `${it.color}18` }}>{it.icon}</span>
+                  <span className="dash-content-stat__meta">
+                    <span className="dash-content-stat__label">{it.label}</span>
+                    <strong>{counts[it.key] ?? 0}</strong>
+                  </span>
+                </button>
+              </Col>
+            ))}
+          </Row>
+        </Spin>
+      </Card>
       <Spin spinning={loadingStats}>
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12} lg={6}>
@@ -293,23 +310,6 @@ export default function Dashboard() {
         </Row>
       </Spin>
 
-      <Card title="内容概览" style={{ marginTop: 16 }}>
-        <Spin spinning={loadingCounts}>
-          <Row gutter={[12, 12]}>
-            {contentItems.map((it) => (
-              <Col xs={12} sm={8} lg={6} xl={3} key={it.key} style={{ flex: '1 1 12%', maxWidth: 'none' }}>
-                <button type="button" className="dash-content-stat" onClick={() => navigate(it.to)}>
-                  <span className="dash-content-stat__icon" style={{ color: it.color, background: `${it.color}18` }}>{it.icon}</span>
-                  <span className="dash-content-stat__meta">
-                    <span className="dash-content-stat__label">{it.label}</span>
-                    <strong>{counts[it.key] ?? 0}</strong>
-                  </span>
-                </button>
-              </Col>
-            ))}
-          </Row>
-        </Spin>
-      </Card>
     </PageContainer>
   )
 }
