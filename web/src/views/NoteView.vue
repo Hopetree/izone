@@ -12,11 +12,15 @@
 
     <div class="notes-grid" ref="gridRef">
       <article v-for="note in filteredNotes" :key="note.id" class="note-card" @click="openViewer(note)">
-        <h2 class="note-title">{{ note.title }}</h2>
+        <div class="note-card__head">
+          <h2 class="note-title">{{ note.title }}</h2>
+          <span class="note-date"><i class="fa fa-clock-o"></i>{{ formatDate(note.created_at, 'ymd') }}</span>
+        </div>
         <div class="note-tags">
           <span v-for="tag in note.tags" :key="tag" class="tag-pill">{{ tag }}</span>
         </div>
         <div class="note-content prose" v-html="note.html"></div>
+        <div class="note-card__foot"><span>查看全文</span><i class="fa fa-arrow-right"></i></div>
       </article>
     </div>
     <div v-if="!loading && !filteredNotes.length" class="empty-state">暂时没有笔记</div>
@@ -26,9 +30,12 @@
     <div class="note-viewer-backdrop" @click="closeViewer"></div>
     <div class="note-card note-viewer-card">
       <template v-if="activeNote">
-        <h2 class="note-title">{{ activeNote.title }}</h2>
+        <div class="note-card__head">
+          <h2 class="note-title">{{ activeNote.title }}</h2>
+        </div>
         <div class="note-tags">
           <span v-for="tag in activeNote.tags" :key="tag" class="tag-pill">{{ tag }}</span>
+          <span class="note-date"><i class="fa fa-clock-o"></i>{{ formatDate(activeNote.created_at, 'ymd') }}</span>
         </div>
         <div class="note-content note-viewer-content prose" v-html="activeNote.html"></div>
       </template>
@@ -41,7 +48,8 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
-import { enhanceNoteContent } from '../articleEnhance'
+import { enhanceArticle } from '../articleEnhance'
+import { formatDate } from '../utils'
 
 const notes = ref([])
 const keyword = ref('')
@@ -77,9 +85,9 @@ function onKey(e) {
 
 async function enhance() {
   await nextTick()
-  if (gridRef.value) enhanceNoteContent(gridRef.value)
+  if (gridRef.value) enhanceArticle(gridRef.value)
   const viewerContent = document.querySelector('.note-viewer-card .note-content')
-  if (viewerContent) enhanceNoteContent(viewerContent)
+  if (viewerContent) enhanceArticle(viewerContent)
 }
 
 watch([filteredNotes, activeNote], enhance)

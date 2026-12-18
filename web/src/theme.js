@@ -1,41 +1,53 @@
 import { ref } from 'vue'
 
+const STORAGE_KEY = 'izone_theme'
+const VALID = ['light', 'dark', 'system']
+
+export const themeMode = ref('system')
 export const isDark = ref(false)
 
-function getCookie(name) {
-  const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'))
-  return m ? decodeURIComponent(m[1]) : null
+function detectInitialMode() {
+  let saved = null
+  try { saved = localStorage.getItem(STORAGE_KEY) } catch {}
+  if (!VALID.includes(saved)) {
+    // 兼容旧版 toggleTheme cookie
+    const m = document.cookie.match(/(?:^|; )toggleTheme=([^;]*)/)
+    const old = m ? decodeURIComponent(m[1]) : ''
+    saved = old === 'dark' || old === 'light' ? old : 'system'
+  }
+  return saved
 }
 
-function setCookie(name, value, days = 365) {
-  const expires = new Date(Date.now() + days * 864e5).toUTCString()
-  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/`
+const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+
+function resolveDark(mode) {
+  if (mode === 'dark') return true
+  if (mode === 'light') return false
+  return media ? media.matches : false
 }
 
-function applyTheme() {
+export function applyTheme() {
+  isDark.value = resolveDark(themeMode.value)
   document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light')
+  document.documentElement.setAttribute('data-theme-mode', themeMode.value)
+}
+
+export function setThemeMode(mode) {
+  if (!VALID.includes(mode)) mode = 'system'
+  themeMode.value = mode
+  try { localStorage.setItem(STORAGE_KEY, mode) } catch {}
+  document.cookie = `toggleTheme=${mode === 'system' ? '' : mode}; path=/; max-age=0`
+  applyTheme()
 }
 
 export function initTheme() {
-  const saved = getCookie('toggleTheme')
-  if (saved === 'dark') {
-    isDark.value = true
-  } else if (saved === 'light') {
-    isDark.value = false
-  } else {
-    const hour = new Date().getHours()
-    isDark.value = hour < 6 || hour > 18
-  }
+  themeMode.value = detectInitialMode()
   applyTheme()
-}
-
-export function toggleTheme() {
-  if (isDark.value) {
-    setCookie('toggleTheme', 'light')
-    isDark.value = false
-  } else {
-    setCookie('toggleTheme', 'dark')
-    isDark.value = true
+  if (media) {
+    const onChange = () => {
+      if (themeMode.value === 'system') applyTheme()
+    }
+    if (media.addEventListener) media.addEventListener('change', onChange)
+    else if (media.addListener) media.addListener(onChange)
   }
-  applyTheme()
 }

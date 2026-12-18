@@ -43,6 +43,22 @@
             <i class="fa fa-search"></i>
             <input v-model="keyword" type="search" name="q" placeholder="搜索文章..." autocomplete="off" required />
           </form>
+          <div class="nav-dropdown nav-theme" :class="{ 'is-open': themeOpen }"
+               @mouseenter="themeOpen = true" @mouseleave="themeOpen = false">
+            <button type="button" class="nav-icon-btn" :title="`主题：${themeMeta.label}`" aria-label="切换主题"
+                    @click="themeOpen = !themeOpen">
+              <i class="fa" :class="themeMeta.icon"></i>
+            </button>
+            <div class="nav-dropdown__menu nav-dropdown__menu--right">
+              <button v-for="opt in themeOptions" :key="opt.value" type="button"
+                      class="nav-theme-item" :class="{ 'is-active': themeMode === opt.value }"
+                      @click="selectTheme(opt.value)">
+                <i class="fa fa-fw" :class="opt.icon"></i>
+                <span>{{ opt.label }}</span>
+                <i v-if="themeMode === opt.value" class="fa fa-check nav-theme-item__check"></i>
+              </button>
+            </div>
+          </div>
           <a class="nav-admin" href="/admin/" title="管理后台">
             <i class="fa fa-user-o"></i><span>管理</span>
           </a>
@@ -53,17 +69,30 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { site, loadSite } from '../state'
+import { themeMode, setThemeMode } from '../theme'
 
 const route = useRoute()
 const router = useRouter()
 const mobileOpen = ref(false)
 const menuOpen = ref(false)
+const themeOpen = ref(false)
 const keyword = ref('')
 const hidden = ref(false)
 let lastY = 0
+
+const themeOptions = [
+  { value: 'light', label: '亮色', icon: 'fa-sun-o' },
+  { value: 'dark', label: '暗色', icon: 'fa-moon-o' },
+  { value: 'system', label: '随系统', icon: 'fa-desktop' },
+]
+const themeMeta = computed(() => themeOptions.find((o) => o.value === themeMode.value) || themeOptions[2])
+function selectTheme(mode) {
+  setThemeMode(mode)
+  themeOpen.value = false
+}
 
 function isActive(prefix, exact = false) {
   if (exact) return route.path === prefix
@@ -91,6 +120,7 @@ function onScroll() {
 watch(() => route.fullPath, () => {
   mobileOpen.value = false
   menuOpen.value = false
+  themeOpen.value = false
 })
 
 watch(() => route.query.q, (q) => {

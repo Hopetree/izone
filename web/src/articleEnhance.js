@@ -52,7 +52,8 @@ export function enhanceArticle(root, { hasMermaid = false, onImageClick = null }
     btn.type = 'button'
     btn.textContent = 'Copy'
     const codeText = code.textContent
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
       copyText(codeText).then(() => {
         btn.textContent = 'Copied'
         setTimeout(() => { btn.textContent = 'Copy' }, 1500)
@@ -104,30 +105,4 @@ export function enhanceArticle(root, { hasMermaid = false, onImageClick = null }
       mermaid.run({ nodes: root.querySelectorAll('pre.mermaid') }).catch(() => {})
     }).catch(() => {})
   }
-}
-
-// Enhance note content HTML (used inside note cards / viewer).
-export function enhanceNoteContent(root) {
-  if (!root) return
-  root.querySelectorAll('.codehilite').forEach((block) => {
-    if (block.dataset.enhanced) return
-    block.dataset.enhanced = '1'
-    const code = block.querySelector('pre code')
-    if (!code) return
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.textContent = '复制'
-    btn.className = 'note-copy-btn'
-    btn.style.cssText = 'position:absolute;top:6px;right:10px;font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid #555;background:rgba(0,0,0,.35);color:#ddd;cursor:pointer;'
-    block.classList.add('has-copy')
-    block.style.position = 'relative'
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation()
-      copyText(code.textContent).then(() => {
-        btn.textContent = '已复制'
-        setTimeout(() => { btn.textContent = '复制' }, 1500)
-      })
-    })
-    block.appendChild(btn)
-  })
 }

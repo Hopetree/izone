@@ -7,7 +7,7 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 SPA**
 - 管理后台：独立 React 18 + Vite + Ant Design 5 + ProComponents（Ant Design Pro 风格）子工程 `admin/`，构建产物同样 embed 进 Go 二进制
 - 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL 模式）+ FTS5 trigram 中文全文搜索，不再需要 MySQL / Redis / Celery
-- 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），样式已重写为基于 CSS 变量的现代设计系统，支持明暗主题与响应式
+- 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），样式已重写为基于 CSS 变量的现代设计系统，支持亮色 / 暗色 / 随系统三态主题与响应式
 - 图标 / 代码高亮：保留 Font Awesome 4 图标与 `monokai-3.css` 代码配色，代码块带语言标签与复制按钮
 
 ## 快速开始

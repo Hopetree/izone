@@ -6,15 +6,6 @@
     </main>
     <SiteFooter v-if="!hideFooter" />
     <button
-      class="float-btn float-btn--theme"
-      :class="{ 'is-visible': showFloat }"
-      title="切换主题"
-      aria-label="切换主题"
-      @click="toggleTheme"
-    >
-      <i class="fa" :class="isDark ? 'fa-sun-o' : 'fa-moon-o'"></i>
-    </button>
-    <button
       class="float-btn float-btn--top"
       :class="{ 'is-visible': showFloat }"
       title="回到顶部"
@@ -31,7 +22,6 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import Navbar from './components/Navbar.vue'
 import SiteFooter from './components/SiteFooter.vue'
-import { isDark, toggleTheme } from './theme'
 import { loadSite } from './state'
 
 const route = useRoute()
