@@ -6,6 +6,24 @@
     <meta name="referrer" content="origin" />
     <link rel="shortcut icon" href="/static/blog/img/favicon.ico" type="image/x-icon" />
     <title>izone 管理后台</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('izone_theme');
+          if (saved !== 'light' && saved !== 'dark' && saved !== 'system') {
+            var m = document.cookie.match(/(?:^|; )toggleTheme=([^;]*)/);
+            var old = m ? decodeURIComponent(m[1]) : '';
+            saved = (old === 'light' || old === 'dark') ? old : 'system';
+          }
+          var dark = saved === 'dark' || (saved === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme-mode', saved);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.setAttribute('data-theme-mode', 'system');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -50,4 +50,11 @@ export function initTheme() {
     if (media.addEventListener) media.addEventListener('change', onChange)
     else if (media.addListener) media.addListener(onChange)
   }
+  // 与管理后台（独立 React 应用）共享 localStorage 主题设置
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && VALID.includes(e.newValue)) {
+      themeMode.value = e.newValue
+      applyTheme()
+    }
+  })
 }

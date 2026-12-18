@@ -1,4 +1,4 @@
-import { Button, Space } from 'antd'
+import { Tooltip, Avatar } from 'antd'
 import {
   DashboardOutlined,
   FileTextOutlined,
@@ -12,10 +12,16 @@ import {
   SettingOutlined,
   ContainerOutlined,
   UserOutlined,
+  SunOutlined,
+  MoonOutlined,
+  DesktopOutlined,
+  ExportOutlined,
+  LogoutOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
+import { useAdminTheme } from '../AdminTheme'
 
 const menuRoutes = [
   { path: '/', name: '总览', icon: <DashboardOutlined /> },
@@ -60,15 +66,88 @@ const menuRoutes = [
   },
 ]
 
-export default function AdminLayout() {
-  const location = useLocation()
-  const navigate = useNavigate()
+const themeButtons = [
+  { value: 'light', label: '亮色', icon: <SunOutlined /> },
+  { value: 'dark', label: '暗色', icon: <MoonOutlined /> },
+  { value: 'system', label: '随系统', icon: <DesktopOutlined /> },
+]
+
+function AdminSiderFooter({ collapsed }) {
+  const { mode, setMode } = useAdminTheme()
   const { user, logout } = useAuth()
+  const navigate = useNavigate()
 
   const handleLogout = async () => {
     await logout()
     navigate('/login', { replace: true })
   }
+  const handleVisit = () => window.open('/', '_blank', 'noopener')
+
+  if (collapsed) {
+    const current = themeButtons.find((t) => t.value === mode) || themeButtons[2]
+    const next = themeButtons[(themeButtons.findIndex((t) => t.value === current.value) + 1) % themeButtons.length]
+    return (
+      <div className="admin-sider-footer admin-sider-footer--collapsed">
+        <Tooltip title={`主题：${current.label}（点击切换为${next.label}）`} placement="right">
+          <button type="button" className="admin-icon-action" onClick={() => setMode(next.value)} aria-label="切换主题">
+            {current.icon}
+          </button>
+        </Tooltip>
+        <Tooltip title="退出登录" placement="right">
+          <button type="button" className="admin-icon-action admin-icon-action--danger" onClick={handleLogout} aria-label="退出登录">
+            <LogoutOutlined />
+          </button>
+        </Tooltip>
+      </div>
+    )
+  }
+
+  return (
+    <div className="admin-sider-footer">
+      <div className="admin-theme-row">
+        <span className="admin-theme-row__label">外观主题</span>
+        <div className="admin-theme-switch" role="group" aria-label="主题切换">
+          {themeButtons.map((t) => (
+            <Tooltip key={t.value} title={t.label}>
+              <button
+                type="button"
+                className={`admin-theme-btn ${mode === t.value ? 'is-active' : ''}`}
+                onClick={() => setMode(t.value)}
+                aria-label={t.label}
+              >
+                {t.icon}
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+      </div>
+      <div className="admin-user-card">
+        <div className="admin-user-card__main">
+          <Avatar size={34} icon={<UserOutlined />} className="admin-user-avatar" />
+          <div className="admin-user-card__meta">
+            <strong>{user?.username || 'admin'}</strong>
+            <span>超级管理员</span>
+          </div>
+        </div>
+        <div className="admin-user-card__actions">
+          <Tooltip title="查看博客">
+            <button type="button" className="admin-icon-action" onClick={handleVisit} aria-label="查看博客">
+              <ExportOutlined />
+            </button>
+          </Tooltip>
+          <Tooltip title="退出登录">
+            <button type="button" className="admin-icon-action admin-icon-action--danger" onClick={handleLogout} aria-label="退出登录">
+              <LogoutOutlined />
+            </button>
+          </Tooltip>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function AdminLayout() {
+  const location = useLocation()
 
   return (
     <ProLayout
@@ -76,22 +155,12 @@ export default function AdminLayout() {
       logo={false}
       layout="side"
       fixSiderbar
-      fixedHeader
       siderWidth={220}
       location={{ pathname: location.pathname }}
       route={{ path: '/', routes: menuRoutes }}
       menuItemRender={(item, dom) => (item.path ? <Link to={item.path}>{dom}</Link> : dom)}
-      actionsRender={() => [
-        <Button key="site" type="text" onClick={() => window.open('/', '_blank')}>查看博客</Button>,
-        <Button key="logout" type="text" danger onClick={handleLogout}>退出登录</Button>,
-      ]}
-      avatarProps={{
-        size: 'small',
-        icon: <UserOutlined />,
-        title: user?.username || 'admin',
-        style: { backgroundColor: '#1677ff' },
-      }}
-      contentStyle={{ padding: 24, minHeight: 'calc(100vh - 64px)' }}
+      menuFooterRender={(props) => <AdminSiderFooter collapsed={!!props?.collapsed} />}
+      contentStyle={{ padding: 24, minHeight: '100vh' }}
     >
       <Outlet />
     </ProLayout>
