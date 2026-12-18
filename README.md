@@ -1,149 +1,102 @@
-# izone
+# izone (Go + SQLite 重构版)
 
-一个以 Django 框架搭建的个人博客系统。
+TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 SPA**。
 
-线上地址：https://tendcode.com/
-
-## 技术栈
-
-| 层级 | 技术 |
-|------|------|
-| 后端框架 | Django 2.2 + Python 3.9 |
-| 数据库 | MySQL（utf8mb4） |
-| 缓存 / 消息队列 | Redis |
-| 异步任务 | Celery 4.4（Worker + Beat 合并单进程） |
-| 搜索引擎 | MySQL FULLTEXT（n-gram 中文分词） |
-| 前端 | Bootstrap 4 + jQuery |
-| 容器化 | Docker + Gunicorn + Supervisord |
-
-## 页面效果（响应式）
-
-![PC首页](https://github.com/Hopetree/izone/assets/30201215/e221d09b-9921-4707-977d-95c263d282b6)
-
-![PC首页暗色主题](https://github.com/Hopetree/izone/assets/30201215/ca505bfc-e5d0-40a1-b501-946975c03f73)
-
-![PC文章页面](https://github.com/Hopetree/izone/assets/30201215/0c219bbd-6f29-4866-a827-6e98536f689a)
-
-![PC 专题页，按文章归类](https://github.com/Hopetree/izone/assets/30201215/c0a828cc-2201-438b-a983-0c6c04a429c4)
-
-![PC 友情链接页](https://github.com/Hopetree/izone/assets/30201215/033cdd61-75cf-41b4-bb45-9b45948daf3a)
-
-![PC 在线工具](https://github.com/Hopetree/izone/assets/30201215/8336fd89-916b-49e5-94f2-a5a72e990158)
-
-![ipad](https://user-images.githubusercontent.com/30201215/60588800-7e558800-9dca-11e9-8beb-5d2dcf01b869.jpg)
-
-![iphone](https://user-images.githubusercontent.com/30201215/60588832-8e6d6780-9dca-11e9-84fa-f1d71510c81e.jpg)
-
-## 文档索引
-
-| 文档 | 说明 |
-|------|------|
-| [产品需求规格说明书](docs/design/01_PRD_产品需求规格说明书.md) | 产品需求，包含功能列表和非功能需求 |
-| [架构设计文档](docs/design/02_TDD_架构设计文档.md) | 技术选型、模块划分、部署架构 |
-| [数据库设计文档](docs/design/03_ERD_数据库设计文档.md) | 实体定义、关系说明、设计决策 |
-| [API 接口文档](docs/design/04_API_接口文档.md) | 各应用 JSON API 端点 |
-| [Code Review 报告](docs/code-review.md) | 代码审查与问题追踪 |
-| [AGENTS.md](AGENTS.md) | 项目工作指南（架构速览、提交规范、构建约束） |
-
-## 功能
-
-- Django 后台管理系统，方便管理文章、用户及其他动态内容
-- 文章分类、标签、专题（Subject → Topic → Article）层级结构
-- 全文搜索（MySQL FULLTEXT n-gram 中文分词，直接查询实时数据）
-- 文章评论系统（二级回复、微博表情、Markdown）、评论通知
-- 用户认证（Django 用户系统 + OAuth 微博/GitHub 第三方登录）
-- 浏览量统计（爬虫 UA 过滤、按访客 30 分钟去重、每日快照）
-- 友链管理（在线申请、定时自动校链，外呼有并发上限）
-- RSS 订阅、Sitemap 网站地图、百度 SEO 推送
-- RESTful API（条件启用，DRF DefaultRouter；列表接口不返回正文）
-- 在线工具（条件启用）、导航网站、流程图、脚本工具分享
-- 独立管理台（`/console/`）：网站总览、文章/笔记查看、新增笔记、文章发布状态切换、定时任务与执行结果关联查看、手动执行任务
-- 响应式设计（PC / iPad / 手机），暗色主题支持
-- Redis 缓存（文章渲染/RSS 正文/站点配置/侧边栏统计/未读计数），Celery 定时任务调度
+- 分支：`refactor/go-sqlite`（从 `latest` 切出；旧 Django 代码暂时保留作对照，功能对齐并完成数据迁移后再删除）
+- 前端：Vue 3 + Vite + Vue Router，构建产物 embed 进 Go 二进制，运行时只有 Go 一个进程
+- 后端：Go 1.27.5 + 标准库 `net/http` + `modernc.org/sqlite`（纯 Go，无需 CGO）
+- 数据：SQLite（WAL 模式）+ FTS5 trigram 中文全文搜索，不再需要 MySQL / Redis / Celery
+- 视觉：沿用 `latest` v1 的博客风格（普通文章详情单栏，专题文章详情左中右三栏，暗色主题）
 
 ## 快速开始
 
-### Docker 部署
-
 ```bash
-# 构建镜像
-docker build -t hopetree/izone:lts .
+# 1. 构建前端并编译 Go 二进制（需要 Node.js 20+ 与 Go 1.27.5+）
+make build          # 等价于：cd web && npm install && npm run build && cd .. && go build -o bin/izone .
 
-# slim 镜像（国内构建）
-docker build --build-arg pip_index_url=http://mirrors.aliyun.com/pypi/simple/ \
-             --build-arg pip_trusted_host=mirrors.aliyun.com \
-             --build-arg debian_host=mirrors.ustc.edu.cn \
-             -f Dockerfile-slim -t hopetree/izone:lts .
-
-# 运行（需要预先启动 MySQL 和 Redis）
-docker run -d \
-  -e IZONE_MYSQL_HOST=mysql_host \
-  -e IZONE_MYSQL_PASSWORD=your_password \
-  -e IZONE_REDIS_HOST=redis_host \
-  -p 8000:8000 \
-  hopetree/izone:lts
+# 2. 运行（首次启动会自动创建 SQLite 表和管理员账号）
+cp .env.example .env   # 按需修改管理员密码、站点地址
+./bin/izone
 ```
 
-### 本地开发
+开发时前后端分离调试：
 
 ```bash
-# 安装依赖
-python -m venv env
-source env/bin/activate
-pip install -r requirements.txt
+# 终端 1：Go API 服务（:8000）
+go run .
 
-# 数据库迁移
-python manage.py migrate
-
-# 创建管理员
-python manage.py createsuperuser
-
-# 启动开发服务器
-python manage.py runserver
-
-# 启动 Celery（可选，异步任务需要；Worker 与 Beat 单进程）
-celery -A izone worker -l info -B --pool=solo
+# 终端 2：Vite 开发服务器（:5173，已代理 /api /media /feed 等）
+cd web && npm run dev
 ```
 
 ## 环境变量
 
-关键配置通过环境变量注入，完整列表见 [架构设计文档](docs/design/02_TDD_架构设计文档.md)。
+配置从环境变量或项目根目录 `.env` 读取（环境变量优先）。
 
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
-| `IZONE_DEBUG` | 调试模式 | `True` |
-| `IZONE_MYSQL_HOST` | MySQL 主机 | `127.0.0.1` |
-| `IZONE_MYSQL_PASSWORD` | 数据库密码 | `python` |
-| `IZONE_REDIS_HOST` | Redis 主机 | `127.0.0.1` |
-| `IZONE_TOOL_FLAG` | 启用在线工具 | `True` |
-| `IZONE_API_FLAG` | 启用 REST API | `True` |
+| `IZONE_ADDR` | 监听地址 | `:8000` |
+| `IZONE_DB_PATH` | SQLite 数据库文件 | `data/izone.db` |
+| `IZONE_MEDIA_DIR` | 媒体/上传目录 | `media` |
+| `IZONE_SITE_URL` | 站点完整地址（RSS/Sitemap/绝对链接） | `http://localhost:8000` |
+| `IZONE_SECRET_KEY` | 管理员 Cookie 签名密钥（生产务必修改） | `izone-dev-secret-change-me` |
+| `IZONE_ADMIN_USER` | 首次启动创建的管理员用户名 | `admin` |
+| `IZONE_ADMIN_PASSWORD` | 首次启动创建的管理员密码 | `admin123` |
+| `IZONE_DEBUG` | 输出请求日志 | `false` |
+
+## 保留的博客功能
+
+- 文章：Markdown（代码高亮、提示块、代码分组、Mermaid、表格横向滚动、任务列表、TOC、`~~删除线~~`、`icon:xxx` 图标）、置顶、草稿/发布、封面图、摘要、slugs、SEO meta/keywords
+- 分类、标签、关键词、专题 → 主题 → 文章
+- 首页（时间/热度排序、轮播图、侧边栏）、分类页、标签页、标签云、归档、搜索、专题列表/专题页/专题文章页（三栏）
+- 关于页、友情链接展示 + 在线申请（后台审核）、便签笔记、项目展示
+- 浏览量统计（访客 30 分钟去重）、昨日热榜
+- RSS `/feed/`、`/sitemap.xml`、`robots.txt`
+- 统一管理后台 `/admin/`：文章、分类、标签、关键词、专题、主题、便签、项目、轮播图、友链、个人外链、关于页面、站点配置、图片上传、Markdown 预览
+
+### 已砍掉的功能
+
+评论与用户注册/OAuth/通知、在线工具、导航网站、个人简历、流程图、端口大全、模型进化史、脚本分享平台、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检、Celery/Redis/MySQL 运行依赖、Django REST API 旧实现（新 REST API 已重写，见下）。
+
+## REST API 与 MCP
+
+所有资源均提供 JSON API（前缀 `/api/v1/`）：
+
+- 公开接口：`site/config`、`site/sidebar`、`articles`、`articles/{slug}`、`archive`、`categories`、`categories/{slug}`、`tags`、`tags/{slug}`、`subjects`、`subjects/{id}`、`topics`、`keywords`、`search`、`notes`、`projects`、`carousels`、`menu-links`、`friend-links`、`friend-links/apply`、`about`
+- 管理接口（登录 Cookie 鉴权）：`admin/login`、`admin/logout`、`admin/me`、`admin/dashboard`、`admin/upload`、`admin/markdown/preview`，以及 `admin/` 下 articles、categories、tags、keywords、subjects、topics、notes、projects、carousels、friend-links、menu-links、about、site-config 的完整 CRUD
+
+> MCP 管理接口按约定放在重构尾期实现：计划在现有资源 API 之上提供全部资源的 MCP 工具（工具列表 / 资源读取 / 增删改），设计记录见 `docs/design/05_Go_SQLite_refactor.md`。
+
+## 数据迁移（重构完成后单独执行）
+
+```bash
+# 仅导入保留的博客数据，保留原 ID/slug；不导入评论、用户、工具等已砍功能
+python3 tools/import_legacy_mysql.py --sqlite data/izone.db
+
+# 媒体文件直接复用旧 media/ 目录（无需转换）
+```
+
+迁移脚本通过 `mysql` 命令行读取旧库（环境变量 `IZONE_MYSQL_HOST/PORT/NAME/USER/PASSWORD`，默认连接本地 `izone` 库），目标 SQLite 表结构由脚本自动应用。执行前建议备份旧库和目标 `.db` 文件；导入后旧的 `/media/...` 路径和专题 ID（`/subject/<pk>/`）保持可用。
 
 ## 项目结构
 
 ```
-izone/
-├── izone/              # Django 项目配置（settings/urls/wsgi）
-├── apps/               # 所有 Django 应用
-│   ├── blog/           # 核心博客应用
-│   ├── oauth/          # 自定义用户模型 + OAuth 认证
-│   ├── comment/        # 评论与通知系统
-│   ├── easytask/       # Celery 异步任务
-│   ├── api/            # REST API（条件启用）
-│   ├── tool/           # 在线工具（条件启用）
-│   ├── console/        # 独立管理台（/console/）
-│   └── ...             # webstack, resume, flow, portinfo, rsshub
-├── templates/          # 共享模板
-├── utils/              # 共享工具（Markdown 扩展等）
-├── docs/design/        # 设计文档
-├── Dockerfile
-└── manage.py
+main.go                       # Go 入口（embed web/dist）
+internal/
+  config/                     # 环境变量 / .env
+  database/                   # SQLite 初始化与内嵌 SQL 迁移（migrations/*.sql）
+  markdown/                   # goldmark + Chroma + 博客自定义扩展
+  store/                      # 数据模型与查询
+  server/                     # HTTP API、鉴权、SPA/媒体/静态、SEO
+web/                          # Vue 3 + Vite 前端 SPA
+  public/static/blog/         # 复用的 v1 CSS / 图片 / 字体 / Bootstrap / FontAwesome / Mermaid
+  src/views/                  # 公开页面 + /admin 管理后台
+tools/import_legacy_mysql.py  # 旧 MySQL → SQLite 迁移脚本
+docs/design/05_Go_SQLite_refactor.md  # 重构范围与架构决策记录
 ```
+
+旧的 Django 代码（`izone/`、`apps/`、`templates/` 等）暂时保留，仅作参照，后续会在确认后删除。
 
 ## 许可
 
 [MIT License](LICENSE)
-
-| — | 2026-07-24 | 根据 commit 2ca6b0b 更新：文档索引新增 Code Review 报告，功能列表新增脚本工具分享 |
-| — | 2026-09-05 | 搜索切换为 MySQL FULLTEXT（移除 haystack/Whoosh）；Celery Worker 与 Beat 合并单进程；新增 AGENTS.md |
-| — | 2026-09-11 | 浏览量改为按访客 30 分钟 Redis 去重；补充缓存清单与列表接口不返回正文；友链校链并发上限 |
-| — | 2026-12-17 | 归档分页改为 50 条/页；移除服务监控应用；新增独立管理台 `/console/`（只读查看、定时任务与执行结果关联） |

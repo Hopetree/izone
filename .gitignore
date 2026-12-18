@@ -117,3 +117,13 @@ templates/test*.html
 
 # log
 log/*.log*
+
+# Go + Vue refactor workspace
+node_modules/
+data/
+!web/dist/
+web/dist/*
+!web/dist/.gitkeep
+
+# Go build output
+bin/

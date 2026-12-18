@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **注意（2026-12-19）**：当前分支 `refactor/go-sqlite` 正在将项目重构为 **Go 单进程 + SQLite + Vue 3 SPA**。新代码入口：`main.go`、`internal/`、`web/`；重构决策与接口清单见 `docs/design/05_Go_SQLite_refactor.md`，快速开始见 `README.md`。下方 Django 文档仅对应暂时保留作对照的旧代码，旧代码将在迁移完成后删除。
+
 > izone 博客项目的代理工作指南。**只包含项目本身的内容**；运维/环境信息（服务器地址、SSH 访问、部署命令、本地路径、密钥、端口等）属于敏感信息，只存放在本地持久记忆里，**禁止写入本文件**。
 
 ## 项目概览
