@@ -176,8 +176,8 @@ export default function ArticleEdit() {
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
-                <Form.Item label="Slug（URL 标识）" name="slug" extra="留空会根据标题自动生成，建议使用英文短横线格式">
-                  <Input maxLength={80} placeholder="例如 go-sqlite-blog" />
+                <Form.Item label="Slug" name="slug">
+                  <Input maxLength={80} placeholder="留空自动生成，如 go-sqlite-blog" />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
@@ -186,8 +186,8 @@ export default function ArticleEdit() {
                 </Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item label="摘要（SEO description，建议 120 字内）" name="summary">
-                  <Input.TextArea rows={2} maxLength={230} showCount placeholder="留空会根据正文自动生成" />
+                <Form.Item label="摘要" name="summary">
+                  <Input.TextArea rows={2} maxLength={230} showCount placeholder="SEO description，留空根据正文自动生成" />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
@@ -201,7 +201,7 @@ export default function ArticleEdit() {
                 </Form.Item>
                 <Row gutter={12}>
                   <Col span={12}>
-                    <Form.Item label="主题内排序（topic_order）" name="topic_order">
+                    <Form.Item label="主题内排序" name="topic_order">
                       <InputNumber style={{ width: '100%' }} placeholder="默认 99" />
                     </Form.Item>
                   </Col>
@@ -258,7 +258,7 @@ export default function ArticleEdit() {
                   <Input.TextArea
                     ref={bodyInputRef}
                     rows={24}
-                    placeholder="支持 Markdown 与博客扩展语法（::: primary 提示块、::: code-group 代码分组、icon:xxx、Mermaid 等）"
+                    placeholder="支持 Markdown 与博客扩展语法"
                     style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 13 }}
                   />
                 </Form.Item>

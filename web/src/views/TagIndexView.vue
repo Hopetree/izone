@@ -8,7 +8,6 @@
         <section class="panel">
           <div class="panel__head">
             <div>
-              <span class="eyebrow">TAGS</span>
               <h1>全部标签</h1>
             </div>
             <span class="count-pill">{{ tags.length }} 个标签</span>

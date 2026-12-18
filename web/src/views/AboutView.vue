@@ -4,9 +4,7 @@
       <div class="page-main">
         <header class="section-head">
           <div class="section-head__main">
-            <span class="eyebrow">ABOUT</span>
             <h1>关于本站</h1>
-            <p>网站与博主介绍</p>
           </div>
         </header>
         <article class="article-card">

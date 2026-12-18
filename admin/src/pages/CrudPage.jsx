@@ -205,7 +205,6 @@ export default function CrudPage({ configKey }) {
         search={false}
         options={{ density: false, fullScreen: false, setting: false }}
         pagination={{ defaultPageSize: 10, showSizeChanger: false, showTotal: (t) => `共 ${t} 条` }}
-        headerTitle={config.title}
         scroll={{ x: 'max-content' }}
         toolBarRender={() => [
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增</Button>,

@@ -4,7 +4,6 @@
       <div class="page-main">
         <header class="section-head">
           <div class="section-head__main">
-            <span class="eyebrow">CATEGORY</span>
             <h1>{{ category.name || '文章分类' }}</h1>
             <p v-if="category.description">{{ category.description }}</p>
           </div>

@@ -3,9 +3,7 @@
     <div class="narrow-page">
       <header class="section-head">
         <div class="section-head__main">
-          <span class="eyebrow">FRIENDS</span>
           <h1>友情链接</h1>
-          <p>感谢一路同行的独立博客与朋友们</p>
         </div>
         <router-link class="btn btn--primary" to="/friend/add/">
           <i class="fa fa-plus"></i>申请友链
@@ -28,7 +26,6 @@
         <header class="section-head section-head--sub">
           <div class="section-head__main">
             <h2>失联友链</h2>
-            <p>之前检测标记的异常友链</p>
           </div>
         </header>
         <div class="friend-grid friend-grid--muted">

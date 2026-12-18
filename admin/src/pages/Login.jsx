@@ -30,7 +30,6 @@ export default function Login() {
       <div className="login-card">
         <div className="login-title">
           <h1>izone 管理后台</h1>
-          <p>TendCode 博客内容管理系统</p>
         </div>
         <Form layout="vertical" size="large" onFinish={onFinish} initialValues={{ username: '', password: '' }}>
           <Form.Item name="username" rules={[{ required: true, message: '请输入用户名' }]}>

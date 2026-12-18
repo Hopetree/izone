@@ -2,9 +2,7 @@
   <div class="container">
     <header class="section-head">
       <div class="section-head__main">
-        <span class="eyebrow">SUBJECTS</span>
         <h1>专题专栏</h1>
-        <p>按主题系统整理的文章合集</p>
       </div>
       <span class="count-pill">{{ subjects.length }} 个专题</span>
     </header>

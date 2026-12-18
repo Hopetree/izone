@@ -1,9 +1,7 @@
 <template>
   <div class="container notes-page">
     <header class="notes-header">
-      <span class="eyebrow">NOTES</span>
       <h1>便签笔记</h1>
-      <p>记录工作中的小技巧与零散思考</p>
       <div class="notes-search">
         <i class="fa fa-search"></i>
         <input v-model="keyword" type="search" placeholder="搜索标题或标签…" />

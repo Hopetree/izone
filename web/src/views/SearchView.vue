@@ -4,9 +4,7 @@
       <div class="page-main">
         <header class="section-head">
           <div class="section-head__main">
-            <span class="eyebrow">SEARCH</span>
             <h1>{{ query ? `搜索：${query}` : '站内搜索' }}</h1>
-            <p>搜索文章标题与正文内容</p>
           </div>
           <span v-if="query" class="count-pill">共 {{ total }} 篇</span>
         </header>

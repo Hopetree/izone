@@ -51,7 +51,7 @@ export default function SiteConfig() {
           <Form form={form} layout="vertical" onFinish={onFinish}>
             <Row gutter={16}>
               <Col xs={24} md={12}>
-                <Form.Item label="网站 LOGO 名称" name="site_logo_name">
+                <Form.Item label="站点名称" name="site_logo_name">
                   <Input />
                 </Form.Item>
               </Col>
@@ -76,7 +76,7 @@ export default function SiteConfig() {
                 </Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item label="网站关键词（site_keywords）" name="site_keywords" extra="站点全局 meta keywords，文章页会优先使用文章标签作为 keywords">
+                <Form.Item label="网站关键词" name="site_keywords">
                   <Input />
                 </Form.Item>
               </Col>

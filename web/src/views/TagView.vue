@@ -4,7 +4,6 @@
       <div class="page-main">
         <header class="section-head">
           <div class="section-head__main">
-            <span class="eyebrow">TAG</span>
             <h1>#{{ tag.name || '文章标签' }}</h1>
             <p v-if="tag.description">{{ tag.description }}</p>
           </div>

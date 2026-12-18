@@ -64,7 +64,7 @@ export default function Articles() {
   ]
 
   return (
-    <PageContainer title="文章管理" subTitle="管理文章草稿、发布状态与置顶">
+    <PageContainer title="文章管理">
       <ProTable
         rowKey="id"
         actionRef={actionRef}
@@ -84,7 +84,6 @@ export default function Articles() {
           }
         }}
         pagination={{ defaultPageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 篇` }}
-        headerTitle="文章列表"
         scroll={{ x: 1005 }}
         toolBarRender={() => [
           <Input.Search

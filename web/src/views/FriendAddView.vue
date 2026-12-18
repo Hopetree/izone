@@ -3,9 +3,7 @@
     <div class="narrow-page">
       <header class="section-head">
         <div class="section-head__main">
-          <span class="eyebrow">FRIEND LINK</span>
           <h1>申请友链</h1>
-          <p>先友后链，欢迎技术博客交换链接</p>
         </div>
         <router-link class="btn" to="/friend/"><i class="fa fa-angle-left"></i>返回友链</router-link>
       </header>

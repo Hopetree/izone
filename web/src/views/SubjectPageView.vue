@@ -10,7 +10,6 @@
         <article class="panel subject-overview">
           <header class="section-head section-head--inner">
             <div class="section-head__main">
-              <span class="eyebrow">SUBJECT</span>
               <h1>{{ subject.name }}</h1>
               <p>{{ subject.description }}</p>
             </div>

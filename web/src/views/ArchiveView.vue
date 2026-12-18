@@ -4,9 +4,7 @@
       <div class="page-main">
         <header class="section-head">
           <div class="section-head__main">
-            <span class="eyebrow">ARCHIVE</span>
             <h1>文章归档</h1>
-            <p>按年份与月份浏览全部文章</p>
           </div>
           <span class="count-pill">共 {{ total }} 篇</span>
         </header>
