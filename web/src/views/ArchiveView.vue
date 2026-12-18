@@ -23,7 +23,7 @@
                     <router-link class="archive-item" :to="articleLink(item)">
                       <span class="archive-item__date">{{ formatDate(item.created_at, 'md') }}</span>
                       <span class="archive-item__title">{{ item.title }}</span>
-                      <i class="fa fa-angle-right"></i>
+                      <AppIcon name="angle-right" />
                     </router-link>
                   </li>
                 </ul>

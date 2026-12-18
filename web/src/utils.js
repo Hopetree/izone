@@ -82,3 +82,30 @@ export function fallbackImage(event, fallback = '/static/blog/img/blog.png') {
   img.dataset.fallbackApplied = '1'
   img.src = fallback
 }
+
+export function copyText(text) {
+  const value = String(text ?? '')
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(value)
+  }
+  return new Promise((resolve, reject) => {
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = value
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      const ok = document.execCommand('copy')
+      ta.remove()
+      ok ? resolve() : reject(new Error('copy failed'))
+    } catch (err) {
+      reject(err)
+    }
+  })
+}
+
+export function pad2(n) {
+  return String(n).padStart(2, '0')
+}

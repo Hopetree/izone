@@ -3,7 +3,7 @@
     <header class="notes-header">
       <h1>便签笔记</h1>
       <div class="notes-search">
-        <i class="fa fa-search"></i>
+        <AppIcon name="search" />
         <input v-model="keyword" type="search" placeholder="搜索标题或标签…" />
       </div>
     </header>
@@ -12,13 +12,13 @@
       <article v-for="note in filteredNotes" :key="note.id" class="note-card" @click="openViewer(note)">
         <div class="note-card__head">
           <h2 class="note-title">{{ note.title }}</h2>
-          <span class="note-date"><i class="fa fa-clock-o"></i>{{ formatDate(note.created_at, 'ymd') }}</span>
+          <span class="note-date"><AppIcon name="clock-o" />{{ formatDate(note.created_at, 'ymd') }}</span>
         </div>
         <div class="note-tags">
           <span v-for="tag in note.tags" :key="tag" class="tag-pill">{{ tag }}</span>
         </div>
         <div class="note-content prose" v-html="note.html"></div>
-        <div class="note-card__foot"><span>查看全文</span><i class="fa fa-arrow-right"></i></div>
+        <div class="note-card__foot"><span>查看全文</span><AppIcon name="arrow-right" /></div>
       </article>
     </div>
     <div v-if="!loading && !filteredNotes.length" class="empty-state">暂时没有笔记</div>
@@ -33,7 +33,7 @@
         </div>
         <div class="note-tags">
           <span v-for="tag in activeNote.tags" :key="tag" class="tag-pill">{{ tag }}</span>
-          <span class="note-date"><i class="fa fa-clock-o"></i>{{ formatDate(activeNote.created_at, 'ymd') }}</span>
+          <span class="note-date"><AppIcon name="clock-o" />{{ formatDate(activeNote.created_at, 'ymd') }}</span>
         </div>
         <div class="note-content note-viewer-content prose" v-html="activeNote.html"></div>
       </template>

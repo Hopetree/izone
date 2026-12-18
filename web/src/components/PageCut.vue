@@ -1,7 +1,7 @@
 <template>
   <nav v-if="pages > 1" class="pagination" aria-label="分页">
     <button type="button" class="page-btn page-btn--nav" :disabled="page <= 1" @click="$emit('change', page - 1)">
-      <i class="fa fa-angle-left"></i><span>上一页</span>
+      <AppIcon name="angle-left" /><span>上一页</span>
     </button>
     <template v-for="(item, idx) in rangeFor(7)" :key="idx">
       <span v-if="item === '...'" class="page-ellipsis">…</span>
@@ -9,7 +9,7 @@
       <button v-else type="button" class="page-btn" @click="$emit('change', item)">{{ item }}</button>
     </template>
     <button type="button" class="page-btn page-btn--nav" :disabled="page >= pages" @click="$emit('change', page + 1)">
-      <span>下一页</span><i class="fa fa-angle-right"></i>
+      <span>下一页</span><AppIcon name="angle-right" />
     </button>
   </nav>
 </template>

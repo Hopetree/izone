@@ -9,8 +9,8 @@
         <h3>{{ a.title }}</h3>
         <p>{{ sliceText(a.summary, 58) }}</p>
         <div class="hero-card__meta">
-          <span><i class="fa fa-clock-o"></i>{{ naturalTime(a.created_at) }}</span>
-          <span><i class="fa fa-eye"></i>{{ a.views }} 阅读</span>
+          <span><AppIcon name="clock-o" />{{ naturalTime(a.created_at) }}</span>
+          <span><AppIcon name="eye" />{{ a.views }} 阅读</span>
         </div>
       </div>
     </router-link>

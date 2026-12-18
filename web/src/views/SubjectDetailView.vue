@@ -11,14 +11,14 @@
       <!-- 左：专题目录树 -->
       <aside class="subject-tree print-none">
         <div class="side-card">
-          <div class="side-card__title"><i class="fa fa-book"></i><span>{{ article.subject_name }}</span></div>
+          <div class="side-card__title"><AppIcon name="book" /><span>{{ article.subject_name }}</span></div>
           <ul class="tree-list">
             <li v-for="topic in treeTopics" :key="topic.id">
               <button type="button" class="tree-topic"
                       :class="{ 'is-active': article.topic_id === topic.id }"
                       @click="toggleTopic(topic.id)">
                 <span>{{ topic.name }}</span>
-                <i class="fa" :class="isExpanded(topic.id) ? 'fa-angle-down' : 'fa-angle-right'"></i>
+                <AppIcon :name="isExpanded(topic.id) ? 'angle-down' : 'angle-right'" />
               </button>
               <ul v-show="isExpanded(topic.id)" class="tree-articles">
                 <li v-for="each in topic.articles || []" :key="each.id">
@@ -46,9 +46,9 @@
             <router-link class="category-chip" :to="`/subject/${article.subject_id}/`">{{ article.subject_name }}</router-link>
             <h1>{{ article.title }}</h1>
             <div class="article-meta">
-              <span><i class="fa fa-calendar-o"></i>发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
-              <span><i class="fa fa-eye"></i>阅读 {{ article.views }}</span>
-              <span v-if="article.updated_at"><i class="fa fa-pencil"></i>更新于 {{ formatDate(article.updated_at, 'ymd') }}</span>
+              <span><AppIcon name="calendar-o" />发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
+              <span><AppIcon name="eye" />阅读 {{ article.views }}</span>
+              <span v-if="article.updated_at"><AppIcon name="pencil" />更新于 {{ formatDate(article.updated_at, 'ymd') }}</span>
             </div>
           </header>
 
@@ -69,12 +69,12 @@
 
         <nav v-if="article.prev || article.next" class="post-pager print-none" aria-label="上一篇 / 下一篇">
           <router-link v-if="article.prev" class="pager-card" :to="article.prev.url" :title="article.prev.title">
-            <small><i class="fa fa-angle-left"></i> 上一篇</small>
+            <small><AppIcon name="angle-left" /> 上一篇</small>
             <span>{{ article.prev.title }}</span>
           </router-link>
           <span v-else></span>
           <router-link v-if="article.next" class="pager-card pager-card--next" :to="article.next.url" :title="article.next.title">
-            <small>下一篇 <i class="fa fa-angle-right"></i></small>
+            <small>下一篇 <AppIcon name="angle-right" /></small>
             <span>{{ article.next.title }}</span>
           </router-link>
         </nav>
@@ -84,9 +84,9 @@
       <aside class="toc-sidebar print-none">
         <div class="side-card toc-card">
           <div class="side-card__title">
-            <span><i class="fa fa-list-ul"></i>本文大纲</span>
+            <span><AppIcon name="list-ul" />本文大纲</span>
             <button type="button" class="icon-btn" title="打印 / 保存为 PDF" @click="printPage">
-              <i class="fa fa-print"></i>
+              <AppIcon name="print" />
             </button>
           </div>
           <div ref="tocRef" class="toc-body">

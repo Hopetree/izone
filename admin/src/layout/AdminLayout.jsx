@@ -6,14 +6,13 @@ import {
   FolderOutlined,
   BookOutlined,
   AppstoreOutlined,
-  PictureOutlined,
   LinkOutlined,
   GlobalOutlined,
   SettingOutlined,
   ContainerOutlined,
   UserOutlined,
-  SunOutlined,
-  MoonOutlined,
+  BulbOutlined,
+  BulbFilled,
   DesktopOutlined,
   ExportOutlined,
   LogoutOutlined,
@@ -51,7 +50,6 @@ const menuRoutes = [
     icon: <ContainerOutlined />,
     routes: [
       { path: '/notes', name: '便签笔记', icon: <ContainerOutlined /> },
-      { path: '/carousels', name: '首页轮播', icon: <PictureOutlined /> },
       { path: '/friend-links', name: '友链管理', icon: <LinkOutlined /> },
       { path: '/menu-links', name: '个人外链', icon: <GlobalOutlined /> },
     ],
@@ -68,8 +66,8 @@ const menuRoutes = [
 ]
 
 const themeButtons = [
-  { value: 'light', label: '亮色', icon: <SunOutlined /> },
-  { value: 'dark', label: '暗色', icon: <MoonOutlined /> },
+  { value: 'light', label: '亮色', icon: <BulbOutlined /> },
+  { value: 'dark', label: '暗色', icon: <BulbFilled /> },
   { value: 'system', label: '随系统', icon: <DesktopOutlined /> },
 ]
 

@@ -6,7 +6,7 @@
           <h1>友情链接</h1>
         </div>
         <router-link class="btn btn--primary" to="/friend/add/">
-          <i class="fa fa-plus"></i>申请友链
+          <AppIcon name="plus" />申请友链
         </router-link>
       </header>
 
@@ -17,7 +17,7 @@
             <h3>{{ friend.name }}</h3>
             <p>{{ sliceText(friend.description, 42) }}</p>
           </div>
-          <i class="fa fa-external-link friend-card__arrow"></i>
+          <AppIcon name="external-link" class="friend-card__arrow" />
         </a>
       </div>
       <div v-else class="empty-state">暂无友链</div>

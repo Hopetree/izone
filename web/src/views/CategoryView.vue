@@ -12,10 +12,10 @@
         <div class="list-toolbar">
           <div class="sort-tabs">
             <router-link class="sort-tab" :class="{ 'is-active': sort === 'time' }" :to="{ path: route.path, query: {} }">
-              <i class="fa fa-bars"></i>时间排序
+              <AppIcon name="bars" />时间排序
             </router-link>
             <router-link class="sort-tab" :class="{ 'is-active': sort === 'views' }" :to="{ path: route.path, query: { sort: 'views' } }">
-              <i class="fa fa-fire"></i>热度排序
+              <AppIcon name="fire" />热度排序
             </router-link>
           </div>
         </div>

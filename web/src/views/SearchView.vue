@@ -16,8 +16,8 @@
             </router-link>
             <div class="post-card__body">
               <div class="post-card__meta">
-                <span><i class="fa fa-user-o"></i>{{ item.author_name || 'Hopetree' }}</span>
-                <span><i class="fa fa-clock-o"></i>{{ naturalTime(item.created_at) }}</span>
+                <span><AppIcon name="user-o" />{{ item.author_name || 'Hopetree' }}</span>
+                <span><AppIcon name="clock-o" />{{ naturalTime(item.created_at) }}</span>
               </div>
               <h2 class="post-card__title">
                 <router-link :to="articleLink(item)" v-html="item.title_html"></router-link>
@@ -26,7 +26,7 @@
               <div class="post-card__footer">
                 <router-link v-if="item.category" class="category-chip"
                              :to="`/category/${encodeSlug(item.category.slug)}/`">{{ item.category.name }}</router-link>
-                <span class="meta-item"><i class="fa fa-eye"></i>{{ item.views }} 阅读</span>
+                <span class="meta-item"><AppIcon name="eye" />{{ item.views }} 阅读</span>
               </div>
             </div>
           </article>

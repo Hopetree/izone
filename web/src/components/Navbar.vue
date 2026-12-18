@@ -3,7 +3,7 @@
     <div class="container site-header__inner">
       <router-link class="site-brand" to="/">{{ site.config.site_logo_name }}</router-link>
       <button class="nav-toggle" type="button" aria-label="打开导航" @click="mobileOpen = !mobileOpen">
-        <i class="fa" :class="mobileOpen ? 'fa-times' : 'fa-bars'"></i>
+        <AppIcon :name="mobileOpen ? 'close' : 'bars'" />
       </button>
       <nav class="site-nav" :class="{ 'is-open': mobileOpen }">
         <div class="site-nav__links">
@@ -11,6 +11,8 @@
           <router-link class="nav-link" :class="{ active: isActive('/subject') }" to="/subject/">专题</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/archive') }" to="/archive/">归档</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/note') }" to="/note/">便签笔记</router-link>
+          <router-link class="nav-link" :class="{ active: isActive('/tool') }" to="/tool/">在线工具</router-link>
+          <router-link class="nav-link" :class="{ active: isActive('/evolution') }" to="/evolution/">模型进化史</router-link>
           <div
             v-if="site.menuLinks.length"
             class="nav-dropdown"
@@ -19,7 +21,7 @@
             @mouseleave="menuOpen = false"
           >
             <button type="button" class="nav-link nav-dropdown__toggle" @click="menuOpen = !menuOpen">
-              个人外链 <i class="fa fa-angle-down"></i>
+              个人外链 <AppIcon name="angle-down" />
             </button>
             <div class="nav-dropdown__menu">
               <a
@@ -31,7 +33,7 @@
                 rel="noopener"
                 :title="link.title"
               >
-                <i class="fa fa-fw mr-2" :class="link.icon || 'fa-link'"></i>{{ link.name }}
+                <AppIcon class="mr-2" :name="link.icon || 'link'" />{{ link.name }}
               </a>
             </div>
           </div>
@@ -40,27 +42,27 @@
         </div>
         <div class="site-nav__actions">
           <form class="nav-search" role="search" @submit.prevent="submitSearch">
-            <i class="fa fa-search"></i>
+            <AppIcon name="search" />
             <input v-model="keyword" type="search" name="q" placeholder="搜索文章..." autocomplete="off" required />
           </form>
           <div class="nav-dropdown nav-theme" :class="{ 'is-open': themeOpen }"
                @mouseenter="themeOpen = true" @mouseleave="themeOpen = false">
             <button type="button" class="nav-icon-btn" :title="`主题：${themeMeta.label}`" aria-label="切换主题"
                     @click="themeOpen = !themeOpen">
-              <i class="fa" :class="themeMeta.icon"></i>
+              <AppIcon :name="themeMeta.icon" />
             </button>
             <div class="nav-dropdown__menu nav-dropdown__menu--right">
               <button v-for="opt in themeOptions" :key="opt.value" type="button"
                       class="nav-theme-item" :class="{ 'is-active': themeMode === opt.value }"
                       @click="selectTheme(opt.value)">
-                <i class="fa fa-fw" :class="opt.icon"></i>
+                <AppIcon :name="opt.icon" />
                 <span>{{ opt.label }}</span>
-                <i v-if="themeMode === opt.value" class="fa fa-check nav-theme-item__check"></i>
+                <AppIcon v-if="themeMode === opt.value" name="check" class="nav-theme-item__check" />
               </button>
             </div>
           </div>
           <a class="nav-admin" href="/admin/" title="管理后台">
-            <i class="fa fa-user-o"></i><span>管理</span>
+            <AppIcon name="user-o" /><span>管理</span>
           </a>
         </div>
       </nav>
@@ -84,9 +86,9 @@ const hidden = ref(false)
 let lastY = 0
 
 const themeOptions = [
-  { value: 'light', label: '亮色', icon: 'fa-sun-o' },
-  { value: 'dark', label: '暗色', icon: 'fa-moon-o' },
-  { value: 'system', label: '随系统', icon: 'fa-desktop' },
+  { value: 'light', label: '亮色', icon: 'light' },
+  { value: 'dark', label: '暗色', icon: 'dark' },
+  { value: 'system', label: '随系统', icon: 'system' },
 ]
 const themeMeta = computed(() => themeOptions.find((o) => o.value === themeMode.value) || themeOptions[2])
 function selectTheme(mode) {

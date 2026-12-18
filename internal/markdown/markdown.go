@@ -137,7 +137,7 @@ func preprocess(src string, st *renderState) string {
 			var sb strings.Builder
 			sb.WriteString(`<div class="alert alert-` + typ + `" role="alert">`)
 			if title != "" {
-				sb.WriteString(`<p><strong><i class="fa fa-` + icon + ` mr-1"></i><span>` + stdhtml.EscapeString(title) + `</span></strong></p>`)
+				sb.WriteString(`<p><strong>` + inlineIconSVG(icon, "md-alert-icon") + `<span>` + stdhtml.EscapeString(title) + `</span></strong></p>`)
 			}
 			sb.WriteString(rendered)
 			sb.WriteString(`</div>`)
@@ -427,7 +427,7 @@ func (p *iconParser) Parse(parent ast.Node, block text.Reader, pc parser.Context
 	leading := string(m[1])
 	name := string(m[2])
 	block.Advance(len(m[0]))
-	n := ast.NewString([]byte(leading + `<i class="fa fa-` + name + `"></i>`))
+	n := ast.NewString([]byte(leading + inlineIconSVG(name, "md-icon")))
 	n.SetCode(true)
 	return n
 }
@@ -550,4 +550,25 @@ func Slugify(s string) string {
 		}
 	}
 	return strings.Trim(b.String(), "-")
+}
+
+func inlineIconSVG(name, class string) string {
+	key := strings.ToLower(name)
+	if strings.HasPrefix(key, "fa-") {
+		key = key[3:]
+	}
+	ds, ok := mdIconPaths[key]
+	if !ok {
+		ds, ok = mdIconPaths["link"]
+	}
+	if !ok {
+		return ""
+	}
+	var sb strings.Builder
+	sb.WriteString(`<svg class="` + class + `" viewBox="64 64 896 896" width="1em" height="1em" fill="currentColor" aria-hidden="true">`)
+	for _, d := range ds {
+		sb.WriteString(`<path d="` + stdhtml.EscapeString(d) + `"></path>`)
+	}
+	sb.WriteString(`</svg>`)
+	return sb.String()
 }

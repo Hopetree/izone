@@ -38,32 +38,16 @@ export const crudConfigs = {
       { title: 'ID', dataIndex: 'id', width: 70 },
       { title: '封面', dataIndex: 'cover_image', width: 90, image: true },
       { title: '名称', dataIndex: 'name' },
-      { title: '状态', dataIndex: 'status', width: 110 },
       { title: '排序', dataIndex: 'sort_order', width: 80 },
       { title: '描述', dataIndex: 'description', ellipsis: true },
     ],
     fields: [
       { name: 'name', label: '专题名称', type: 'text', required: true },
-      {
-        name: 'status', label: '状态', type: 'select', required: true,
-        options: [
-          { label: '未开始', value: 'not_started' },
-          { label: '连载中', value: 'ongoing' },
-          { label: '已完结', value: 'completed' },
-        ],
-      },
       { name: 'sort_order', label: '排序', type: 'number' },
       { name: 'cover_image', label: '封面图', type: 'image', full: true },
       { name: 'description', label: '专题简介', type: 'textarea', rows: 4, full: true },
     ],
-    defaults: { name: '', status: 'ongoing', sort_order: 99, cover_image: '', description: '' },
-    filters: [
-      { field: 'status', label: '全部状态', width: 120, options: [
-        { label: '未开始', value: 'not_started' },
-        { label: '连载中', value: 'ongoing' },
-        { label: '已完结', value: 'completed' },
-      ] },
-    ],
+    defaults: { name: '', sort_order: 99, cover_image: '', description: '' },
   },
   topics: {
     title: '专题主题管理',
@@ -112,25 +96,6 @@ export const crudConfigs = {
     ],
     quickToggle: { field: 'is_publish', activeText: '发布', inactiveText: '草稿' },
   },
-  carousels: {
-    title: '首页轮播图',
-    resource: 'carousels',
-    columns: [
-      { title: 'ID', dataIndex: 'id', width: 70 },
-      { title: '序号', dataIndex: 'number', width: 80 },
-      { title: '图片', dataIndex: 'img_url', width: 90, image: true },
-      { title: '标题', dataIndex: 'title' },
-      { title: '跳转链接', dataIndex: 'url', ellipsis: true },
-    ],
-    fields: [
-      { name: 'number', label: '编号（越小越靠前）', type: 'number' },
-      { name: 'title', label: '标题', type: 'text' },
-      { name: 'content', label: '描述', type: 'text' },
-      { name: 'url', label: '跳转链接', type: 'text', hint: '默认 # 表示不跳转' },
-      { name: 'img_url', label: '图片地址', type: 'image', required: true, full: true },
-    ],
-    defaults: { number: 1, title: '', content: '', img_url: '', url: '#' },
-  },
   friend_links: {
     title: '友情链接',
     resource: 'friend-links',
@@ -173,13 +138,23 @@ export const crudConfigs = {
     ],
     fields: [
       { name: 'name', label: '名称', type: 'text', required: true },
-      { name: 'icon', label: '图标 class', type: 'text', hint: '如 fa-github' },
+      { name: 'icon', label: '图标', type: 'select', options: [
+        { label: 'GitHub', value: 'github' },
+        { label: '链接', value: 'link' },
+        { label: '全球', value: 'global' },
+        { label: '代码', value: 'code' },
+        { label: '主页', value: 'home' },
+        { label: '书本', value: 'book' },
+        { label: '星标', value: 'star' },
+        { label: '云端', value: 'cloud' },
+        { label: '工具', value: 'tool' },
+      ] },
       { name: 'link', label: '链接', type: 'text', required: true },
       { name: 'title', label: '标题描述', type: 'text' },
       { name: 'sort_order', label: '排序', type: 'number' },
       { name: 'active', label: '启用', type: 'switch' },
     ],
-    defaults: { name: '', icon: '', link: '', title: '', active: true, sort_order: 99 },
+    defaults: { name: '', icon: 'link', link: '', title: '', active: true, sort_order: 99 },
     filters: [
       { field: 'active', label: '启用状态', width: 120, options: [
         { label: '已启用', value: 'true' },

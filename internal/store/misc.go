@@ -95,69 +95,6 @@ func (s *Store) DeleteNote(id int64) error {
 	return err
 }
 
-// ---------- carousels ----------
-
-type Carousel struct {
-	ID      int64  `json:"id"`
-	Number  int    `json:"number"`
-	Title   string `json:"title"`
-	Content string `json:"content"`
-	ImgURL  string `json:"img_url"`
-	URL     string `json:"url"`
-}
-
-func (s *Store) ListCarousels() ([]Carousel, error) {
-	rows, err := s.DB.Query(`SELECT id, number, title, content, img_url, url FROM carousels ORDER BY number ASC, id DESC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Carousel{}
-	for rows.Next() {
-		var c Carousel
-		if err := rows.Scan(&c.ID, &c.Number, &c.Title, &c.Content, &c.ImgURL, &c.URL); err != nil {
-			return nil, err
-		}
-		out = append(out, c)
-	}
-	return out, rows.Err()
-}
-
-func (s *Store) GetCarousel(id int64) (*Carousel, error) {
-	c := &Carousel{}
-	err := s.DB.QueryRow(`SELECT id, number, title, content, img_url, url FROM carousels WHERE id = ?`, id).
-		Scan(&c.ID, &c.Number, &c.Title, &c.Content, &c.ImgURL, &c.URL)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return c, err
-}
-
-func (s *Store) SaveCarousel(c *Carousel, id int64) (int64, error) {
-	if c.Number <= 0 {
-		c.Number = 1
-	}
-	if c.URL == "" {
-		c.URL = "#"
-	}
-	if id > 0 {
-		_, err := s.DB.Exec(`UPDATE carousels SET number=?, title=?, content=?, img_url=?, url=? WHERE id=?`,
-			c.Number, c.Title, c.Content, c.ImgURL, c.URL, id)
-		return id, err
-	}
-	res, err := s.DB.Exec(`INSERT INTO carousels(number, title, content, img_url, url) VALUES (?, ?, ?, ?, ?)`,
-		c.Number, c.Title, c.Content, c.ImgURL, c.URL)
-	if err != nil {
-		return 0, err
-	}
-	return res.LastInsertId()
-}
-
-func (s *Store) DeleteCarousel(id int64) error {
-	_, err := s.DB.Exec(`DELETE FROM carousels WHERE id = ?`, id)
-	return err
-}
-
 // ---------- friend links ----------
 
 type FriendLink struct {

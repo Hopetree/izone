@@ -185,7 +185,6 @@ func (s *Store) DeleteTag(id int64) error {
 type Subject struct {
 	ID           int64  `json:"id"`
 	Name         string `json:"name"`
-	Status       string `json:"status"`
 	Description  string `json:"description"`
 	SortOrder    int    `json:"sort_order"`
 	CoverImage   string `json:"cover_image"`
@@ -206,9 +205,9 @@ type Topic struct {
 }
 
 func (s *Store) ListSubjects(withCount bool) ([]Subject, error) {
-	q := `SELECT id, name, status, description, sort_order, cover_image, created_at, updated_at FROM subjects ORDER BY sort_order ASC, id ASC`
+	q := `SELECT id, name, description, sort_order, cover_image, created_at, updated_at FROM subjects ORDER BY sort_order ASC, id ASC`
 	if withCount {
-		q = `SELECT s.id, s.name, s.status, s.description, s.sort_order, s.cover_image, s.created_at, s.updated_at,
+		q = `SELECT s.id, s.name, s.description, s.sort_order, s.cover_image, s.created_at, s.updated_at,
 			(SELECT COUNT(*) FROM articles a JOIN topics tp ON tp.id = a.topic_id
 			 WHERE tp.subject_id = s.id AND a.is_publish = 1) AS article_count
 			FROM subjects s ORDER BY s.sort_order ASC, s.id ASC`
@@ -222,11 +221,11 @@ func (s *Store) ListSubjects(withCount bool) ([]Subject, error) {
 	for rows.Next() {
 		var sub Subject
 		if withCount {
-			if err := rows.Scan(&sub.ID, &sub.Name, &sub.Status, &sub.Description, &sub.SortOrder, &sub.CoverImage, &sub.CreatedAt, &sub.UpdatedAt, &sub.ArticleCount); err != nil {
+			if err := rows.Scan(&sub.ID, &sub.Name, &sub.Description, &sub.SortOrder, &sub.CoverImage, &sub.CreatedAt, &sub.UpdatedAt, &sub.ArticleCount); err != nil {
 				return nil, err
 			}
 		} else {
-			if err := rows.Scan(&sub.ID, &sub.Name, &sub.Status, &sub.Description, &sub.SortOrder, &sub.CoverImage, &sub.CreatedAt, &sub.UpdatedAt); err != nil {
+			if err := rows.Scan(&sub.ID, &sub.Name, &sub.Description, &sub.SortOrder, &sub.CoverImage, &sub.CreatedAt, &sub.UpdatedAt); err != nil {
 				return nil, err
 			}
 		}
@@ -237,8 +236,8 @@ func (s *Store) ListSubjects(withCount bool) ([]Subject, error) {
 
 func (s *Store) GetSubject(id int64) (*Subject, error) {
 	sub := &Subject{}
-	err := s.DB.QueryRow(`SELECT id, name, status, description, sort_order, cover_image, created_at, updated_at FROM subjects WHERE id = ?`, id).
-		Scan(&sub.ID, &sub.Name, &sub.Status, &sub.Description, &sub.SortOrder, &sub.CoverImage, &sub.CreatedAt, &sub.UpdatedAt)
+	err := s.DB.QueryRow(`SELECT id, name, description, sort_order, cover_image, created_at, updated_at FROM subjects WHERE id = ?`, id).
+		Scan(&sub.ID, &sub.Name, &sub.Description, &sub.SortOrder, &sub.CoverImage, &sub.CreatedAt, &sub.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -253,19 +252,16 @@ func (s *Store) GetSubject(id int64) (*Subject, error) {
 
 func (s *Store) SaveSubject(sub *Subject, id int64) (int64, error) {
 	now := Now()
-	if sub.Status == "" {
-		sub.Status = "ongoing"
-	}
 	if sub.CoverImage == "" {
 		sub.CoverImage = "subject/default/default.png"
 	}
 	if id > 0 {
-		_, err := s.DB.Exec(`UPDATE subjects SET name=?, status=?, description=?, sort_order=?, cover_image=?, updated_at=? WHERE id=?`,
-			sub.Name, sub.Status, sub.Description, sub.SortOrder, sub.CoverImage, now, id)
+		_, err := s.DB.Exec(`UPDATE subjects SET name=?, description=?, sort_order=?, cover_image=?, updated_at=? WHERE id=?`,
+			sub.Name, sub.Description, sub.SortOrder, sub.CoverImage, now, id)
 		return id, err
 	}
-	res, err := s.DB.Exec(`INSERT INTO subjects(name, status, description, sort_order, cover_image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		sub.Name, sub.Status, sub.Description, sub.SortOrder, sub.CoverImage, now, now)
+	res, err := s.DB.Exec(`INSERT INTO subjects(name, description, sort_order, cover_image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		sub.Name, sub.Description, sub.SortOrder, sub.CoverImage, now, now)
 	if err != nil {
 		return 0, err
 	}

@@ -17,9 +17,9 @@
           <router-link class="category-chip" :to="`/category/${encodeSlug(article.category.slug)}/`">{{ article.category.name }}</router-link>
           <h1>{{ article.title }}</h1>
           <div class="article-meta">
-            <span><i class="fa fa-calendar-o"></i>发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
-            <span><i class="fa fa-eye"></i>阅读 {{ article.views }}</span>
-            <span v-if="article.updated_at"><i class="fa fa-pencil"></i>更新于 {{ formatDate(article.updated_at, 'ymd') }}</span>
+            <span><AppIcon name="calendar-o" />发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
+            <span><AppIcon name="eye" />阅读 {{ article.views }}</span>
+            <span v-if="article.updated_at"><AppIcon name="pencil" />更新于 {{ formatDate(article.updated_at, 'ymd') }}</span>
           </div>
         </header>
 
@@ -39,9 +39,9 @@
       </div>
 
       <router-link v-if="article.prev" class="article-nav-btn article-nav-btn--prev" :to="article.prev.url"
-                   :title="`上一篇：${article.prev.title}`"><i class="fa fa-angle-left"></i></router-link>
+                   :title="`上一篇：${article.prev.title}`"><AppIcon name="angle-left" /></router-link>
       <router-link v-if="article.next" class="article-nav-btn article-nav-btn--next" :to="article.next.url"
-                   :title="`下一篇：${article.next.title}`"><i class="fa fa-angle-right"></i></router-link>
+                   :title="`下一篇：${article.next.title}`"><AppIcon name="angle-right" /></router-link>
     </article>
 
     <div v-if="lightbox" class="lightbox" @click.self="lightbox = ''">

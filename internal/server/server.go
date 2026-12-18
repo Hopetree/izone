@@ -82,7 +82,6 @@ func (s *Server) Handler() http.Handler {
 		api.GET("/site/config", a(s.handleSiteConfig))
 		api.GET("/site/sidebar", a(s.handleSidebar))
 		api.GET("/menu-links", a(s.handleMenuLinks))
-		api.GET("/carousels", a(s.handleCarousels))
 		api.GET("/topics", a(s.handleTopics))
 		api.GET("/articles", a(s.handleArticles))
 		api.GET("/articles/:slug", a(s.handleArticleDetail))
@@ -145,12 +144,6 @@ func (s *Server) Handler() http.Handler {
 		api.PUT("/admin/notes/:id", a(s.requireAdmin(s.handleAdminUpdateNote)))
 		api.DELETE("/admin/notes/:id", a(s.requireAdmin(s.handleAdminDeleteNote)))
 
-		api.GET("/admin/carousels", a(s.requireAdmin(s.handleAdminListCarousels)))
-		api.POST("/admin/carousels", a(s.requireAdmin(s.handleAdminCreateCarousel)))
-		api.GET("/admin/carousels/:id", a(s.requireAdmin(s.handleAdminGetCarousel)))
-		api.PUT("/admin/carousels/:id", a(s.requireAdmin(s.handleAdminUpdateCarousel)))
-		api.DELETE("/admin/carousels/:id", a(s.requireAdmin(s.handleAdminDeleteCarousel)))
-
 		api.GET("/admin/friend-links", a(s.requireAdmin(s.handleAdminListFriendLinks)))
 		api.POST("/admin/friend-links", a(s.requireAdmin(s.handleAdminCreateFriendLink)))
 		api.GET("/admin/friend-links/:id", a(s.requireAdmin(s.handleAdminGetFriendLink)))
@@ -174,6 +167,10 @@ func (s *Server) Handler() http.Handler {
 	r.GET("/sitemap.xml", a(s.handleSitemap))
 	r.GET("/robots.txt", a(s.handleRobots))
 	r.GET("/favicon.ico", a(s.handleFavicon))
+	r.GET("/evolution/:slug", a(s.handleEvolutionDetail))
+	r.GET("/evolution/:slug/", a(s.handleEvolutionDetail))
+	r.HEAD("/evolution/:slug", a(s.handleEvolutionDetail))
+	r.HEAD("/evolution/:slug/", a(s.handleEvolutionDetail))
 
 	// ---------- media ----------
 	r.GET("/media/*filepath", ginWrap(http.StripPrefix("/media/", s.mediaHandler())))

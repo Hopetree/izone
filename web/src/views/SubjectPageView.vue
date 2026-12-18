@@ -28,7 +28,7 @@
                   <router-link class="topic-article" :to="articleLink(article)">
                     <span class="topic-article__date">{{ formatDate(article.created_at) }}</span>
                     <span class="topic-article__title">{{ article.title }}</span>
-                    <i class="fa fa-angle-right"></i>
+                    <AppIcon name="angle-right" />
                   </router-link>
                 </li>
               </ul>

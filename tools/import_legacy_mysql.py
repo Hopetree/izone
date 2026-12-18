@@ -9,7 +9,7 @@ Environment variables (or CLI flags):
     IZONE_MYSQL_NAME=izone IZONE_MYSQL_USER=root IZONE_MYSQL_PASSWORD=python
 
 Only the retained blog features are imported (articles, categories, tags,
-subjects/topics, notes, carousels, friend links, menu links, about page,
+subjects/topics, notes, friend links, menu links, about page,
 site config). Legacy comments/users/tools/projects etc. are skipped.
 Media files are not copied here; copy the old media/ directory as-is.
 """
@@ -73,6 +73,11 @@ def s(v):
     return "" if v is None else str(v)
 
 
+def icon_key(v):
+    value = s(v)
+    return value[3:] if value.startswith("fa-") else value
+
+
 def ensure_schema(conn: sqlite3.Connection):
     for sql_file in sorted(MIGRATIONS_DIR.glob("*.sql")):
         conn.executescript(sql_file.read_text(encoding="utf-8"))
@@ -100,7 +105,7 @@ def main():
     if not args.no_clear:
         for table in [
             "article_tags", "articles", "topics", "subjects",
-            "tags", "categories", "notes", "carousels",
+            "tags", "categories", "notes",
             "friend_links", "about_blog", "site_config", "menu_links", "article_daily_views",
         ]:
             conn.execute(f"DELETE FROM {table}")
@@ -127,13 +132,13 @@ def main():
 
     rows = fetch_json_rows(
         "blog_subject",
-        ["id", "name", "status", "description", "sort_order", "cover_image", "create_date", "update_date"],
+        ["id", "name", "description", "sort_order", "cover_image", "create_date", "update_date"],
     )
     conn.executemany(
-        "INSERT INTO subjects(id, name, status, description, sort_order, cover_image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO subjects(id, name, description, sort_order, cover_image, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
             (
-                r["id"], s(r["name"]), s(r["status"]) or "ongoing", s(r["description"]),
+                r["id"], s(r["name"]), s(r["description"]),
                 int(r["sort_order"] or 99), s(r["cover_image"]) or "subject/default/default.png",
                 dt(r["create_date"]) or now, dt(r["update_date"]) or now,
             )
@@ -195,16 +200,6 @@ def main():
     )
     counts["notes"] = len(rows)
 
-    rows = fetch_json_rows("blog_carousel", ["id", "number", "title", "content", "img_url", "url"])
-    conn.executemany(
-        "INSERT INTO carousels(id, number, title, content, img_url, url) VALUES (?, ?, ?, ?, ?, ?)",
-        [
-            (r["id"], int(r["number"] or 1), s(r["title"]), s(r["content"]), s(r["img_url"]), s(r["url"]) or "#")
-            for r in rows
-        ],
-    )
-    counts["carousels"] = len(rows)
-
     rows = fetch_json_rows(
         "blog_friendlink",
         ["id", "name", "description", "link", "logo", "create_date", "is_active", "is_show", "not_show_reason"],
@@ -241,7 +236,7 @@ def main():
     conn.executemany(
         "INSERT INTO menu_links(id, name, icon, link, title, active, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)",
         [
-            (r["id"], s(r["name"]), s(r["icon"]), s(r["link"]), s(r["title"]), b(r["active"]), int(r["sort_order"] or 99))
+            (r["id"], s(r["name"]), icon_key(r["icon"]), s(r["link"]), s(r["title"]), b(r["active"]), int(r["sort_order"] or 99))
             for r in rows
         ],
     )

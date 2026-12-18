@@ -12,7 +12,7 @@
       aria-label="回到顶部"
       @click="toTop"
     >
-      <i class="fa fa-arrow-up"></i>
+      <AppIcon name="arrow-up" />
     </button>
   </div>
 </template>

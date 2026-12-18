@@ -5,7 +5,7 @@
         <div class="section-head__main">
           <h1>申请友链</h1>
         </div>
-        <router-link class="btn" to="/friend/"><i class="fa fa-angle-left"></i>返回友链</router-link>
+        <router-link class="btn" to="/friend/"><AppIcon name="angle-left" />返回友链</router-link>
       </header>
 
       <div class="info-grid">
@@ -21,10 +21,10 @@
         <section class="panel">
           <h2 class="panel__title">申请要求</h2>
           <ul class="check-list">
-            <li><i class="fa fa-check"></i>贵站是独立博客，且已添加本站为友链</li>
-            <li><i class="fa fa-check"></i>贵站已经开通 HTTPS 安全认证</li>
-            <li><i class="fa fa-check"></i>贵站建站超过半年，且最少有 10 篇以上文章</li>
-            <li><i class="fa fa-check"></i>贵站是技术分享为主的博客，且不涉及敏感话题</li>
+            <li><AppIcon name="check" />贵站是独立博客，且已添加本站为友链</li>
+            <li><AppIcon name="check" />贵站已经开通 HTTPS 安全认证</li>
+            <li><AppIcon name="check" />贵站建站超过半年，且最少有 10 篇以上文章</li>
+            <li><AppIcon name="check" />贵站是技术分享为主的博客，且不涉及敏感话题</li>
           </ul>
           <p class="muted" style="margin: 14px 0 0; font-size: 13px">提交后等待管理员审核，审核通过后会显示在友链页面。</p>
         </section>
@@ -32,7 +32,7 @@
 
       <div class="apply-cta">
         <button type="button" class="btn btn--primary btn--lg" @click="showModal = true">
-          <i class="fa fa-paper-plane"></i>符合以上条件，提交友链
+          <AppIcon name="paper-plane" />符合以上条件，提交友链
         </button>
       </div>
     </div>

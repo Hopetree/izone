@@ -8,7 +8,7 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 SPA**
 - 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL 模式）+ FTS5 trigram 中文全文搜索，不再需要 MySQL / Redis / Celery
 - 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），样式已重写为基于 CSS 变量的现代设计系统，支持亮色 / 暗色 / 随系统三态主题与响应式
-- 图标 / 代码高亮：保留 Font Awesome 4 图标与 `monokai-3.css` 代码配色，代码块带语言标签与复制按钮
+- 图标 / 代码高亮：全站统一使用 Ant Design 图标（公共前台封装为 `AppIcon`，后台使用 `@ant-design/icons`，Markdown 的 `icon:xxx` 同样渲染为内联 SVG 图标）；代码配色使用 `monokai-3.css`，代码块带语言标签与复制按钮
 
 ## 快速开始
 
@@ -53,29 +53,31 @@ cd admin && npm run dev
 
 - 文章：Markdown（代码高亮、提示块、代码分组、Mermaid、表格横向滚动、任务列表、TOC、`~~删除线~~`、`icon:xxx` 图标）、置顶、草稿/发布、封面图、摘要、slugs、SEO meta
 - 分类、标签、专题 → 主题 → 文章
-- 首页（时间/热度排序、轮播图、侧边栏）、分类页、标签页、标签云、归档、搜索、专题列表/专题页/专题文章页（三栏）
+- 首页（时间/热度排序、三列图文推荐位、侧边栏）、分类页、标签页、标签云、归档、搜索、专题列表/专题页/专题文章页（三栏）
+- 在线工具 `/tool/`：仅保留纯前端工具——正则表达式测试、Markdown 编辑器、综合所得年度汇算、利率计算器、Base64 编解码、JSON/YAML 互转、时间戳转换
+- 模型进化史 `/evolution/`：按模型/系列筛选作品卡片，新窗口打开沙箱化单文件 HTML 作品（`/evolution/<slug>/`）
 - 关于页、友情链接展示 + 在线申请（后台审核）、便签笔记
 - 浏览量统计（访客 30 分钟去重）、昨日热榜
 - RSS `/feed/`、`/sitemap.xml`、`robots.txt`
-- 统一管理后台 `/admin/`：文章、分类、标签、专题、主题、便签、轮播图、友链、个人外链、关于页面、站点配置、图片上传、Markdown 预览
+- 统一管理后台 `/admin/`：文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置、图片上传、Markdown 预览
 
 ### 已砍掉的功能
 
-评论与用户注册/OAuth/通知、在线工具、导航网站、个人简历、流程图、端口大全、模型进化史、脚本分享平台、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检、Celery/Redis/MySQL 运行依赖、Django REST API 旧实现（新 REST API 已重写，见下）。
+评论与用户注册/OAuth/通知、导航网站、个人简历、流程图、端口大全、脚本分享平台、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检、Celery/Redis/MySQL 运行依赖、Django REST API 旧实现（新 REST API 已重写，见下）。首页轮播图与专题状态字段也已移除（迁移 005/006/007）。
 
 ## REST API 与 MCP
 
 所有资源均提供 JSON API（前缀 `/api/v1/`）：
 
-- 公开接口：`site/config`、`site/sidebar`、`articles`、`articles/{slug}`、`archive`、`categories`、`categories/{slug}`、`tags`、`tags/{slug}`、`subjects`、`subjects/{id}`、`topics`、`search`、`notes`、`carousels`、`menu-links`、`friend-links`、`friend-links/apply`、`about`
-- 管理接口（登录 Cookie 鉴权）：`admin/login`、`admin/logout`、`admin/me`、`admin/dashboard`、`admin/upload`、`admin/markdown/preview`，以及 `admin/` 下 articles、categories、tags、subjects、topics、notes、carousels、friend-links、menu-links、about、site-config 的完整 CRUD
+- 公开接口：`site/config`、`site/sidebar`、`articles`、`articles/{slug}`、`archive`、`categories`、`categories/{slug}`、`tags`、`tags/{slug}`、`subjects`、`subjects/{id}`、`topics`、`search`、`notes`、`menu-links`、`friend-links`、`friend-links/apply`、`about`
+- 管理接口（登录 Cookie 鉴权）：`admin/login`、`admin/logout`、`admin/me`、`admin/dashboard`、`admin/upload`、`admin/markdown/preview`，以及 `admin/` 下 articles、categories、tags、subjects、topics、notes、friend-links、menu-links、about、site-config 的完整 CRUD
 
 > MCP 管理接口按约定放在重构尾期实现：计划在现有资源 API 之上提供全部资源的 MCP 工具（工具列表 / 资源读取 / 增删改），设计记录见 `docs/design/05_Go_SQLite_refactor.md`。
 
 ## 数据迁移（重构完成后单独执行）
 
 ```bash
-# 仅导入保留的博客数据，保留原 ID/slug；不导入评论、用户、工具等已砍功能
+# 仅导入保留的博客数据，保留原 ID/slug；不导入评论、用户等已砍功能
 python3 tools/import_legacy_mysql.py --sqlite data/izone.db
 
 # 媒体文件直接复用旧 media/ 目录（无需转换）
@@ -94,9 +96,10 @@ internal/
   store/                      # 数据模型与查询
   server/                     # HTTP API、鉴权、SPA/媒体/静态、SEO
 web/                          # Vue 3 公共前台 SPA
-  public/static/blog/         # 字体、图片、FontAwesome、Mermaid、代码高亮配色
+  public/static/blog/         # 图片、Mermaid、代码高亮配色等静态资源
+  public/static/evolution/    # 模型进化史作品、封面与 catalog.json
   src/styles/public.css       # 公共前台全新设计系统（明暗主题 CSS 变量）
-  src/views/                  # 公开页面
+  src/views/                  # 公开页面（含在线工具、模型进化史）
 admin/                        # React + Ant Design Pro 独立管理后台（base /admin/）
   src/pages/                  # 登录、总览、文章编辑、各资源 CRUD
 tools/import_legacy_mysql.py  # 旧 MySQL → SQLite 迁移脚本
