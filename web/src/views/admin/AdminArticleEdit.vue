@@ -59,11 +59,6 @@
           <TransferSelect v-model="form.tag_ids" :options="tagOptions" left-title="未选标签" right-title="已选标签"
                           left-placeholder="搜索标签..." right-placeholder="搜索已选标签..." />
         </div>
-        <div class="admin-field full">
-          <label>关键词（SEO keywords） <span class="hint" style="font-weight:400;margin-left:6px">点击左侧条目移入右侧，支持搜索</span></label>
-          <TransferSelect v-model="form.keyword_ids" :options="keywordOptions" left-title="未选关键词" right-title="已选关键词"
-                          left-placeholder="搜索关键词..." right-placeholder="搜索已选关键词..." />
-        </div>
       </div>
     </div>
 
@@ -105,7 +100,6 @@ const isEdit = computed(() => !!route.params.id)
 
 const categories = ref([])
 const tags = ref([])
-const keywords = ref([])
 const topics = ref([])
 const error = ref('')
 const saving = ref(false)
@@ -118,7 +112,6 @@ const bodyTextarea = ref(null)
 
 const categoryOptions = computed(() => categories.value.map((c) => ({ label: c.name, value: c.id })))
 const tagOptions = computed(() => tags.value.map((t) => ({ label: t.name, value: t.id })))
-const keywordOptions = computed(() => keywords.value.map((k) => ({ label: k.name, value: k.id })))
 const topicOptions = computed(() => [
   { label: '不属于专题', value: '' },
   ...topics.value.map((t) => ({ label: `${t.subject_name} / ${t.name}`, value: t.id })),
@@ -137,20 +130,17 @@ const form = reactive({
   topic_order: '',
   topic_short_title: '',
   tag_ids: [],
-  keyword_ids: [],
 })
 
 async function loadOptions() {
   try {
-    const [cats, tgs, kws, tps] = await Promise.all([
+    const [cats, tgs, tps] = await Promise.all([
       api.get('/admin/categories'),
       api.get('/admin/tags'),
-      api.get('/admin/keywords'),
       api.get('/admin/topics'),
     ])
     categories.value = cats || []
     tags.value = tgs || []
-    keywords.value = kws || []
     topics.value = tps || []
     if (!isEdit.value && categories.value.length && !form.category_id) {
       form.category_id = categories.value[0].id
@@ -176,7 +166,6 @@ async function loadArticle() {
       topic_order: data.topic_order ?? '',
       topic_short_title: data.topic_short_title || '',
       tag_ids: data.tag_ids || [],
-      keyword_ids: data.keyword_ids || [],
     })
   } catch (e) {
     error.value = e.message
@@ -197,7 +186,6 @@ function buildPayload() {
     topic_order: form.topic_order === '' || form.topic_order == null ? null : Number(form.topic_order),
     topic_short_title: form.topic_short_title.trim() || null,
     tag_ids: (form.tag_ids || []).map(Number),
-    keyword_ids: (form.keyword_ids || []).map(Number),
   }
 }
 

@@ -46,13 +46,13 @@ cd web && npm run dev
 
 ## 保留的博客功能
 
-- 文章：Markdown（代码高亮、提示块、代码分组、Mermaid、表格横向滚动、任务列表、TOC、`~~删除线~~`、`icon:xxx` 图标）、置顶、草稿/发布、封面图、摘要、slugs、SEO meta/keywords
-- 分类、标签、关键词、专题 → 主题 → 文章
+- 文章：Markdown（代码高亮、提示块、代码分组、Mermaid、表格横向滚动、任务列表、TOC、`~~删除线~~`、`icon:xxx` 图标）、置顶、草稿/发布、封面图、摘要、slugs、SEO meta
+- 分类、标签、专题 → 主题 → 文章
 - 首页（时间/热度排序、轮播图、侧边栏）、分类页、标签页、标签云、归档、搜索、专题列表/专题页/专题文章页（三栏）
 - 关于页、友情链接展示 + 在线申请（后台审核）、便签笔记、项目展示
 - 浏览量统计（访客 30 分钟去重）、昨日热榜
 - RSS `/feed/`、`/sitemap.xml`、`robots.txt`
-- 统一管理后台 `/admin/`：文章、分类、标签、关键词、专题、主题、便签、项目、轮播图、友链、个人外链、关于页面、站点配置、图片上传、Markdown 预览
+- 统一管理后台 `/admin/`：文章、分类、标签、专题、主题、便签、项目、轮播图、友链、个人外链、关于页面、站点配置、图片上传、Markdown 预览
 
 ### 已砍掉的功能
 
@@ -62,8 +62,8 @@ cd web && npm run dev
 
 所有资源均提供 JSON API（前缀 `/api/v1/`）：
 
-- 公开接口：`site/config`、`site/sidebar`、`articles`、`articles/{slug}`、`archive`、`categories`、`categories/{slug}`、`tags`、`tags/{slug}`、`subjects`、`subjects/{id}`、`topics`、`keywords`、`search`、`notes`、`projects`、`carousels`、`menu-links`、`friend-links`、`friend-links/apply`、`about`
-- 管理接口（登录 Cookie 鉴权）：`admin/login`、`admin/logout`、`admin/me`、`admin/dashboard`、`admin/upload`、`admin/markdown/preview`，以及 `admin/` 下 articles、categories、tags、keywords、subjects、topics、notes、projects、carousels、friend-links、menu-links、about、site-config 的完整 CRUD
+- 公开接口：`site/config`、`site/sidebar`、`articles`、`articles/{slug}`、`archive`、`categories`、`categories/{slug}`、`tags`、`tags/{slug}`、`subjects`、`subjects/{id}`、`topics`、`search`、`notes`、`projects`、`carousels`、`menu-links`、`friend-links`、`friend-links/apply`、`about`
+- 管理接口（登录 Cookie 鉴权）：`admin/login`、`admin/logout`、`admin/me`、`admin/dashboard`、`admin/upload`、`admin/markdown/preview`，以及 `admin/` 下 articles、categories、tags、subjects、topics、notes、projects、carousels、friend-links、menu-links、about、site-config 的完整 CRUD
 
 > MCP 管理接口按约定放在重构尾期实现：计划在现有资源 API 之上提供全部资源的 MCP 工具（工具列表 / 资源读取 / 增删改），设计记录见 `docs/design/05_Go_SQLite_refactor.md`。
 

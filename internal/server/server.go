@@ -52,7 +52,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/site/sidebar", s.handleSidebar)
 	mux.HandleFunc("GET /api/v1/menu-links", s.handleMenuLinks)
 	mux.HandleFunc("GET /api/v1/carousels", s.handleCarousels)
-	mux.HandleFunc("GET /api/v1/keywords", s.handleKeywords)
 	mux.HandleFunc("GET /api/v1/topics", s.handleTopics)
 	mux.HandleFunc("GET /api/v1/articles", s.handleArticles)
 	mux.HandleFunc("GET /api/v1/articles/{slug}", s.handleArticleDetail)
@@ -95,11 +94,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/admin/tags/{id}", s.requireAdmin(s.handleAdminGetTag))
 	mux.HandleFunc("PUT /api/v1/admin/tags/{id}", s.requireAdmin(s.handleAdminUpdateTag))
 	mux.HandleFunc("DELETE /api/v1/admin/tags/{id}", s.requireAdmin(s.handleAdminDeleteTag))
-
-	mux.HandleFunc("GET /api/v1/admin/keywords", s.requireAdmin(s.handleAdminListKeywords))
-	mux.HandleFunc("POST /api/v1/admin/keywords", s.requireAdmin(s.handleAdminCreateKeyword))
-	mux.HandleFunc("PUT /api/v1/admin/keywords/{id}", s.requireAdmin(s.handleAdminUpdateKeyword))
-	mux.HandleFunc("DELETE /api/v1/admin/keywords/{id}", s.requireAdmin(s.handleAdminDeleteKeyword))
 
 	mux.HandleFunc("GET /api/v1/admin/subjects", s.requireAdmin(s.handleAdminListSubjects))
 	mux.HandleFunc("POST /api/v1/admin/subjects", s.requireAdmin(s.handleAdminCreateSubject))

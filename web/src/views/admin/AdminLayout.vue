@@ -7,7 +7,6 @@
       <div class="group-title">分类与标签</div>
       <router-link class="nav-link-admin" active-class="active" to="/admin/categories">分类管理</router-link>
       <router-link class="nav-link-admin" active-class="active" to="/admin/tags">标签管理</router-link>
-      <router-link class="nav-link-admin" active-class="active" to="/admin/keywords">关键词管理</router-link>
       <div class="group-title">专题</div>
       <router-link class="nav-link-admin" active-class="active" to="/admin/subjects">专题管理</router-link>
       <router-link class="nav-link-admin" active-class="active" to="/admin/topics">主题管理</router-link>

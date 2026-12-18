@@ -29,11 +29,6 @@ type Tag struct {
 	UpdatedAt   string `json:"updated_at,omitempty"`
 }
 
-type Keyword struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-}
-
 type CategoryRef struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
@@ -70,7 +65,6 @@ type ArticleDetail struct {
 	BodyHTML    string      `json:"body_html,omitempty"`
 	TOC         string      `json:"toc,omitempty"`
 	HasMermaid  bool        `json:"has_mermaid,omitempty"`
-	Keywords    []Keyword   `json:"keywords,omitempty"`
 	Prev        *ArticleNav `json:"prev"`
 	Next        *ArticleNav `json:"next"`
 	SubjectTree []Topic     `json:"subject_tree,omitempty"`
@@ -367,7 +361,7 @@ func (s *Store) SearchArticles(query string, page, pageSize int) (PageResult[Art
 	return PageResult[ArticleCard]{Items: cards, Total: total, Page: page, PageSize: pageSize, Pages: TotalPages(total, pageSize)}, nil
 }
 
-// GetArticleBySlug loads a full article with category/topic/tags/keywords.
+// GetArticleBySlug loads a full article with category/topic/tags.
 func (s *Store) GetArticleBySlug(slug string, includeDraft bool) (*ArticleDetail, error) {
 	where := "a.slug = ?"
 	if !includeDraft {
@@ -404,10 +398,6 @@ func (s *Store) GetArticleBySlug(slug string, includeDraft bool) (*ArticleDetail
 	if err != nil {
 		return nil, err
 	}
-	detail.Keywords, err = s.articleKeywords(card.ID)
-	if err != nil {
-		return nil, err
-	}
 	if err := s.fillArticleNavigation(detail); err != nil {
 		return nil, err
 	}
@@ -441,23 +431,6 @@ func (s *Store) articleTags(articleID int64) ([]Tag, error) {
 		tags = append(tags, t)
 	}
 	return tags, rows.Err()
-}
-
-func (s *Store) articleKeywords(articleID int64) ([]Keyword, error) {
-	rows, err := s.DB.Query(`SELECT k.id, k.name FROM article_keywords ak JOIN keywords k ON k.id = ak.keyword_id WHERE ak.article_id = ? ORDER BY k.id`, articleID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	keys := []Keyword{}
-	for rows.Next() {
-		var k Keyword
-		if err := rows.Scan(&k.ID, &k.Name); err != nil {
-			return nil, err
-		}
-		keys = append(keys, k)
-	}
-	return keys, rows.Err()
 }
 
 func (s *Store) fillArticleNavigation(a *ArticleDetail) error {
@@ -581,7 +554,7 @@ func (s *Store) GetArticleForAdmin(id int64) (*AdminArticle, error) {
 	var topicID, topicOrder sql.NullInt64
 	var topicShort sql.NullString
 	var isTop, isPublish int
-	var tagIDs, keywordIDs []int64
+	var tagIDs []int64
 	err := s.DB.QueryRow(`SELECT id, title, summary, body, slug, img_link, is_top, is_publish,
 		category_id, topic_id, topic_order, topic_short_title, views, created_at, updated_at
 		FROM articles WHERE id = ?`, id).
@@ -620,26 +593,9 @@ func (s *Store) GetArticleForAdmin(id int64) (*AdminArticle, error) {
 		tagIDs = append(tagIDs, tid)
 	}
 	rows.Close()
-	rows, err = s.DB.Query(`SELECT keyword_id FROM article_keywords WHERE article_id = ?`, id)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
-		var kid int64
-		if err := rows.Scan(&kid); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		keywordIDs = append(keywordIDs, kid)
-	}
-	rows.Close()
 	a.TagIDs = tagIDs
 	if a.TagIDs == nil {
 		a.TagIDs = []int64{}
-	}
-	a.KeywordIDs = keywordIDs
-	if a.KeywordIDs == nil {
-		a.KeywordIDs = []int64{}
 	}
 	return a, nil
 }
@@ -661,7 +617,6 @@ type AdminArticle struct {
 	CreatedAt       string  `json:"created_at"`
 	UpdatedAt       string  `json:"updated_at"`
 	TagIDs          []int64 `json:"tag_ids"`
-	KeywordIDs      []int64 `json:"keyword_ids"`
 }
 
 type AdminArticleListItem struct {
@@ -799,14 +754,6 @@ func (s *Store) SaveArticle(a *AdminArticle, id int64) (int64, error) {
 			}
 			for _, tid := range a.TagIDs {
 				if _, err := tx.Exec(`INSERT OR IGNORE INTO article_tags(article_id, tag_id) VALUES (?, ?)`, articleID, tid); err != nil {
-					return err
-				}
-			}
-			if _, err := tx.Exec(`DELETE FROM article_keywords WHERE article_id = ?`, articleID); err != nil {
-				return err
-			}
-			for _, kid := range a.KeywordIDs {
-				if _, err := tx.Exec(`INSERT OR IGNORE INTO article_keywords(article_id, keyword_id) VALUES (?, ?)`, articleID, kid); err != nil {
 					return err
 				}
 			}

@@ -117,15 +117,6 @@ func (s *Server) handleCarousels(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, items)
 }
 
-func (s *Server) handleKeywords(w http.ResponseWriter, r *http.Request) {
-	items, err := s.store.ListKeywords()
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, items)
-}
-
 func (s *Server) handleTopics(w http.ResponseWriter, r *http.Request) {
 	items, err := s.store.ListTopics(int64(queryInt(r, "subject_id", 0)))
 	if err != nil {

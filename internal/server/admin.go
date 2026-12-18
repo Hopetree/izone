@@ -400,66 +400,6 @@ func (s *Server) handleAdminDeleteTag(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// ---------- admin keywords ----------
-
-func (s *Server) handleAdminListKeywords(w http.ResponseWriter, r *http.Request) {
-	items, err := s.store.ListKeywords()
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, items)
-}
-
-func (s *Server) handleAdminCreateKeyword(w http.ResponseWriter, r *http.Request) {
-	var k store.Keyword
-	if err := decodeJSON(r, &k); err != nil {
-		writeError(w, http.StatusBadRequest, "请求格式错误")
-		return
-	}
-	if strings.TrimSpace(k.Name) == "" {
-		writeError(w, http.StatusBadRequest, "名称不能为空")
-		return
-	}
-	id, err := s.store.SaveKeyword(&k, 0)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, friendlyDBError(err))
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": id})
-}
-
-func (s *Server) handleAdminUpdateKeyword(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(r)
-	if !ok {
-		writeError(w, http.StatusBadRequest, "无效 ID")
-		return
-	}
-	var k store.Keyword
-	if err := decodeJSON(r, &k); err != nil {
-		writeError(w, http.StatusBadRequest, "请求格式错误")
-		return
-	}
-	if _, err := s.store.SaveKeyword(&k, id); err != nil {
-		writeError(w, http.StatusBadRequest, friendlyDBError(err))
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": id})
-}
-
-func (s *Server) handleAdminDeleteKeyword(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(r)
-	if !ok {
-		writeError(w, http.StatusBadRequest, "无效 ID")
-		return
-	}
-	if err := s.store.DeleteKeyword(id); err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
-}
-
 // ---------- admin subjects ----------
 
 func (s *Server) handleAdminListSubjects(w http.ResponseWriter, r *http.Request) {

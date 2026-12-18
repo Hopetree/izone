@@ -131,7 +131,7 @@ const treeTopics = computed(() => {
 useMeta({
   title: () => (article.value ? `${article.value.title}_${article.value.topic_name || ''}` : '文章'),
   description: () => article.value?.summary || site.config.site_description,
-  keywords: () => (article.value?.keywords || []).map((k) => k.name).join(','),
+  keywords: () => (article.value?.tags || []).map((t) => t.name).join(','),
 })
 
 function isExpanded(id) {

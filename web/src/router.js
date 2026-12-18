@@ -29,7 +29,6 @@ const routes = [
       { path: 'articles/:id/edit', name: 'admin_article_edit', component: () => import('./views/admin/AdminArticleEdit.vue') },
       { path: 'categories', name: 'admin_categories', component: () => import('./views/admin/AdminCrudPage.vue'), props: { configKey: 'categories' } },
       { path: 'tags', name: 'admin_tags', component: () => import('./views/admin/AdminCrudPage.vue'), props: { configKey: 'tags' } },
-      { path: 'keywords', name: 'admin_keywords', component: () => import('./views/admin/AdminCrudPage.vue'), props: { configKey: 'keywords' } },
       { path: 'subjects', name: 'admin_subjects', component: () => import('./views/admin/AdminCrudPage.vue'), props: { configKey: 'subjects' } },
       { path: 'topics', name: 'admin_topics', component: () => import('./views/admin/AdminCrudPage.vue'), props: { configKey: 'topics' } },
       { path: 'notes', name: 'admin_notes', component: () => import('./views/admin/AdminCrudPage.vue'), props: { configKey: 'notes' } },

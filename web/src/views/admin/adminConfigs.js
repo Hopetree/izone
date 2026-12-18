@@ -31,16 +31,6 @@ export const crudConfigs = {
     ],
     defaults: { name: '', slug: '', description: '' },
   },
-  keywords: {
-    title: '关键词管理',
-    resource: 'keywords',
-    columns: [
-      { key: 'id', label: 'ID' },
-      { key: 'name', label: '关键词' },
-    ],
-    fields: [{ key: 'name', label: '关键词', required: true }],
-    defaults: { name: '' },
-  },
   subjects: {
     title: '专题管理',
     resource: 'subjects',

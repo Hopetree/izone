@@ -9,8 +9,8 @@ Environment variables (or CLI flags):
     IZONE_MYSQL_NAME=izone IZONE_MYSQL_USER=root IZONE_MYSQL_PASSWORD=python
 
 Only the retained blog features are imported (articles, categories, tags,
-keywords, subjects/topics, notes, projects, carousels, friend links, menu
-links, about page, site config). Legacy comments/users/tools/etc. are skipped.
+subjects/topics, notes, projects, carousels, friend links, menu links, about
+page, site config). Legacy comments/users/tools/etc. are skipped.
 Media files are not copied here; copy the old media/ directory as-is.
 """
 import argparse
@@ -99,8 +99,8 @@ def main():
 
     if not args.no_clear:
         for table in [
-            "article_tags", "article_keywords", "articles", "topics", "subjects",
-            "tags", "categories", "keywords", "notes", "projects", "carousels",
+            "article_tags", "articles", "topics", "subjects",
+            "tags", "categories", "notes", "projects", "carousels",
             "friend_links", "about_blog", "site_config", "menu_links", "article_daily_views",
         ]:
             conn.execute(f"DELETE FROM {table}")
@@ -124,22 +124,6 @@ def main():
         [(r["id"], s(r["name"]), s(r["slug"]), s(r["description"]), now, now) for r in rows],
     )
     counts["tags"] = len(rows)
-
-    rows = fetch_json_rows("blog_keyword", ["id", "name"])
-    keyword_map = {}
-    keyword_seen = {}
-    for r in rows:
-        name = s(r["name"]).strip()
-        if name in keyword_seen:
-            keyword_map[r["id"]] = keyword_seen[name]
-            continue
-        keyword_seen[name] = r["id"]
-        keyword_map[r["id"]] = r["id"]
-    conn.executemany(
-        "INSERT INTO keywords(id, name) VALUES (?, ?)",
-        [(kid, name) for name, kid in keyword_seen.items()],
-    )
-    counts["keywords"] = len(keyword_seen)
 
     rows = fetch_json_rows(
         "blog_subject",
@@ -200,13 +184,6 @@ def main():
     conn.executemany("INSERT OR IGNORE INTO article_tags(article_id, tag_id) VALUES (?, ?)",
                      [(r["article_id"], r["tag_id"]) for r in rows])
     counts["article_tags"] = len(rows)
-
-    rows = fetch_json_rows("blog_article_keywords", ["article_id", "keyword_id"])
-    conn.executemany(
-        "INSERT OR IGNORE INTO article_keywords(article_id, keyword_id) VALUES (?, ?)",
-        [(r["article_id"], keyword_map.get(r["keyword_id"], r["keyword_id"])) for r in rows],
-    )
-    counts["article_keywords"] = len(rows)
 
     rows = fetch_json_rows("blog_note", ["id", "title", "content", "tags", "is_publish", "create_date", "update_date"])
     conn.executemany(

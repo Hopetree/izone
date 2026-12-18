@@ -180,42 +180,6 @@ func (s *Store) DeleteTag(id int64) error {
 	return err
 }
 
-// ---------- keywords ----------
-
-func (s *Store) ListKeywords() ([]Keyword, error) {
-	rows, err := s.DB.Query(`SELECT id, name FROM keywords ORDER BY id ASC`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Keyword{}
-	for rows.Next() {
-		var k Keyword
-		if err := rows.Scan(&k.ID, &k.Name); err != nil {
-			return nil, err
-		}
-		out = append(out, k)
-	}
-	return out, rows.Err()
-}
-
-func (s *Store) SaveKeyword(k *Keyword, id int64) (int64, error) {
-	if id > 0 {
-		_, err := s.DB.Exec(`UPDATE keywords SET name=? WHERE id=?`, k.Name, id)
-		return id, err
-	}
-	res, err := s.DB.Exec(`INSERT INTO keywords(name) VALUES (?)`, k.Name)
-	if err != nil {
-		return 0, err
-	}
-	return res.LastInsertId()
-}
-
-func (s *Store) DeleteKeyword(id int64) error {
-	_, err := s.DB.Exec(`DELETE FROM keywords WHERE id = ?`, id)
-	return err
-}
-
 // ---------- subjects & topics ----------
 
 type Subject struct {
