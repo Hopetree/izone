@@ -192,7 +192,8 @@ div.archive > ul:before {
 .admin-btn.danger { color: #dc2626; border-color: #fecaca; }
 .admin-btn.danger:hover { background: #fee2e2; }
 .admin-btn.sm { padding: 3px 8px; font-size: 12px; }
-.admin-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.admin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .admin-form-grid { grid-template-columns: 1fr; } }
 .admin-field { display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
 .admin-field.full { grid-column: 1 / -1; }
 .admin-field label { font-weight: 600; color: #374151; font-size: 13px; }
@@ -327,6 +328,7 @@ div.archive > ul:before {
   transition: background-color .1s ease, color .1s ease;
 }
 .cselect__option-label {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -349,6 +351,7 @@ div.archive > ul:before {
   background: transparent;
 }
 .cselect__check {
+  display: block;
   flex: 0 0 15px;
   width: 15px;
   height: 15px;
@@ -368,6 +371,8 @@ div.archive > ul:before {
   grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
   gap: 10px;
   align-items: stretch;
+  width: 100%;
+  max-width: 720px;
 }
 .transfer__panel {
   display: flex;
@@ -387,6 +392,7 @@ div.archive > ul:before {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  white-space: nowrap;
   padding: 9px 12px;
   background: #f1f5f9;
   border-bottom: 1px solid #e5eaf1;
@@ -399,10 +405,17 @@ div.archive > ul:before {
   border-bottom-color: #dbeafe;
   color: #1d4ed8;
 }
+.transfer__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .transfer__head-right {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex: 0 0 auto;
 }
 .transfer__count {
   display: inline-flex;
@@ -422,6 +435,7 @@ div.archive > ul:before {
   color: #1d4ed8;
 }
 .transfer__clear {
+  flex: 0 0 auto;
   border: 0;
   background: transparent;
   color: #64748b;
@@ -429,6 +443,7 @@ div.archive > ul:before {
   cursor: pointer;
   padding: 2px 4px;
   border-radius: 5px;
+  white-space: nowrap;
 }
 .transfer__clear:hover {
   color: #dc2626;
@@ -487,6 +502,8 @@ div.archive > ul:before {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 7px 9px;
   border: 1px solid transparent;
   border-radius: 7px;
@@ -515,26 +532,31 @@ div.archive > ul:before {
   color: #b91c1c;
 }
 .transfer__item-label {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .transfer__item-icon {
-  flex: 0 0 15px;
-  width: 15px;
-  height: 15px;
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
   color: #3b82f6;
-  opacity: 0;
-  transform: translateX(-4px);
+  opacity: .62;
   transition: opacity .14s ease, transform .14s ease;
 }
 .transfer__item:hover .transfer__item-icon {
   opacity: 1;
-  transform: translateX(0);
+  transform: translateX(2px);
 }
 .transfer__item-icon--remove {
   color: #ef4444;
+  opacity: .55;
+}
+.transfer__item--selected:hover .transfer__item-icon--remove {
+  transform: none;
 }
 .transfer__empty {
   padding: 22px 8px;

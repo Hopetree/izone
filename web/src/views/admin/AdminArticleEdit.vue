@@ -11,7 +11,7 @@
 
     <div class="admin-card">
       <div class="admin-form-grid">
-        <div class="admin-field" style="grid-column: span 2">
+        <div class="admin-field full">
           <label>标题 *</label>
           <input v-model="form.title" type="text" maxlength="150" placeholder="文章标题" />
         </div>
