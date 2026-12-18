@@ -1,26 +1,28 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col-lg-8">
-        <nav aria-label="breadcrumb" class="print-none">
-          <ol class="breadcrumb bg-white border-0 rounded-6 mb-2 py-2 f-15">
-            <li class="breadcrumb-item"><i class="fa fa-home mr-1"></i><router-link to="/">首页</router-link></li>
-            <li class="breadcrumb-item">标签云</li>
-          </ol>
+    <div class="page-layout">
+      <div class="page-main">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <router-link to="/">首页</router-link><span>/</span><span class="is-current">标签云</span>
         </nav>
-        <div class="card rounded-6 border-0 p-3 f-16">
-          <div class="tag-cloud my-1 print-none">
-            <router-link v-for="tag in tags" :key="tag.id" class="tags f-16"
-                         style="margin-bottom:.6rem" :to="`/tag/${encodeSlug(tag.slug)}/`">
-              <i class="fa fa-tags mr-1"></i>{{ tag.name }}<sup class="mx-1"><strong>{{ tag.total_num }}</strong></sup>
+        <section class="panel">
+          <div class="panel__head">
+            <div>
+              <span class="eyebrow">TAGS</span>
+              <h1>全部标签</h1>
+            </div>
+            <span class="count-pill">{{ tags.length }} 个标签</span>
+          </div>
+          <div class="tag-cloud tag-cloud--large">
+            <router-link v-for="tag in tags" :key="tag.id" class="tag-pill tag-pill--cloud"
+                         :to="`/tag/${encodeSlug(tag.slug)}/`">
+              #{{ tag.name }}<span>{{ tag.total_num }}</span>
             </router-link>
           </div>
-        </div>
+        </section>
         <PageCut :page="page" :pages="pages" @change="goPage" />
       </div>
-      <div class="col-lg-4">
-        <Sidebar />
-      </div>
+      <Sidebar />
     </div>
   </div>
 </template>

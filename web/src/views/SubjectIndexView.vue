@@ -1,23 +1,26 @@
 <template>
   <div class="container">
-    <div class="row subject-card-list justify-content-center">
-      <div v-for="subject in subjects" :key="subject.id" class="col-6 col-sm-4 col-lg-3 col-xl-2 px-lg-2 mb-3">
-        <div class="card subject-card">
-          <router-link :to="`/subject/${subject.id}/`">
-            <img :src="mediaUrl(subject.cover_image)" class="card-img-top" :alt="subject.name" loading="lazy" />
-            <div class="card-body" style="height: 7.2rem;">
-              <div class="subject-card-title text-center">
-                <h5 class="card-title">{{ subject.name }}</h5>
-                <small class="subject-article-count">
-                  <span class="text-secondary">文章数量：{{ subject.article_count }} 篇</span>
-                </small>
-              </div>
-              <p class="card-text subject-desc">{{ sliceText(subject.description, 24) }}</p>
-            </div>
-          </router-link>
-        </div>
+    <header class="section-head">
+      <div class="section-head__main">
+        <span class="eyebrow">SUBJECTS</span>
+        <h1>专题专栏</h1>
+        <p>按主题系统整理的文章合集</p>
       </div>
+      <span class="count-pill">{{ subjects.length }} 个专题</span>
+    </header>
+    <div v-if="subjects.length" class="subject-grid">
+      <router-link v-for="subject in subjects" :key="subject.id" class="subject-card" :to="`/subject/${subject.id}/`">
+        <div class="subject-card__cover">
+          <img :src="mediaUrl(subject.cover_image)" :alt="subject.name" loading="lazy" @error="fallbackImage" />
+          <span class="subject-card__count">{{ subject.article_count }} 篇</span>
+        </div>
+        <div class="subject-card__body">
+          <h3>{{ subject.name }}</h3>
+          <p>{{ sliceText(subject.description, 42) }}</p>
+        </div>
+      </router-link>
     </div>
+    <div v-else class="empty-state">暂无专题</div>
     <PageCut :page="page" :pages="pages" @change="goPage" />
   </div>
 </template>
@@ -27,7 +30,7 @@ import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useMeta } from '../meta'
-import { mediaUrl, sliceText } from '../utils'
+import { mediaUrl, sliceText, fallbackImage } from '../utils'
 import PageCut from '../components/PageCut.vue'
 
 const route = useRoute()
@@ -36,11 +39,7 @@ const subjects = ref([])
 const pages = ref(0)
 const page = computed(() => Math.max(1, parseInt(route.query.page || '1', 10) || 1))
 
-useMeta({
-  title: '专题',
-  description: '专题文章列表',
-  keywords: '专题,专栏,系列文章',
-})
+useMeta({ title: '专题', description: '专题文章列表', keywords: '专题,专栏,系列文章' })
 
 async function load() {
   try {

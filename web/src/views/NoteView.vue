@@ -1,21 +1,25 @@
 <template>
-  <div class="app-container container">
-    <header class="header">
-      <div class="search-box">
-        <input id="search-input" v-model="keyword" type="text" placeholder="搜索标题或标签…" />
+  <div class="container notes-page">
+    <header class="notes-header">
+      <span class="eyebrow">NOTES</span>
+      <h1>便签笔记</h1>
+      <p>记录工作中的小技巧与零散思考</p>
+      <div class="notes-search">
+        <i class="fa fa-search"></i>
+        <input v-model="keyword" type="search" placeholder="搜索标题或标签…" />
       </div>
     </header>
 
-    <div id="notes-grid" class="notes-grid" ref="gridRef">
-      <div v-for="note in filteredNotes" :key="note.id" class="note-card" @click="openViewer(note)">
+    <div class="notes-grid" ref="gridRef">
+      <article v-for="note in filteredNotes" :key="note.id" class="note-card" @click="openViewer(note)">
         <h2 class="note-title">{{ note.title }}</h2>
         <div class="note-tags">
-          <span v-for="tag in note.tags" :key="tag" class="tag">{{ tag }}</span>
+          <span v-for="tag in note.tags" :key="tag" class="tag-pill">{{ tag }}</span>
         </div>
-        <div class="note-content" v-html="note.html"></div>
-      </div>
+        <div class="note-content prose" v-html="note.html"></div>
+      </article>
     </div>
-    <div v-if="!loading && !filteredNotes.length" class="text-center py-4">暂时没有笔记</div>
+    <div v-if="!loading && !filteredNotes.length" class="empty-state">暂时没有笔记</div>
   </div>
 
   <div class="note-viewer" :class="{ active: !!activeNote }">
@@ -24,12 +28,12 @@
       <template v-if="activeNote">
         <h2 class="note-title">{{ activeNote.title }}</h2>
         <div class="note-tags">
-          <span v-for="tag in activeNote.tags" :key="tag" class="tag">{{ tag }}</span>
+          <span v-for="tag in activeNote.tags" :key="tag" class="tag-pill">{{ tag }}</span>
         </div>
-        <div class="note-content note-viewer-content" v-html="activeNote.html"></div>
+        <div class="note-content note-viewer-content prose" v-html="activeNote.html"></div>
       </template>
     </div>
-    <button class="note-viewer-close" title="关闭 (Esc)" @click="closeViewer">&times;</button>
+    <button type="button" class="note-viewer-close" title="关闭 (Esc)" @click="closeViewer">&times;</button>
   </div>
 </template>
 
@@ -37,7 +41,6 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
-import { addStylesheet, removeStylesheet } from '../utils'
 import { enhanceNoteContent } from '../articleEnhance'
 
 const notes = ref([])
@@ -82,7 +85,6 @@ async function enhance() {
 watch([filteredNotes, activeNote], enhance)
 
 onMounted(async () => {
-  addStylesheet('css-note-page', '/static/blog/css/note.css?v=20261213.1')
   document.addEventListener('keydown', onKey)
   loading.value = true
   try {
@@ -95,7 +97,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  removeStylesheet('css-note-page')
   document.removeEventListener('keydown', onKey)
   document.body.style.overflow = ''
 })

@@ -76,23 +76,9 @@ export function setMeta(name, content) {
   el.setAttribute('content', content || '')
 }
 
-
-export function addStylesheet(id, href) {
-  if (document.getElementById(id)) return
-  const link = document.createElement('link')
-  link.id = id
-  link.rel = 'stylesheet'
-  link.href = href
-  // Always insert before the dark-theme override so night.css stays last.
-  const themeLink = document.getElementById('theme-css-dark')
-  if (themeLink && themeLink.parentNode) {
-    themeLink.parentNode.insertBefore(link, themeLink)
-  } else {
-    document.head.appendChild(link)
-  }
-}
-
-export function removeStylesheet(id) {
-  const el = document.getElementById(id)
-  if (el) el.remove()
+export function fallbackImage(event, fallback = '/static/blog/img/blog.png') {
+  const img = event?.target
+  if (!img || img.dataset.fallbackApplied) return
+  img.dataset.fallbackApplied = '1'
+  img.src = fallback
 }

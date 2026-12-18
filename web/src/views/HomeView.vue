@@ -1,25 +1,26 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col-lg-8">
+    <div class="page-layout">
+      <div class="page-main">
         <Carousel :items="carousels" />
-        <div class="text-secondary font-weight-bold py-3 f-15 choice">
-          <router-link class="pb-2" :class="{ active: sort === 'top' }" :to="{ path: '/', query: {} }">
-            <i class="fa fa-bars mr-1"></i>时间排序
-          </router-link>
-          <router-link class="pb-2 ml-4" :class="{ active: sort === 'views' }" :to="{ path: '/', query: { sort: 'views' } }">
-            <i class="fa fa-fire mr-1"></i>热度排序
-          </router-link>
+        <div class="list-toolbar">
+          <div class="sort-tabs">
+            <router-link class="sort-tab" :class="{ 'is-active': sort === 'top' }" :to="{ path: '/', query: {} }">
+              <i class="fa fa-bars"></i>时间排序
+            </router-link>
+            <router-link class="sort-tab" :class="{ 'is-active': sort === 'views' }" :to="{ path: '/', query: { sort: 'views' } }">
+              <i class="fa fa-fire"></i>热度排序
+            </router-link>
+          </div>
+          <span class="list-toolbar__count">共 {{ total }} 篇文章</span>
         </div>
-        <div v-if="loading" class="text-center py-3 text-muted">加载中...</div>
+        <div v-if="loading" class="loading-block">加载中...</div>
         <template v-else>
           <ArticleList :articles="articles" />
           <PageCut :page="page" :pages="pages" @change="goPage" />
         </template>
       </div>
-      <div class="col-lg-4">
-        <Sidebar />
-      </div>
+      <Sidebar />
     </div>
   </div>
 </template>

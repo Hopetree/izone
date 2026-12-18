@@ -10,7 +10,7 @@
 3. **功能范围**：只保留博客功能，评论、用户注册/OAuth/通知全部砍掉（仅保留管理员本地登录）。
    - 保留：文章/分类/标签、专题-主题-文章、首页/归档/搜索/标签云、关于、友链展示+后台+在线申请、便签笔记、首页轮播图、RSS/Sitemap/robots、统一后台 `/admin/`。
    - 砍掉：评论、用户系统/OAuth/通知、在线工具、导航网站、简历、流程图、端口大全、模型进化史、脚本分享、FeedHub/RSSHub 聚合、运动看板、时间线、打赏、项目页、`/console/`、死链页面、百度推送、友链自动巡检。
-4. **视觉**：沿用 `latest` v1 风格；普通文章详情单栏，专题文章详情保持左专题目录 + 中正文 + 右大纲三栏；支持暗色主题。
+4. **视觉**：保留原页面排版结构（普通文章详情单栏，专题文章详情左专题目录 + 中正文 + 右大纲三栏，列表 + 侧边栏、专题卡片网格、归档时间线等），样式不再沿用旧 v1 实现，重写为专业 CSS 设计系统，支持明暗主题与响应式。
 5. **接口**：重写所有资源的 REST API（`/api/v1`）；全部资源的 MCP 管理接口放到重构尾期实现。
 6. **迁移**：数据迁移在重构完成后单独执行；保留原 ID/slug/媒体文件路径。
 
@@ -23,7 +23,7 @@
 | SQLite | `modernc.org/sqlite`（纯 Go，无 CGO），WAL + busy_timeout + foreign_keys |
 | Markdown | `goldmark` + GFM + Footnote + DefinitionList + Linkify；自定义 `::: primary` 提示块、`::: code-group`/`::: code-item` 代码分组、`icon:xxx`、Mermaid、表格横向滚动容器、TOC |
 | 代码高亮 | Chroma（class 输出兼容原有 `monokai-3.css` 的 `.codehilite .k` 等选择器） |
-| 公共前台 | Vue 3 + Vite 5 + Vue Router 4（History 模式）；复用 v1 `base.css` / `detail.css` / `night.css` / `note.css` / Bootstrap 4 / Font Awesome 4 / Mermaid |
+| 公共前台 | Vue 3 + Vite 5 + Vue Router 4（History 模式）；不再依赖 Bootstrap，样式重写为 `web/src/styles/public.css` 现代设计系统（CSS 变量 + 明暗主题 + 响应式），保留 Font Awesome 4 图标与 `monokai-3.css` 代码配色 |
 | 管理后台 | 独立 `admin/` 子工程：React 18 + Vite 5 + Ant Design 5 + `@ant-design/pro-components`（ProLayout/ProTable/PageContainer），Ant Design Pro 风格；Vite `base=/admin/`，构建产物 embed 进 Go 二进制，与公共前台完全分离 |
 | 鉴权 | 单管理员账号（bcrypt 密码），HMAC-SHA256 签名 HttpOnly Cookie（30 天） |
 | 浏览量 | 访客 Cookie + 进程内 30 分钟去重表；UA 黑名单过滤；管理员不计入；写入 `articles.views` 与 `article_daily_views`（昨日热榜） |

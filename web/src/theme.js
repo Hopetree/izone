@@ -7,25 +7,13 @@ function getCookie(name) {
   return m ? decodeURIComponent(m[1]) : null
 }
 
-function setCookie(name, value, days = 3) {
+function setCookie(name, value, days = 365) {
   const expires = new Date(Date.now() + days * 864e5).toUTCString()
   document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/`
 }
 
 function applyTheme() {
-  let link = document.getElementById('theme-css-dark')
-  if (isDark.value) {
-    if (!link) {
-      link = document.createElement('link')
-      link.type = 'text/css'
-      link.id = 'theme-css-dark'
-      link.rel = 'stylesheet'
-      link.href = '/static/blog/css/night.css?v=20261213.01'
-      document.head.appendChild(link)
-    }
-  } else if (link) {
-    link.remove()
-  }
+  document.documentElement.setAttribute('data-theme', isDark.value ? 'dark' : 'light')
 }
 
 export function initTheme() {

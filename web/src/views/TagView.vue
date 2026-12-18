@@ -1,31 +1,32 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col-lg-8">
-        <div class="description bg-white px-3 pt-3 pb-1">
-          <p class="float-right mb-0">共<span class="mx-2 text-info">{{ total }}</span>篇</p>
-          <h1 class="f-17"><strong>文章标签：{{ tag.name }}</strong></h1>
-          <p class="f-16">{{ tag.description }}</p>
+    <div class="page-layout">
+      <div class="page-main">
+        <header class="section-head">
+          <div class="section-head__main">
+            <span class="eyebrow">TAG</span>
+            <h1>#{{ tag.name || '文章标签' }}</h1>
+            <p v-if="tag.description">{{ tag.description }}</p>
+          </div>
+          <span class="count-pill">共 {{ total }} 篇</span>
+        </header>
+        <div class="list-toolbar">
+          <div class="sort-tabs">
+            <router-link class="sort-tab" :class="{ 'is-active': sort === 'time' }" :to="{ path: route.path, query: {} }">
+              <i class="fa fa-bars"></i>时间排序
+            </router-link>
+            <router-link class="sort-tab" :class="{ 'is-active': sort === 'views' }" :to="{ path: route.path, query: { sort: 'views' } }">
+              <i class="fa fa-fire"></i>热度排序
+            </router-link>
+          </div>
         </div>
-        <div class="text-secondary font-weight-bold py-3 f-15 choice">
-          <router-link class="pb-2" :class="{ active: sort === 'time' }"
-                       :to="{ path: route.path, query: {} }">
-            <i class="fa fa-bars mr-1"></i>时间排序
-          </router-link>
-          <router-link class="pb-2 ml-4" :class="{ active: sort === 'views' }"
-                       :to="{ path: route.path, query: { sort: 'views' } }">
-            <i class="fa fa-fire mr-1"></i>热度排序
-          </router-link>
-        </div>
-        <div v-if="loading" class="text-center py-3 text-muted">加载中...</div>
+        <div v-if="loading" class="loading-block">加载中...</div>
         <template v-else>
           <ArticleList :articles="articles" />
           <PageCut :page="page" :pages="pages" @change="goPage" />
         </template>
       </div>
-      <div class="col-lg-4">
-        <Sidebar />
-      </div>
+      <Sidebar />
     </div>
   </div>
 </template>

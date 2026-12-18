@@ -1,106 +1,106 @@
 <template>
-  <div class="container-fluid">
-    <div v-if="notFound" class="text-center py-5">
-      <img src="/static/blog/img/404.png" alt="404" style="max-width: 240px" />
-      <p class="mt-3">文章不存在或已删除</p>
-    </div>
-    <div v-else-if="article" class="row justify-content-center">
-      <div class="col-lg-2 d-none d-lg-block subject-col-2 subject-block print-none">
-        <div class="subject-list f-14 rounded-6">
-          <div class="toc-title f-15"><strong>{{ article.subject_name }}</strong></div>
-          <div class="subject-article-list">
-            <ul>
-              <li v-for="topic in treeTopics" :key="topic.id">
-                <div class="subject-subcategory collapsible"
-                     :class="{ collapsed: !isExpanded(topic.id), 'active-subject': article.topic_id === topic.id }"
-                     @click="toggleTopic(topic.id)">
-                  <div class="subcategory-title">{{ topic.name }}</div>
-                  <div class="caret">
-                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"
-                         viewBox="0 0 24 24" class="caret-icon">
-                      <path d="M9,19c-0.3,0-0.5-0.1-0.7-0.3c-0.4-0.4-0.4-1,0-1.4l5.3-5.3L8.3,6.7c-0.4-0.4-0.4-1,0-1.4s1-0.4,1.4,0l6,6c0.4,0.4,0.4,1,0,1.4l-6,6C9.5,18.9,9.3,19,9,19z"></path>
-                    </svg>
-                  </div>
-                </div>
-                <ul :class="{ collapse: !isExpanded(topic.id) }">
-                  <li v-for="each in topic.articles || []" :key="each.id">
-                    <router-link :class="{ active: each.slug === article.slug }"
-                                 :to="`/subject/article/${encodeSlug(each.slug)}/`">
-                      {{ each.topic_short_title || each.title }}
-                    </router-link>
-                  </li>
-                </ul>
-              </li>
-            </ul>
-          </div>
-        </div>
+  <div class="subject-page">
+    <div v-if="notFound" class="container">
+      <div class="empty-state empty-state--large">
+        <img src="/static/blog/img/404.png" alt="404" />
+        <h2>文章不存在或已删除</h2>
+        <router-link class="btn btn--primary" to="/">返回首页</router-link>
       </div>
-
-      <div class="col-lg-7 subject-col-7">
-        <nav aria-label="breadcrumb" class="print-none">
-          <ol class="breadcrumb bg-white border-0 rounded-6 mb-2 py-2 f-15">
-            <li class="breadcrumb-item"><i class="fa fa-home mr-1"></i><router-link to="/">首页</router-link></li>
-            <li class="breadcrumb-item">
-              <router-link :to="`/subject/${article.subject_id}/`">{{ article.subject_name }}</router-link>
+    </div>
+    <div v-else-if="article" class="subject-layout">
+      <!-- 左：专题目录树 -->
+      <aside class="subject-tree print-none">
+        <div class="side-card">
+          <div class="side-card__title"><i class="fa fa-book"></i><span>{{ article.subject_name }}</span></div>
+          <ul class="tree-list">
+            <li v-for="topic in treeTopics" :key="topic.id">
+              <button type="button" class="tree-topic"
+                      :class="{ 'is-active': article.topic_id === topic.id }"
+                      @click="toggleTopic(topic.id)">
+                <span>{{ topic.name }}</span>
+                <i class="fa" :class="isExpanded(topic.id) ? 'fa-angle-down' : 'fa-angle-right'"></i>
+              </button>
+              <ul v-show="isExpanded(topic.id)" class="tree-articles">
+                <li v-for="each in topic.articles || []" :key="each.id">
+                  <router-link :class="{ 'is-active': each.slug === article.slug }"
+                               :to="`/subject/article/${encodeSlug(each.slug)}/`">
+                    {{ each.topic_short_title || each.title }}
+                  </router-link>
+                </li>
+              </ul>
             </li>
-            <li class="breadcrumb-item active d-none d-md-block" aria-current="page">{{ sliceText(article.title, 50) }}</li>
-            <li class="breadcrumb-item active d-md-none" aria-current="page">当前文章</li>
-          </ol>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- 中：正文 -->
+      <div class="subject-main">
+        <nav class="breadcrumb print-none" aria-label="面包屑">
+          <router-link to="/">首页</router-link><span>/</span>
+          <router-link :to="`/subject/${article.subject_id}/`">{{ article.subject_name }}</router-link>
+          <span>/</span><span class="is-current">{{ sliceText(article.title, 30) }}</span>
         </nav>
-        <div class="card rounded-6 border-0" id="article">
-          <div class="card-body px-2 px-md-3 pb-0">
-            <h1 class="card-title text-center font-weight-bold text-info">{{ article.title }}</h1>
-            <hr />
-            <div class="text-center f-13 print-none">
-              <span class="mx-2" :title="`最后编辑于${formatDate(article.updated_at, 'ymd')}`">发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
-              <span class="mx-2">阅读 {{ article.views }}</span>
+
+        <article class="article-card">
+          <header class="article-header">
+            <router-link class="category-chip" :to="`/subject/${article.subject_id}/`">{{ article.subject_name }}</router-link>
+            <h1>{{ article.title }}</h1>
+            <div class="article-meta">
+              <span><i class="fa fa-calendar-o"></i>发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
+              <span><i class="fa fa-eye"></i>阅读 {{ article.views }}</span>
+              <span v-if="article.updated_at"><i class="fa fa-pencil"></i>更新于 {{ formatDate(article.updated_at, 'ymd') }}</span>
             </div>
-            <div class="article-body mt-4 f-17" style="line-height:1.8" ref="bodyRef" v-html="article.body_html"></div>
-            <blockquote class="p-1 f-14 print-none" style="border-left: 4px solid #dc3545;">
-              <p class="m-1"><strong>版权声明：</strong>如无特殊说明，文章均为本站原创，转载请注明出处</p>
-              <p class="m-1"><strong>本文链接：</strong>{{ site.config.site_url }}{{ article.url }}</p>
-              <p class="m-1"><strong>许可协议：</strong><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">署名-非商业性使用 4.0 国际许可协议</a></p>
-            </blockquote>
-            <div class="tag-cloud my-4 print-none">
-              <router-link v-for="tag in article.tags || []" :key="tag.id" class="tags f-16"
-                           :to="`/tag/${encodeSlug(tag.slug)}/`">
-                <i class="fa fa-tags mr-1"></i>{{ tag.name }}
-              </router-link>
+          </header>
+
+          <div class="article-body prose" ref="bodyRef" v-html="article.body_html"></div>
+
+          <footer class="article-footer">
+            <div class="copyright-box print-none">
+              <p><strong>版权声明</strong><span>如无特殊说明，文章均为本站原创，转载请注明出处</span></p>
+              <p><strong>本文链接</strong><code>{{ site.config.site_url }}{{ article.url }}</code></p>
+              <p><strong>许可协议</strong><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">署名-非商业性使用 4.0 国际许可协议</a></p>
             </div>
-          </div>
-        </div>
-        <div class="more-page-card my-4 print-none">
-          <nav class="more-page f-16">
-            <ul class="pagination justify-content-between">
-              <li class="page-item">
-                <router-link v-if="article.prev" :to="article.prev.url" :title="article.prev.title">上一篇</router-link>
-              </li>
-              <li class="page-item">
-                <router-link v-if="article.next" :to="article.next.url" :title="article.next.title">下一篇</router-link>
-              </li>
-            </ul>
-          </nav>
-        </div>
+            <div v-if="(article.tags || []).length" class="tag-list print-none">
+              <router-link v-for="tag in article.tags" :key="tag.id" class="tag-pill"
+                           :to="`/tag/${encodeSlug(tag.slug)}/`">#{{ tag.name }}</router-link>
+            </div>
+          </footer>
+        </article>
+
+        <nav v-if="article.prev || article.next" class="post-pager print-none" aria-label="上一篇 / 下一篇">
+          <router-link v-if="article.prev" class="pager-card" :to="article.prev.url" :title="article.prev.title">
+            <small><i class="fa fa-angle-left"></i> 上一篇</small>
+            <span>{{ article.prev.title }}</span>
+          </router-link>
+          <span v-else></span>
+          <router-link v-if="article.next" class="pager-card pager-card--next" :to="article.next.url" :title="article.next.title">
+            <small>下一篇 <i class="fa fa-angle-right"></i></small>
+            <span>{{ article.next.title }}</span>
+          </router-link>
+        </nav>
       </div>
 
-      <div class="col-lg-2 d-none d-lg-block subject-col-2 toc-block print-none">
-        <div class="article-toc f-14 rounded-6">
-          <div class="toc-title f-15">
-            <strong>大纲</strong>
-            <i class="fa fa-print float-right" title="保存为PDF" id="article-print" @click="printPage"></i>
+      <!-- 右：本文大纲 -->
+      <aside class="toc-sidebar print-none">
+        <div class="side-card toc-card">
+          <div class="side-card__title">
+            <span><i class="fa fa-list-ul"></i>本文大纲</span>
+            <button type="button" class="icon-btn" title="打印 / 保存为 PDF" @click="printPage">
+              <i class="fa fa-print"></i>
+            </button>
           </div>
-          <div ref="tocRef" v-html="article.toc"></div>
+          <div ref="tocRef" class="toc-body">
+            <div v-if="article.toc" v-html="article.toc"></div>
+            <p v-else class="toc-empty">本文暂无目录</p>
+          </div>
         </div>
-      </div>
+      </aside>
     </div>
 
-    <div v-if="lightbox" class="modal fade show d-block" id="img-to-big" tabindex="-1" role="dialog"
-         aria-hidden="true" @click.self="lightbox = ''">
-      <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 90%">
-        <img class="rounded mx-auto d-block" :src="lightbox" alt="image" style="max-width: 100%" />
-      </div>
+    <div v-if="lightbox" class="lightbox" @click.self="lightbox = ''">
+      <button type="button" class="lightbox__close" aria-label="关闭" @click="lightbox = ''">&times;</button>
+      <img class="lightbox__img" :src="lightbox" alt="预览图片" />
     </div>
-    <div v-if="lightbox" class="modal-backdrop fade show" @click="lightbox = ''"></div>
   </div>
 </template>
 
@@ -110,7 +110,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { site } from '../state'
 import { useMeta } from '../meta'
-import { formatDate, sliceText, encodeSlug, addStylesheet, removeStylesheet } from '../utils'
+import { formatDate, sliceText, encodeSlug } from '../utils'
 import { enhanceArticle } from '../articleEnhance'
 
 const route = useRoute()
@@ -123,10 +123,7 @@ const tocRef = ref(null)
 const expanded = ref(new Set())
 const slug = computed(() => route.params.slug)
 
-const treeTopics = computed(() => {
-  const tree = article.value?.subject_tree || []
-  return tree.filter((t) => (t.articles || []).length > 0)
-})
+const treeTopics = computed(() => (article.value?.subject_tree || []).filter((t) => (t.articles || []).length > 0))
 
 useMeta({
   title: () => (article.value ? `${article.value.title}_${article.value.topic_name || ''}` : '文章'),
@@ -169,9 +166,8 @@ function setupToc() {
     const tocEl = tocRef.value
     if (!tocEl) return
     const links = Array.from(tocEl.querySelectorAll('.toc a'))
-    if (links.length && !links.some((l) => l.classList.contains('active'))) {
-      links[0].classList.add('active')
-    }
+    if (!links.length) return
+    if (!links.some((l) => l.classList.contains('active'))) links[0].classList.add('active')
     tocClickHandler = (e) => {
       const a = e.target.closest('a[href^="#"]')
       if (!a) return
@@ -179,7 +175,7 @@ function setupToc() {
       const id = decodeURIComponent(a.getAttribute('href').slice(1))
       const target = document.getElementById(id)
       if (!target) return
-      const top = target.getBoundingClientRect().top + window.scrollY - 55
+      const top = target.getBoundingClientRect().top + window.scrollY - 84
       window.scrollTo({ top, behavior: 'smooth' })
       history.replaceState(null, '', '#' + encodeURIComponent(id))
     }
@@ -190,7 +186,7 @@ function setupToc() {
       for (const a of links) {
         const id = decodeURIComponent(a.getAttribute('href').slice(1))
         const target = document.getElementById(id)
-        if (target && target.getBoundingClientRect().top + window.scrollY <= scrollPos + 56) {
+        if (target && target.getBoundingClientRect().top + window.scrollY <= scrollPos + 90) {
           current = a
         }
       }
@@ -211,7 +207,6 @@ function enhance() {
 }
 
 async function load() {
-  addStylesheet('css-blog-detail', '/static/blog/css/detail.css?v=20261016.01')
   article.value = null
   notFound.value = false
   try {
@@ -234,12 +229,9 @@ async function load() {
 watch(slug, load, { immediate: true })
 watch(() => article.value?.body_html, enhance)
 
-onMounted(() => {
-  document.addEventListener('keydown', onKey)
-})
+onMounted(() => document.addEventListener('keydown', onKey))
 onBeforeUnmount(() => {
   cleanupToc()
-  removeStylesheet('css-blog-detail')
   document.removeEventListener('keydown', onKey)
 })
 </script>

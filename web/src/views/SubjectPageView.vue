@@ -1,45 +1,43 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col-lg-8">
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb bg-white border-0 rounded-6 mb-2 py-2 f-15">
-            <li class="breadcrumb-item"><i class="fa fa-home mr-1"></i><router-link to="/">首页</router-link></li>
-            <li class="breadcrumb-item"><router-link to="/subject/">专题</router-link></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ subject.name }}</li>
-          </ol>
+    <div class="page-layout">
+      <div class="page-main">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <router-link to="/">首页</router-link><span>/</span>
+          <router-link to="/subject/">专题</router-link><span>/</span>
+          <span class="is-current">{{ subject.name }}</span>
         </nav>
-        <div class="card border-0 rounded-6 mb-3">
-          <div class="card-body f-16 archive">
-            <h1 class="card-title text-center font-weight-bold text-info">{{ subject.name }}</h1>
-            <hr />
-            <div class="text-center f-13">
-              <span class="mx-2" :title="`最后编辑于${formatDate(subject.updated_at, 'ymd')}`">{{ formatDate(subject.created_at, 'ymd') }}</span>
-              <span class="mx-2"><span>文章数量：</span><span>{{ subject.article_count }}</span></span>
+        <article class="panel subject-overview">
+          <header class="section-head section-head--inner">
+            <div class="section-head__main">
+              <span class="eyebrow">SUBJECT</span>
+              <h1>{{ subject.name }}</h1>
+              <p>{{ subject.description }}</p>
             </div>
-            <div class="alert alert-primary my-3 mx-1" role="alert">
-              <h3>专题简介</h3>
-              <hr class="mt-0" />
-              <p class="mb-0">{{ subject.description }}</p>
+            <div class="subject-overview__meta">
+              <span class="count-pill">{{ subject.article_count }} 篇文章</span>
+              <span class="muted">创建于 {{ formatDate(subject.created_at, 'ymd') }}</span>
             </div>
-            <ul class="pl-4">
-              <li v-for="topic in topics" :key="topic.id" class="subject-topic-li">
-                <h2 class="text-info mb-0" :id="`topic-${topic.id}`" style="line-height: inherit;font-size: inherit">
-                  <a :href="`#topic-${topic.id}`">{{ topic.name }}</a>
-                </h2>
-                <ul class="pl-2">
-                  <li v-for="article in topic.articles" :key="article.id">
-                    <router-link :to="articleLink(article)">{{ formatDate(article.created_at) }}&nbsp;&nbsp;{{ article.title }}</router-link>
-                  </li>
-                </ul>
-              </li>
-            </ul>
+          </header>
+          <div class="topic-list">
+            <section v-for="topic in topics" :key="topic.id" class="topic-group">
+              <h2 :id="`topic-${topic.id}`">
+                <span>{{ topic.name }}</span><em>{{ (topic.articles || []).length }} 篇</em>
+              </h2>
+              <ul>
+                <li v-for="article in topic.articles" :key="article.id">
+                  <router-link class="topic-article" :to="articleLink(article)">
+                    <span class="topic-article__date">{{ formatDate(article.created_at) }}</span>
+                    <span class="topic-article__title">{{ article.title }}</span>
+                    <i class="fa fa-angle-right"></i>
+                  </router-link>
+                </li>
+              </ul>
+            </section>
           </div>
-        </div>
+        </article>
       </div>
-      <div class="col-lg-4 d-none d-lg-block">
-        <Sidebar />
-      </div>
+      <Sidebar />
     </div>
   </div>
 </template>

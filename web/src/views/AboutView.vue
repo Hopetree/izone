@@ -1,12 +1,19 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col-lg-8" style="line-height:2">
-        <div class="card rounded-6 border-0 p-3 f-16" v-html="bodyHtml"></div>
+    <div class="page-layout">
+      <div class="page-main">
+        <header class="section-head">
+          <div class="section-head__main">
+            <span class="eyebrow">ABOUT</span>
+            <h1>关于本站</h1>
+            <p>网站与博主介绍</p>
+          </div>
+        </header>
+        <article class="article-card">
+          <div class="prose" v-html="bodyHtml"></div>
+        </article>
       </div>
-      <div class="col-lg-4">
-        <Sidebar />
-      </div>
+      <Sidebar />
     </div>
   </div>
 </template>
@@ -15,6 +22,7 @@
 import { ref, onMounted } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
+import Sidebar from '../components/Sidebar.vue'
 
 const bodyHtml = ref('')
 useMeta({

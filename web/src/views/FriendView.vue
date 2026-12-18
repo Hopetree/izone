@@ -1,37 +1,46 @@
 <template>
   <div class="container">
-    <div class="row justify-content-center">
-      <div class="col-lg-10">
-        <div class="friend-block">
-          <h2 class="text-info"><router-link to="/friend/add/">申请友链</router-link></h2>
-          <div class="friend-list">
-            <a v-for="friend in items" :key="friend.id" :href="friend.home_url" target="_blank" rel="noopener">
-              <div class="friend-container" :style="{ backgroundImage: `url(${mediaUrl(friend.logo)})` }">
-                <div class="friend-img">
-                  <img :src="mediaUrl(friend.logo)" :alt="friend.description" loading="lazy" />
-                  <div class="friend-description">{{ sliceText(friend.description, 23) }}</div>
-                </div>
-                <div class="friend-title"><span>{{ friend.name }}</span></div>
-              </div>
-            </a>
-          </div>
-          <template v-if="hidden.length">
-            <h2>失联友链</h2>
-            <div class="friend-list not-show-friend">
-              <a v-for="friend in hidden" :key="friend.id" :data-href="friend.home_url">
-                <div class="friend-container" :style="{ backgroundImage: `url(${mediaUrl(friend.logo)})` }">
-                  <div class="friend-img">
-                    <img :src="mediaUrl(friend.logo)" :alt="friend.description" loading="lazy" />
-                    <div class="friend-description">{{ friend.not_show_reason }}</div>
-                  </div>
-                  <div class="friend-title"><span>{{ friend.name }}</span></div>
-                </div>
-              </a>
-            </div>
-            <div class="text-center small" style="color: var(--izone-font-3);">失联友链为之前检测标记的异常友链</div>
-          </template>
+    <div class="narrow-page">
+      <header class="section-head">
+        <div class="section-head__main">
+          <span class="eyebrow">FRIENDS</span>
+          <h1>友情链接</h1>
+          <p>感谢一路同行的独立博客与朋友们</p>
         </div>
+        <router-link class="btn btn--primary" to="/friend/add/">
+          <i class="fa fa-plus"></i>申请友链
+        </router-link>
+      </header>
+
+      <div v-if="items.length" class="friend-grid">
+        <a v-for="friend in items" :key="friend.id" class="friend-card" :href="friend.home_url" target="_blank" rel="noopener">
+          <img class="friend-card__logo" :src="mediaUrl(friend.logo)" :alt="friend.name" loading="lazy" @error="fallbackImage($event, '/static/blog/img/friend.png')" />
+          <div class="friend-card__info">
+            <h3>{{ friend.name }}</h3>
+            <p>{{ sliceText(friend.description, 42) }}</p>
+          </div>
+          <i class="fa fa-external-link friend-card__arrow"></i>
+        </a>
       </div>
+      <div v-else class="empty-state">暂无友链</div>
+
+      <template v-if="hidden.length">
+        <header class="section-head section-head--sub">
+          <div class="section-head__main">
+            <h2>失联友链</h2>
+            <p>之前检测标记的异常友链</p>
+          </div>
+        </header>
+        <div class="friend-grid friend-grid--muted">
+          <div v-for="friend in hidden" :key="friend.id" class="friend-card" :data-href="friend.home_url">
+            <img class="friend-card__logo" :src="mediaUrl(friend.logo)" :alt="friend.name" loading="lazy" @error="fallbackImage($event, '/static/blog/img/friend.png')" />
+            <div class="friend-card__info">
+              <h3>{{ friend.name }}</h3>
+              <p>{{ friend.not_show_reason || sliceText(friend.description, 42) }}</p>
+            </div>
+          </div>
+        </div>
+      </template>
     </div>
   </div>
 </template>
@@ -40,7 +49,7 @@
 import { ref, onMounted } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
-import { mediaUrl, sliceText } from '../utils'
+import { mediaUrl, sliceText, fallbackImage } from '../utils'
 
 const items = ref([])
 const hidden = ref([])

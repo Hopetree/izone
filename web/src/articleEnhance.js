@@ -119,6 +119,7 @@ export function enhanceNoteContent(root) {
     btn.textContent = '复制'
     btn.className = 'note-copy-btn'
     btn.style.cssText = 'position:absolute;top:6px;right:10px;font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid #555;background:rgba(0,0,0,.35);color:#ddd;cursor:pointer;'
+    block.classList.add('has-copy')
     block.style.position = 'relative'
     btn.addEventListener('click', (e) => {
       e.stopPropagation()

@@ -1,18 +1,28 @@
 <template>
-  <div class="public-shell">
+  <div class="site-shell">
     <Navbar />
-    <div class="text-center print-none" id="change-theme" title="切换主题"
-         :style="{ display: showFloat ? 'block' : 'none' }" @click="toggleTheme">
-      <i class="fa" :class="isDark ? 'fa-sun-o' : 'fa-moon-o'"></i>
-    </div>
-    <div class="text-center print-none" id="to-top" title="回到顶部"
-         :style="{ display: showFloat ? 'block' : 'none' }" @click="toTop">
-      <i class="fa fa-arrow-up"></i>
-    </div>
-    <main>
+    <main class="site-main">
       <router-view />
     </main>
     <SiteFooter v-if="!hideFooter" />
+    <button
+      class="float-btn float-btn--theme"
+      :class="{ 'is-visible': showFloat }"
+      title="切换主题"
+      aria-label="切换主题"
+      @click="toggleTheme"
+    >
+      <i class="fa" :class="isDark ? 'fa-sun-o' : 'fa-moon-o'"></i>
+    </button>
+    <button
+      class="float-btn float-btn--top"
+      :class="{ 'is-visible': showFloat }"
+      title="回到顶部"
+      aria-label="回到顶部"
+      @click="toTop"
+    >
+      <i class="fa fa-arrow-up"></i>
+    </button>
   </div>
 </template>
 
@@ -29,7 +39,7 @@ const showFloat = ref(false)
 const hideFooter = computed(() => route.path.startsWith('/subject/article/'))
 
 function onScroll() {
-  showFloat.value = window.scrollY >= 600
+  showFloat.value = window.scrollY >= 500
 }
 function toTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })

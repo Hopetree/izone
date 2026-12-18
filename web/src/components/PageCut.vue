@@ -1,27 +1,17 @@
 <template>
-  <div v-if="pages > 1">
-    <div class="d-none d-md-block">
-      <div class="page-inner text-center">
-        <a v-if="page > 1" href="#" @click.prevent="$emit('change', page - 1)"><span class="n">上一页</span></a>
-        <template v-for="(item, idx) in rangeFor(10)" :key="idx">
-          <span v-if="item === '...'" class="mx-0" style="background: none;width:1rem">{{ item }}</span>
-          <span v-else-if="item === page" class="page-active">{{ item }}</span>
-          <a v-else href="#" @click.prevent="$emit('change', item)"><span>{{ item }}</span></a>
-        </template>
-        <a v-if="page < pages" href="#" @click.prevent="$emit('change', page + 1)"><span class="n">下一页</span></a>
-      </div>
-    </div>
-    <div class="d-md-none">
-      <div class="page-inner text-center">
-        <a v-if="page > 1" href="#" @click.prevent="$emit('change', page - 1)"><span class="n">上一页</span></a>
-        <template v-for="(item, idx) in rangeFor(4)" :key="idx">
-          <span v-if="item === page" class="page-active">{{ item }}</span>
-          <a v-else href="#" @click.prevent="$emit('change', item)"><span>{{ item }}</span></a>
-        </template>
-        <a v-if="page < pages" href="#" @click.prevent="$emit('change', page + 1)"><span class="n">下一页</span></a>
-      </div>
-    </div>
-  </div>
+  <nav v-if="pages > 1" class="pagination" aria-label="分页">
+    <button type="button" class="page-btn page-btn--nav" :disabled="page <= 1" @click="$emit('change', page - 1)">
+      <i class="fa fa-angle-left"></i><span>上一页</span>
+    </button>
+    <template v-for="(item, idx) in rangeFor(7)" :key="idx">
+      <span v-if="item === '...'" class="page-ellipsis">…</span>
+      <span v-else-if="item === page" class="page-btn is-active">{{ item }}</span>
+      <button v-else type="button" class="page-btn" @click="$emit('change', item)">{{ item }}</button>
+    </template>
+    <button type="button" class="page-btn page-btn--nav" :disabled="page >= pages" @click="$emit('change', page + 1)">
+      <span>下一页</span><i class="fa fa-angle-right"></i>
+    </button>
+  </nav>
 </template>
 
 <script setup>
@@ -35,28 +25,17 @@ function rangeFor(maxLength) {
   const pages = props.pages
   const page = props.page
   if (!pages || pages <= 1) return []
-  let range = []
-  if (pages <= maxLength) {
-    for (let i = 1; i <= pages; i++) range.push(i)
-  } else {
-    let left = Math.max(page - Math.floor(maxLength / 2), 1)
-    let right = Math.min(left + maxLength - 1, pages)
-    if (right - left < maxLength - 1) left = right - maxLength + 1
-    for (let i = left; i <= right; i++) range.push(i)
-    if (maxLength >= 10) {
-      if (range[range.length - 1] === pages - 1) {
-        range.push(pages)
-      } else if (range[range.length - 1] < pages - 1) {
-        range[range.length - 1] = '...'
-        range.push(pages)
-      }
-      if (range[0] === 2) range.unshift(1)
-      else if (range[0] > 2) {
-        range[0] = '...'
-        range.unshift(1)
-      }
-    }
-  }
-  return range
+  if (pages <= maxLength) return Array.from({ length: pages }, (_, i) => i + 1)
+  const half = Math.floor((maxLength - 2) / 2)
+  let start = Math.max(2, page - half)
+  let end = Math.min(pages - 1, page + half)
+  if (page - half <= 1) end = Math.min(pages - 1, maxLength - 1)
+  if (page + half >= pages) start = Math.max(2, pages - maxLength + 2)
+  const out = [1]
+  if (start > 2) out.push('...')
+  for (let i = start; i <= end; i++) out.push(i)
+  if (end < pages - 1) out.push('...')
+  out.push(pages)
+  return out
 }
 </script>

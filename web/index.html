@@ -5,10 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <meta name="referrer" content="origin" />
     <title>TendCode</title>
+    <script>
+      (function () {
+        try {
+          var m = document.cookie.match(/(?:^|; )toggleTheme=([^;]*)/);
+          var v = m ? decodeURIComponent(m[1]) : '';
+          var h = new Date().getHours();
+          var dark = v === 'dark' || (!v && (h < 6 || h > 18));
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <link rel="shortcut icon" href="/static/blog/img/favicon.ico" type="image/x-icon" />
-    <link href="/static/blog/bootstrap/4.3.1/css/bootstrap.min.css" rel="stylesheet" />
     <link href="/static/blog/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet" />
-    <link href="/static/blog/css/base.css" rel="stylesheet" />
     <link href="/static/blog/css/monokai-3.css" rel="stylesheet" />
   </head>
   <body>

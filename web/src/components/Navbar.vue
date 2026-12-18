@@ -1,62 +1,55 @@
 <template>
-  <nav class="navbar navbar-expand-md bg-white fixed-top blog-navbar headroom py-md-0" :class="{ 'headroom--unpinned': hidden }">
-    <router-link class="navbar-brand d-md-none d-lg-block" id="site-logo-name" to="/">
-      <strong class="px-2">{{ site.config.site_logo_name }}</strong>
-    </router-link>
-    <button class="navbar-toggler" type="button" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="navbar-collapse collapse" :class="{ show: mobileOpen }">
-      <ul class="navbar-nav ml-auto">
-        <li class="nav-item">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/', true) }" to="/">首页</router-link>
-        </li>
-        <li class="nav-item">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/subject') }" to="/subject/">专题</router-link>
-        </li>
-        <li class="nav-item">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/archive') }" to="/archive/">归档</router-link>
-        </li>
-        <li class="nav-item">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/note') }" to="/note/">便签笔记</router-link>
-        </li>
-        <li v-if="site.menuLinks.length" class="nav-item dropdown d-xs-block d-sm-none d-lg-block"
-            @mouseenter="menuOpen = true" @mouseleave="menuOpen = false">
-          <a class="nav-link dropdown-toggle py-md-3" href="#" role="button" @click.prevent="menuOpen = !menuOpen">个人外链</a>
-          <div class="dropdown-menu dropdown-menu-left mt-0 border-0" :class="{ show: menuOpen }">
-            <a v-for="link in site.menuLinks" :key="link.id" class="dropdown-item pl-3" :href="link.link"
-               target="_blank" rel="noopener" :title="link.title">
-              <i class="fa fa-fw mr-2 text-info" :class="link.icon || 'fa-link'"></i>{{ link.name }}
-            </a>
-          </div>
-        </li>
-        <li class="nav-item">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/friend') }" to="/friend/">友情链接</router-link>
-        </li>
-        <li class="nav-item mr-2">
-          <router-link class="nav-link py-md-3" :class="{ active: isActive('/about') }" to="/about/">关于</router-link>
-        </li>
-        <li class="nav-item navbar-form py-md-2 mr-2">
-          <form role="search" class="input-group" @submit.prevent="submitSearch">
-            <input v-model="keyword" type="search" name="q" class="form-control" placeholder="站内搜索"
-                   autocomplete="off" required />
-            <div class="input-group-append">
-              <button class="btn btn-info" type="submit" aria-label="文章搜索">
-                <i class="fa fa-search"></i>
-              </button>
+  <header class="site-header" :class="{ 'is-hidden': hidden }">
+    <div class="container site-header__inner">
+      <router-link class="site-brand" to="/">{{ site.config.site_logo_name }}</router-link>
+      <button class="nav-toggle" type="button" aria-label="打开导航" @click="mobileOpen = !mobileOpen">
+        <i class="fa" :class="mobileOpen ? 'fa-times' : 'fa-bars'"></i>
+      </button>
+      <nav class="site-nav" :class="{ 'is-open': mobileOpen }">
+        <div class="site-nav__links">
+          <router-link class="nav-link" :class="{ active: isActive('/', true) }" to="/">首页</router-link>
+          <router-link class="nav-link" :class="{ active: isActive('/subject') }" to="/subject/">专题</router-link>
+          <router-link class="nav-link" :class="{ active: isActive('/archive') }" to="/archive/">归档</router-link>
+          <router-link class="nav-link" :class="{ active: isActive('/note') }" to="/note/">便签笔记</router-link>
+          <div
+            v-if="site.menuLinks.length"
+            class="nav-dropdown"
+            :class="{ 'is-open': menuOpen }"
+            @mouseenter="menuOpen = true"
+            @mouseleave="menuOpen = false"
+          >
+            <button type="button" class="nav-link nav-dropdown__toggle" @click="menuOpen = !menuOpen">
+              个人外链 <i class="fa fa-angle-down"></i>
+            </button>
+            <div class="nav-dropdown__menu">
+              <a
+                v-for="link in site.menuLinks"
+                :key="link.id"
+                class="nav-dropdown__item"
+                :href="link.link"
+                target="_blank"
+                rel="noopener"
+                :title="link.title"
+              >
+                <i class="fa fa-fw mr-2" :class="link.icon || 'fa-link'"></i>{{ link.name }}
+              </a>
             </div>
+          </div>
+          <router-link class="nav-link" :class="{ active: isActive('/friend') }" to="/friend/">友情链接</router-link>
+          <router-link class="nav-link" :class="{ active: isActive('/about') }" to="/about/">关于</router-link>
+        </div>
+        <div class="site-nav__actions">
+          <form class="nav-search" role="search" @submit.prevent="submitSearch">
+            <i class="fa fa-search"></i>
+            <input v-model="keyword" type="search" name="q" placeholder="搜索文章..." autocomplete="off" required />
           </form>
-        </li>
-      </ul>
-      <ul class="navbar-nav">
-        <li class="nav-item mr-2">
-          <a class="nav-link py-md-3" href="/admin/">
-            <i class="fa fa-user-o mr-1"></i>管理
+          <a class="nav-admin" href="/admin/" title="管理后台">
+            <i class="fa fa-user-o"></i><span>管理</span>
           </a>
-        </li>
-      </ul>
+        </div>
+      </nav>
     </div>
-  </nav>
+  </header>
 </template>
 
 <script setup>
@@ -90,7 +83,7 @@ function onScroll() {
   if (isSubjectArticle) {
     hidden.value = false
   } else {
-    hidden.value = y > lastY && y > 120
+    hidden.value = y > lastY && y > 160
   }
   lastY = y
 }

@@ -1,66 +1,53 @@
 <template>
   <div class="container">
-    <div v-if="notFound" class="text-center py-5">
-      <img src="/static/blog/img/404.png" alt="404" style="max-width: 240px" />
-      <p class="mt-3">文章不存在或已删除</p>
+    <div v-if="notFound" class="empty-state empty-state--large">
+      <img src="/static/blog/img/404.png" alt="404" />
+      <h2>文章不存在或已删除</h2>
+      <router-link class="btn btn--primary" to="/">返回首页</router-link>
     </div>
-    <div v-else-if="article" class="row justify-content-center">
-      <div class="col-lg-9">
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb bg-white border-0 rounded-6 mb-2 py-2 f-15">
-            <li class="breadcrumb-item"><i class="fa fa-home mr-1"></i><router-link to="/">首页</router-link></li>
-            <li class="breadcrumb-item">
-              <router-link :to="`/category/${encodeSlug(article.category.slug)}/`">{{ article.category.name }}</router-link>
-            </li>
-            <li class="breadcrumb-item active d-none d-md-block" aria-current="page">{{ sliceText(article.title, 50) }}</li>
-            <li class="breadcrumb-item active d-md-none" aria-current="page">当前文章</li>
-          </ol>
-        </nav>
-        <div class="card rounded-6 border-0" id="article">
-          <div class="card-body px-2 px-md-3 pb-0">
-            <h1 class="card-title text-center font-weight-bold text-info">{{ article.title }}</h1>
-            <hr />
-            <div class="text-center f-13">
-              <span class="mx-2" :title="`最后编辑于${formatDate(article.updated_at, 'ymd')}`">发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
-              <span class="mx-2">阅读 {{ article.views }}</span>
-            </div>
-            <div class="article-body mt-4 f-17" style="line-height:1.8" ref="bodyRef" v-html="article.body_html"></div>
-            <blockquote class="p-1 f-14" style="border-left: 4px solid #dc3545;">
-              <p class="m-1"><strong>版权声明：</strong>如无特殊说明，文章均为本站原创，转载请注明出处</p>
-              <p class="m-1"><strong>本文链接：</strong>{{ site.config.site_url }}{{ article.url }}</p>
-              <p class="m-1"><strong>许可协议：</strong><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">署名-非商业性使用 4.0 国际许可协议</a></p>
-            </blockquote>
-            <div class="tag-cloud my-4">
-              <router-link v-for="tag in article.tags || []" :key="tag.id" class="tags f-16"
-                           :to="`/tag/${encodeSlug(tag.slug)}/`">
-                <i class="fa fa-tags mr-1"></i>{{ tag.name }}
-              </router-link>
-            </div>
+    <article v-else-if="article" class="article-page">
+      <nav class="breadcrumb" aria-label="面包屑">
+        <router-link to="/">首页</router-link><span>/</span>
+        <router-link :to="`/category/${encodeSlug(article.category.slug)}/`">{{ article.category.name }}</router-link>
+        <span>/</span><span class="is-current">{{ sliceText(article.title, 36) }}</span>
+      </nav>
+
+      <div class="article-card">
+        <header class="article-header">
+          <router-link class="category-chip" :to="`/category/${encodeSlug(article.category.slug)}/`">{{ article.category.name }}</router-link>
+          <h1>{{ article.title }}</h1>
+          <div class="article-meta">
+            <span><i class="fa fa-calendar-o"></i>发表于 {{ formatDate(article.created_at, 'ymd') }}</span>
+            <span><i class="fa fa-eye"></i>阅读 {{ article.views }}</span>
+            <span v-if="article.updated_at"><i class="fa fa-pencil"></i>更新于 {{ formatDate(article.updated_at, 'ymd') }}</span>
           </div>
-        </div>
-      </div>
-    </div>
+        </header>
 
-    <template v-if="article && !notFound">
-      <div v-if="article.prev" class="more-blog" id="icon-pre-blog">
-        <router-link :to="article.prev.url" :title="`上一篇：${article.prev.title}`">
-          <i class="fa fa-angle-left fa-3x"></i>
-        </router-link>
-      </div>
-      <div v-if="article.next" class="more-blog" id="icon-next-blog">
-        <router-link :to="article.next.url" :title="`下一篇：${article.next.title}`">
-          <i class="fa fa-angle-right fa-3x"></i>
-        </router-link>
-      </div>
-    </template>
+        <div class="article-body prose" ref="bodyRef" v-html="article.body_html"></div>
 
-    <div v-if="lightbox" class="modal fade show d-block" id="img-to-big" tabindex="-1" role="dialog"
-         aria-hidden="true" @click.self="lightbox = ''">
-      <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 90%">
-        <img class="rounded mx-auto d-block" :src="lightbox" alt="image" style="max-width: 100%" />
+        <footer class="article-footer">
+          <div class="copyright-box">
+            <p><strong>版权声明</strong><span>如无特殊说明，文章均为本站原创，转载请注明出处</span></p>
+            <p><strong>本文链接</strong><code>{{ site.config.site_url }}{{ article.url }}</code></p>
+            <p><strong>许可协议</strong><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">署名-非商业性使用 4.0 国际许可协议</a></p>
+          </div>
+          <div v-if="(article.tags || []).length" class="tag-list">
+            <router-link v-for="tag in article.tags" :key="tag.id" class="tag-pill"
+                         :to="`/tag/${encodeSlug(tag.slug)}/`">#{{ tag.name }}</router-link>
+          </div>
+        </footer>
       </div>
+
+      <router-link v-if="article.prev" class="article-nav-btn article-nav-btn--prev" :to="article.prev.url"
+                   :title="`上一篇：${article.prev.title}`"><i class="fa fa-angle-left"></i></router-link>
+      <router-link v-if="article.next" class="article-nav-btn article-nav-btn--next" :to="article.next.url"
+                   :title="`下一篇：${article.next.title}`"><i class="fa fa-angle-right"></i></router-link>
+    </article>
+
+    <div v-if="lightbox" class="lightbox" @click.self="lightbox = ''">
+      <button type="button" class="lightbox__close" aria-label="关闭" @click="lightbox = ''">&times;</button>
+      <img class="lightbox__img" :src="lightbox" alt="预览图片" />
     </div>
-    <div v-if="lightbox" class="modal-backdrop fade show" @click="lightbox = ''"></div>
   </div>
 </template>
 
@@ -70,7 +57,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { site } from '../state'
 import { useMeta } from '../meta'
-import { formatDate, sliceText, encodeSlug, addStylesheet, removeStylesheet } from '../utils'
+import { formatDate, sliceText, encodeSlug } from '../utils'
 import { enhanceArticle } from '../articleEnhance'
 
 const route = useRoute()
@@ -103,7 +90,6 @@ function enhance() {
 }
 
 async function load() {
-  addStylesheet('css-blog-detail', '/static/blog/css/detail.css?v=20261016.01')
   article.value = null
   notFound.value = false
   try {
@@ -123,11 +109,6 @@ async function load() {
 watch(slug, load, { immediate: true })
 watch(() => article.value?.body_html, enhance)
 
-onMounted(() => {
-  document.addEventListener('keydown', onKey)
-})
-onBeforeUnmount(() => {
-  removeStylesheet('css-blog-detail')
-  document.removeEventListener('keydown', onKey)
-})
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </script>

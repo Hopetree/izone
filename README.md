@@ -7,7 +7,8 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 SPA**
 - 管理后台：独立 React 18 + Vite + Ant Design 5 + ProComponents（Ant Design Pro 风格）子工程 `admin/`，构建产物同样 embed 进 Go 二进制
 - 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL 模式）+ FTS5 trigram 中文全文搜索，不再需要 MySQL / Redis / Celery
-- 视觉：沿用 `latest` v1 的博客风格（普通文章详情单栏，专题文章详情左中右三栏，暗色主题）
+- 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），样式已重写为基于 CSS 变量的现代设计系统，支持明暗主题与响应式
+- 图标 / 代码高亮：保留 Font Awesome 4 图标与 `monokai-3.css` 代码配色，代码块带语言标签与复制按钮
 
 ## 快速开始
 
@@ -93,7 +94,8 @@ internal/
   store/                      # 数据模型与查询
   server/                     # HTTP API、鉴权、SPA/媒体/静态、SEO
 web/                          # Vue 3 公共前台 SPA
-  public/static/blog/         # 复用的 v1 CSS / 图片 / 字体 / Bootstrap / FontAwesome / Mermaid
+  public/static/blog/         # 字体、图片、FontAwesome、Mermaid、代码高亮配色
+  src/styles/public.css       # 公共前台全新设计系统（明暗主题 CSS 变量）
   src/views/                  # 公开页面
 admin/                        # React + Ant Design Pro 独立管理后台（base /admin/）
   src/pages/                  # 登录、总览、文章编辑、各资源 CRUD
