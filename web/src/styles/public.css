@@ -324,7 +324,7 @@ ul, ol { margin: 0; padding: 0; }
   margin-bottom: 22px;
   background: var(--surface-2);
 }
-.hero-carousel__slides { position: relative; aspect-ratio: 16 / 7.2; }
+.hero-carousel__slides { position: relative; aspect-ratio: 5 / 3; }
 .hero-slide {
   position: absolute; inset: 0; display: block;
   opacity: 0; visibility: hidden;
@@ -1001,7 +1001,7 @@ a.friend-card:hover .friend-card__arrow { opacity: 1; color: var(--accent); }
   .site-header__inner { gap: 12px; }
   .section-head { flex-direction: column; align-items: flex-start; gap: 12px; }
   .section-head h1 { font-size: 22px; }
-  .hero-carousel__slides { aspect-ratio: 16 / 10; }
+  .hero-carousel__slides { aspect-ratio: 5 / 3; }
   .hero-slide__caption { left: 16px; right: 16px; bottom: 26px; }
   .hero-slide__caption h2 { font-size: 16px; }
   .hero-arrow { width: 32px; height: 32px; font-size: 16px; }
