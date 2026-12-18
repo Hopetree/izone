@@ -90,8 +90,11 @@
             <span v-if="seriesLabel(item.series)"><AppIcon name="folder" />{{ seriesLabel(item.series) }}</span>
           </div>
           <div v-if="item.event" class="evolution-event">
-            <span class="evolution-event__title"><AppIcon name="flag" />{{ item.event.title }}</span>
-            <span class="evolution-event__date">{{ item.event.date }}</span>
+            <div class="evolution-event__head">
+              <span class="evolution-event__title"><AppIcon name="flag" />{{ item.event.title }}</span>
+              <span class="evolution-event__date">{{ item.event.date }}</span>
+            </div>
+            <p v-if="item.event.description">{{ item.event.description }}</p>
           </div>
         </div>
       </a>

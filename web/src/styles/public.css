@@ -1104,14 +1104,15 @@ a.friend-card:hover .friend-card__arrow { opacity: 1; color: var(--accent); }
 .evolution-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--text-3); font-size: 11.5px; }
 .evolution-meta span { display: inline-flex; align-items: center; gap: 4px; }
 .evolution-event {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  margin-top: auto; padding: 7px 10px;
-  border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0;
+  margin-top: auto; padding: 10px 12px;
+  border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0;
   background: var(--surface-2);
 }
-.evolution-event__title { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--text); font-size: 12px; font-weight: 650; line-height: 1.45; }
-.evolution-event__title .app-icon { color: var(--accent); font-size: 11px; flex: 0 0 auto; }
+.evolution-event__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.evolution-event__title { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--text); font-size: 12.5px; font-weight: 650; line-height: 1.45; }
+.evolution-event__title .app-icon { color: var(--accent); font-size: 12px; flex: 0 0 auto; }
 .evolution-event__date { flex: 0 0 auto; color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.evolution-event p { color: var(--text-2); font-size: 12px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 @media (max-width: 720px) {
   .evolution-filter-row { flex-direction: column; gap: 6px; }
