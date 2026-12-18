@@ -21,10 +21,7 @@
         </div>
         <div class="admin-field">
           <label>分类 *</label>
-          <select v-model.number="form.category_id">
-            <option value="">请选择分类</option>
-            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
+          <CustomSelect v-model="form.category_id" :options="categoryOptions" placeholder="请选择分类" />
         </div>
         <div class="admin-field full">
           <label>摘要（SEO description，建议 120 字内）</label>
@@ -41,10 +38,7 @@
         </div>
         <div class="admin-field">
           <label>文章专题 / 主题</label>
-          <select v-model="form.topic_id">
-            <option value="">不属于专题</option>
-            <option v-for="t in topics" :key="t.id" :value="t.id">{{ t.subject_name }} / {{ t.name }}</option>
-          </select>
+          <CustomSelect v-model="form.topic_id" :options="topicOptions" placeholder="不属于专题" />
         </div>
         <div class="admin-field">
           <label>主题内排序（topic_order）</label>
@@ -61,22 +55,14 @@
           <label for="is_publish" style="padding:0">发布</label>
         </div>
         <div class="admin-field full">
-          <label>标签</label>
-          <div>
-            <label v-for="t in tags" :key="t.id" class="admin-tag-check">
-              <input v-model="form.tag_ids" type="checkbox" :value="t.id" />{{ t.name }}
-            </label>
-            <span v-if="!tags.length" class="hint">还没有标签，先去标签管理创建</span>
-          </div>
+          <label>标签 <span class="hint" style="font-weight:400;margin-left:6px">点击左侧条目移入右侧，支持搜索</span></label>
+          <TransferSelect v-model="form.tag_ids" :options="tagOptions" left-title="未选标签" right-title="已选标签"
+                          left-placeholder="搜索标签..." right-placeholder="搜索已选标签..." />
         </div>
         <div class="admin-field full">
-          <label>关键词（SEO keywords）</label>
-          <div>
-            <label v-for="k in keywords" :key="k.id" class="admin-tag-check">
-              <input v-model="form.keyword_ids" type="checkbox" :value="k.id" />{{ k.name }}
-            </label>
-            <span v-if="!keywords.length" class="hint">还没有关键词</span>
-          </div>
+          <label>关键词（SEO keywords） <span class="hint" style="font-weight:400;margin-left:6px">点击左侧条目移入右侧，支持搜索</span></label>
+          <TransferSelect v-model="form.keyword_ids" :options="keywordOptions" left-title="未选关键词" right-title="已选关键词"
+                          left-placeholder="搜索关键词..." right-placeholder="搜索已选关键词..." />
         </div>
       </div>
     </div>
@@ -110,6 +96,8 @@ import { api } from '../../api'
 import { mediaUrl } from '../../utils'
 import { sidebar, loadSidebar } from '../../state'
 import { enhanceArticle } from '../../articleEnhance'
+import CustomSelect from '../../components/CustomSelect.vue'
+import TransferSelect from '../../components/TransferSelect.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -127,6 +115,14 @@ const previewRef = ref(null)
 const coverInput = ref(null)
 const bodyInput = ref(null)
 const bodyTextarea = ref(null)
+
+const categoryOptions = computed(() => categories.value.map((c) => ({ label: c.name, value: c.id })))
+const tagOptions = computed(() => tags.value.map((t) => ({ label: t.name, value: t.id })))
+const keywordOptions = computed(() => keywords.value.map((k) => ({ label: k.name, value: k.id })))
+const topicOptions = computed(() => [
+  { label: '不属于专题', value: '' },
+  ...topics.value.map((t) => ({ label: `${t.subject_name} / ${t.name}`, value: t.id })),
+])
 
 const form = reactive({
   title: '',

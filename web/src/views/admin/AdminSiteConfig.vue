@@ -54,10 +54,7 @@
         </div>
         <div class="admin-field">
           <label>站点协议（site_http_type）</label>
-          <select v-model="model.site_http_type">
-            <option value="http">http</option>
-            <option value="https">https</option>
-          </select>
+          <CustomSelect v-model="model.site_http_type" :options="httpTypeOptions" placeholder="请选择协议" />
         </div>
       </div>
     </div>
@@ -68,7 +65,12 @@
 import { reactive, ref, onMounted } from 'vue'
 import { api } from '../../api'
 import { loadSite } from '../../state'
+import CustomSelect from '../../components/CustomSelect.vue'
 
+const httpTypeOptions = [
+  { label: 'http', value: 'http' },
+  { label: 'https', value: 'https' },
+]
 const model = reactive({})
 const error = ref('')
 const message = ref('')

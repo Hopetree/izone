@@ -55,10 +55,7 @@
               </label>
             </template>
             <template v-else-if="field.type === 'select'">
-              <select v-model="form[field.key]">
-                <option value="">请选择</option>
-                <option v-for="opt in getOptions(field)" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-              </select>
+              <CustomSelect v-model="form[field.key]" :options="getOptions(field)" placeholder="请选择" />
             </template>
             <template v-else-if="field.type === 'image'">
               <div style="display:flex;gap:8px;align-items:center">
@@ -90,6 +87,7 @@ import { api } from '../../api'
 import { mediaUrl } from '../../utils'
 import { sidebar, loadSite } from '../../state'
 import { crudConfigs } from './adminConfigs'
+import CustomSelect from '../../components/CustomSelect.vue'
 
 const props = defineProps({ configKey: { type: String, required: true } })
 const config = computed(() => crudConfigs[props.configKey])
