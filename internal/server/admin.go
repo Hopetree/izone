@@ -134,7 +134,16 @@ func (s *Server) handleAdminUpload(w http.ResponseWriter, r *http.Request) {
 // ---------- admin articles ----------
 
 func (s *Server) handleAdminListArticles(w http.ResponseWriter, r *http.Request) {
-	res, err := s.store.AdminListArticles(queryInt(r, "page", 1), queryInt(r, "page_size", 20), r.URL.Query().Get("q"))
+	publishFilter := -1
+	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("status"))) {
+	case "published", "1", "true":
+		publishFilter = 1
+	case "draft", "0", "false":
+		publishFilter = 0
+	}
+	categoryID := int64(queryInt(r, "category_id", 0))
+	sortKey := strings.TrimSpace(r.URL.Query().Get("sort"))
+	res, err := s.store.AdminListArticles(queryInt(r, "page", 1), queryInt(r, "page_size", 20), r.URL.Query().Get("q"), categoryID, publishFilter, sortKey)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

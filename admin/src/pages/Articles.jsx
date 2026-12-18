@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
-import { App as AntdApp, Button, Input, Popconfirm, Space, Tag } from 'antd'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
+import { useEffect, useRef, useState } from 'react'
+import { App as AntdApp, Button, Input, Popconfirm, Select, Space, Tag } from 'antd'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageContainer, ProTable } from '@ant-design/pro-components'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
@@ -8,12 +8,37 @@ import { formatDateTime } from '../utils'
 
 export default function Articles() {
   const actionRef = useRef()
+  const mountedRef = useRef(false)
   const navigate = useNavigate()
   const { message } = AntdApp.useApp()
+  const [keywordInput, setKeywordInput] = useState('')
   const [query, setQuery] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const [status, setStatus] = useState(undefined)
+  const [categoryId, setCategoryId] = useState(undefined)
+  const [categories, setCategories] = useState([])
+
+  useEffect(() => {
+    api.get('/admin/categories')
+      .then((res) => setCategories(Array.isArray(res) ? res : []))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true
+      return
+    }
+    actionRef.current?.reloadAndRest?.()
+  }, [query, status, categoryId])
 
   const reload = () => actionRef.current?.reload()
+  const hasFilter = Boolean(query) || status !== undefined || categoryId !== undefined
+  const resetFilters = () => {
+    setKeywordInput('')
+    setQuery('')
+    setStatus(undefined)
+    setCategoryId(undefined)
+  }
 
   const togglePublish = async (record) => {
     try {
@@ -38,7 +63,7 @@ export default function Articles() {
   }
 
   const columns = [
-    { title: 'ID', dataIndex: 'id', width: 56 },
+    { title: 'ID', dataIndex: 'id', width: 76, sorter: true },
     { title: '标题', dataIndex: 'title', width: 220, ellipsis: true },
     { title: '分类', dataIndex: 'category', width: 110 },
     { title: '专题/主题', dataIndex: 'topic_name', width: 120, ellipsis: true, render: (_, r) => r.topic_name || '-' },
@@ -47,8 +72,8 @@ export default function Articles() {
       title: '状态', dataIndex: 'is_publish', width: 76,
       render: (v) => <Tag color={v ? 'green' : 'orange'}>{v ? '已发布' : '草稿'}</Tag>,
     },
-    { title: '阅读', dataIndex: 'views', width: 64 },
-    { title: '更新时间', dataIndex: 'updated_at', width: 145, render: (v) => formatDateTime(v) },
+    { title: '阅读', dataIndex: 'views', width: 90, sorter: true },
+    { title: '更新时间', dataIndex: 'updated_at', width: 155, sorter: true, render: (v) => formatDateTime(v) },
     {
       title: '操作', valueType: 'option', width: 150, fixed: 'right',
       render: (_, record) => (
@@ -70,13 +95,21 @@ export default function Articles() {
         actionRef={actionRef}
         columns={columns}
         search={false}
-        options={{ reload: false, density: false, fullScreen: false, setting: false }}
-        params={{ q: query }}
-        request={async (params) => {
+        options={{ density: false, fullScreen: false, setting: false }}
+        request={async (params, sort) => {
           try {
-            const res = await api.get(
-              `/admin/articles?page=${params.current || 1}&page_size=${params.pageSize || 20}&q=${encodeURIComponent(query)}`
-            )
+            const sp = new URLSearchParams()
+            sp.set('page', String(params.current || 1))
+            sp.set('page_size', String(params.pageSize || 20))
+            if (query) sp.set('q', query)
+            if (status !== undefined) sp.set('status', status)
+            if (categoryId !== undefined) sp.set('category_id', String(categoryId))
+            if (sort) {
+              const field = Object.keys(sort)[0]
+              const order = sort[field]
+              if (field && order) sp.set('sort', `${field}_${order === 'ascend' ? 'asc' : 'desc'}`)
+            }
+            const res = await api.get(`/admin/articles?${sp.toString()}`)
             return { data: res.items || [], total: res.total || 0, success: true }
           } catch (e) {
             message.error(e.message || '加载失败')
@@ -85,16 +118,47 @@ export default function Articles() {
         }}
         pagination={{ defaultPageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 篇` }}
         scroll={{ x: 1005 }}
+        headerTitle={(
+          <Space wrap size={8}>
+            <Input.Search
+              allowClear
+              prefix={<SearchOutlined style={{ color: 'var(--adm-text-3)' }} />}
+              placeholder="搜索标题 / slug / 分类 / 专题"
+              value={keywordInput}
+              onChange={(e) => {
+                setKeywordInput(e.target.value)
+                if (!e.target.value) setQuery('')
+              }}
+              onSearch={(v) => setQuery(v.trim())}
+              style={{ width: 250 }}
+            />
+            <Select
+              allowClear
+              placeholder="全部状态"
+              value={status}
+              onChange={(v) => setStatus(v)}
+              options={[
+                { label: '已发布', value: 'published' },
+                { label: '草稿', value: 'draft' },
+              ]}
+              style={{ width: 120 }}
+            />
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder="全部分类"
+              value={categoryId}
+              onChange={(v) => setCategoryId(v)}
+              options={categories.map((c) => ({ label: c.name, value: c.id }))}
+              style={{ width: 160 }}
+            />
+            {hasFilter ? (
+              <Button type="link" size="small" onClick={resetFilters} style={{ paddingInline: 4 }}>重置</Button>
+            ) : null}
+          </Space>
+        )}
         toolBarRender={() => [
-          <Input.Search
-            key="search"
-            allowClear
-            placeholder="搜索标题 / slug"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            onSearch={(v) => setQuery(v.trim())}
-            style={{ width: 240 }}
-          />,
           <Button key="reload" icon={<ReloadOutlined />} onClick={reload}>刷新</Button>,
           <Button key="new" type="primary" icon={<PlusOutlined />} onClick={() => navigate('/articles/new')}>
             写新文章

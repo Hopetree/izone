@@ -57,6 +57,13 @@ export const crudConfigs = {
       { name: 'description', label: '专题简介', type: 'textarea', rows: 4, full: true },
     ],
     defaults: { name: '', status: 'ongoing', sort_order: 99, cover_image: '', description: '' },
+    filters: [
+      { field: 'status', label: '全部状态', width: 120, options: [
+        { label: '未开始', value: 'not_started' },
+        { label: '连载中', value: 'ongoing' },
+        { label: '已完结', value: 'completed' },
+      ] },
+    ],
   },
   topics: {
     title: '专题主题管理',
@@ -76,6 +83,9 @@ export const crudConfigs = {
       { name: 'sort_order', label: '排序', type: 'number' },
     ],
     defaults: { name: '', subject_id: undefined, sort_order: 99 },
+    filters: [
+      { field: 'subject_id', label: '全部专题', width: 160, optionsFrom: { resource: 'subjects', value: 'id', label: 'name' } },
+    ],
   },
   notes: {
     title: '便签笔记',
@@ -94,6 +104,13 @@ export const crudConfigs = {
       { name: 'content', label: '内容（Markdown）', type: 'textarea', rows: 12, required: true, full: true },
     ],
     defaults: { title: '', tags: '', is_publish: true, content: '' },
+    filters: [
+      { field: 'is_publish', label: '发布状态', width: 120, options: [
+        { label: '已发布', value: 'true' },
+        { label: '草稿', value: 'false' },
+      ] },
+    ],
+    quickToggle: { field: 'is_publish', activeText: '发布', inactiveText: '草稿' },
   },
   carousels: {
     title: '首页轮播图',
@@ -135,6 +152,13 @@ export const crudConfigs = {
       { name: 'logo', label: 'LOGO', type: 'image', full: true },
     ],
     defaults: { name: '', description: '', link: '', logo: '', is_active: false, is_show: true, not_show_reason: '' },
+    filters: [
+      { field: 'is_active', label: '审核状态', width: 120, options: [
+        { label: '待审核', value: 'false' },
+        { label: '已通过', value: 'true' },
+      ] },
+    ],
+    quickToggle: { field: 'is_active', activeText: '通过', inactiveText: '待审' },
   },
   menu_links: {
     title: '导航个人外链',
@@ -156,5 +180,12 @@ export const crudConfigs = {
       { name: 'active', label: '启用', type: 'switch' },
     ],
     defaults: { name: '', icon: '', link: '', title: '', active: true, sort_order: 99 },
+    filters: [
+      { field: 'active', label: '启用状态', width: 120, options: [
+        { label: '已启用', value: 'true' },
+        { label: '已停用', value: 'false' },
+      ] },
+    ],
+    quickToggle: { field: 'active', activeText: '启用', inactiveText: '停用' },
   },
 }

@@ -1,13 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   App as AntdApp, Button, Form, Image, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Tag,
 } from 'antd'
-import { PlusOutlined } from '@ant-design/icons'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageContainer, ProTable } from '@ant-design/pro-components'
 import { api } from '../api'
 import { mediaUrl } from '../utils'
 import ImageInput from '../components/ImageInput'
 import { crudConfigs } from '../crudConfigs'
+
+function compareValue(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b)
+  return String(a ?? '').localeCompare(String(b ?? ''), 'zh-CN')
+}
 
 export default function CrudPage({ configKey }) {
   const config = crudConfigs[configKey]
@@ -19,6 +25,10 @@ export default function CrudPage({ configKey }) {
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
   const [optionsMap, setOptionsMap] = useState({})
+  const [keyword, setKeyword] = useState('')
+  const [filterValues, setFilterValues] = useState({})
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   const loadData = async () => {
     setLoading(true)
@@ -34,7 +44,8 @@ export default function CrudPage({ configKey }) {
 
   const loadOptions = async () => {
     const map = {}
-    for (const f of config.fields) {
+    const optionFields = [...config.fields, ...(config.filters || [])]
+    for (const f of optionFields) {
       if (f.optionsFrom?.resource) {
         const res = f.optionsFrom.resource
         if (!map[res]) {
@@ -49,6 +60,10 @@ export default function CrudPage({ configKey }) {
   useEffect(() => {
     setOpen(false)
     setEditing(null)
+    setKeyword('')
+    setFilterValues({})
+    setPage(1)
+    setPageSize(10)
     form.resetFields()
     setRows([])
     loadData()
@@ -62,6 +77,29 @@ export default function CrudPage({ configKey }) {
       return list.map((it) => ({ value: it[field.optionsFrom.value], label: it[field.optionsFrom.label] }))
     }
     return []
+  }
+
+  const hasActiveFilter = Boolean(keyword.trim()) || Object.values(filterValues).some((v) => v !== undefined && v !== null && v !== '')
+
+  const filteredRows = useMemo(() => {
+    const kw = keyword.trim().toLowerCase()
+    return rows.filter((row) => {
+      if (kw) {
+        const hit = Object.values(row).some((v) => v != null && String(v).toLowerCase().includes(kw))
+        if (!hit) return false
+      }
+      for (const [field, val] of Object.entries(filterValues)) {
+        if (val === undefined || val === null || val === '') continue
+        if (String(row[field]) !== String(val)) return false
+      }
+      return true
+    })
+  }, [rows, keyword, filterValues])
+
+  const resetFilters = () => {
+    setKeyword('')
+    setFilterValues({})
+    setPage(1)
   }
 
   const openCreate = async () => {
@@ -84,8 +122,7 @@ export default function CrudPage({ configKey }) {
   const openEdit = async (record) => {
     await loadOptions()
     form.resetFields()
-    const values = { ...(config.defaults || {}), ...record }
-    form.setFieldsValue(values)
+    form.setFieldsValue({ ...(config.defaults || {}), ...record })
     setEditing(record)
     setOpen(true)
   }
@@ -132,6 +169,18 @@ export default function CrudPage({ configKey }) {
     }
   }
 
+  const handleQuickToggle = async (record, checked) => {
+    const field = config.quickToggle?.field
+    if (!field) return
+    try {
+      await api.put(`/admin/${config.resource}/${record.id}`, { ...record, [field]: checked })
+      message.success('状态已更新')
+      await loadData()
+    } catch (e) {
+      message.error(e.message || '更新失败')
+    }
+  }
+
   const renderField = (field) => {
     switch (field.type) {
       case 'textarea':
@@ -161,9 +210,21 @@ export default function CrudPage({ configKey }) {
     ...config.columns.map((col) => ({
       title: col.title,
       dataIndex: col.dataIndex,
-      width: col.width,
+      width: config.quickToggle?.field === col.dataIndex ? (col.width || 100) : col.width,
       ellipsis: Boolean(col.ellipsis),
-      render: (val) => {
+      sorter: (a, b) => compareValue(a[col.dataIndex], b[col.dataIndex]),
+      render: (val, record) => {
+        if (config.quickToggle?.field === col.dataIndex) {
+          return (
+            <Switch
+              size="small"
+              checked={!!val}
+              checkedChildren={config.quickToggle.activeText}
+              unCheckedChildren={config.quickToggle.inactiveText}
+              onChange={(checked) => handleQuickToggle(record, checked)}
+            />
+          )
+        }
         if (col.image) {
           return val ? (
             <Image src={mediaUrl(val)} width={36} height={36} style={{ objectFit: 'cover', borderRadius: 4 }} fallback="/static/blog/img/blog.png" />
@@ -200,13 +261,60 @@ export default function CrudPage({ configKey }) {
       <ProTable
         rowKey="id"
         columns={columns}
-        dataSource={rows}
+        dataSource={filteredRows}
         loading={loading}
         search={false}
         options={{ density: false, fullScreen: false, setting: false }}
-        pagination={{ defaultPageSize: 10, showSizeChanger: false, showTotal: (t) => `共 ${t} 条` }}
+        pagination={{
+          current: page,
+          pageSize,
+          showSizeChanger: true,
+          pageSizeOptions: ['10', '20', '50'],
+          showTotal: (t, range) => `第 ${range[0]}-${range[1]} 条 / 共 ${t} 条`,
+          onChange: (p, ps) => {
+            if (ps !== pageSize) {
+              setPageSize(ps)
+              setPage(1)
+            } else {
+              setPage(p)
+            }
+          },
+        }}
+        locale={{ emptyText: hasActiveFilter ? '没有匹配的记录' : '暂无数据' }}
         scroll={{ x: 'max-content' }}
+        headerTitle={(
+          <Space wrap size={8}>
+            <Input
+              allowClear
+              prefix={<SearchOutlined style={{ color: 'var(--adm-text-3)' }} />}
+              placeholder="搜索"
+              value={keyword}
+              onChange={(e) => { setKeyword(e.target.value); setPage(1) }}
+              style={{ width: 200 }}
+            />
+            {(config.filters || []).map((f) => (
+              <Select
+                key={f.field}
+                allowClear
+                placeholder={f.label}
+                options={getSelectOptions(f)}
+                value={filterValues[f.field]}
+                onChange={(val) => {
+                  setFilterValues((prev) => ({ ...prev, [f.field]: val }))
+                  setPage(1)
+                }}
+                style={{ width: f.width || 140 }}
+                showSearch
+                optionFilterProp="label"
+              />
+            ))}
+            {hasActiveFilter ? (
+              <Button type="link" size="small" onClick={resetFilters} style={{ paddingInline: 4 }}>重置</Button>
+            ) : null}
+          </Space>
+        )}
         toolBarRender={() => [
+          <Button key="refresh" icon={<ReloadOutlined />} onClick={loadData} loading={loading}>刷新</Button>,
           <Button key="add" type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增</Button>,
         ]}
       />

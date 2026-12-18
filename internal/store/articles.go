@@ -645,25 +645,52 @@ type AdminArticleListItem struct {
 	CreatedAt  string `json:"created_at"`
 }
 
-func (s *Store) AdminListArticles(page, pageSize int, query string) (PageResult[AdminArticleListItem], error) {
+func (s *Store) AdminListArticles(page, pageSize int, query string, categoryID int64, publishFilter int, sortKey string) (PageResult[AdminArticleListItem], error) {
 	page, pageSize = NormalizePage(page, pageSize)
-	where := "1=1"
+	from := `FROM articles a
+		JOIN categories c ON c.id = a.category_id
+		LEFT JOIN topics tp ON tp.id = a.topic_id`
+	where := []string{"1=1"}
 	args := []any{}
 	if q := strings.TrimSpace(query); q != "" {
-		where += " AND (a.title LIKE ? OR a.slug LIKE ?)"
 		like := "%" + q + "%"
-		args = append(args, like, like)
+		where = append(where, "(a.title LIKE ? OR a.slug LIKE ? OR c.name LIKE ? OR COALESCE(tp.name, '') LIKE ?)")
+		args = append(args, like, like, like, like)
 	}
+	if categoryID > 0 {
+		where = append(where, "a.category_id = ?")
+		args = append(args, categoryID)
+	}
+	if publishFilter == 0 || publishFilter == 1 {
+		where = append(where, "a.is_publish = ?")
+		args = append(args, publishFilter)
+	}
+	whereSQL := strings.Join(where, " AND ")
 	var total int
-	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM articles a WHERE `+where, args...).Scan(&total); err != nil {
+	if err := s.DB.QueryRow(`SELECT COUNT(*) `+from+` WHERE `+whereSQL, args...).Scan(&total); err != nil {
 		return PageResult[AdminArticleListItem]{}, err
+	}
+	order := "a.id DESC"
+	switch sortKey {
+	case "id_asc":
+		order = "a.id ASC"
+	case "views_desc":
+		order = "a.views DESC, a.id DESC"
+	case "views_asc":
+		order = "a.views ASC, a.id DESC"
+	case "updated_at_asc":
+		order = "a.updated_at ASC, a.id DESC"
+	case "updated_at_desc":
+		order = "a.updated_at DESC, a.id DESC"
+	case "created_at_asc":
+		order = "a.created_at ASC, a.id DESC"
+	case "created_at_desc":
+		order = "a.created_at DESC, a.id DESC"
 	}
 	offset := (page - 1) * pageSize
 	q := `SELECT a.id, a.title, a.slug, c.name, a.category_id, a.is_top, a.is_publish, a.views,
-		COALESCE(tp.name, ''), a.topic_id, a.updated_at, a.created_at
-		FROM articles a JOIN categories c ON c.id = a.category_id
-		LEFT JOIN topics tp ON tp.id = a.topic_id
-		WHERE ` + where + ` ORDER BY a.id DESC LIMIT ? OFFSET ?`
+		COALESCE(tp.name, ''), a.topic_id, a.updated_at, a.created_at ` + from + ` WHERE ` + whereSQL +
+		` ORDER BY ` + order + ` LIMIT ? OFFSET ?`
 	rows, err := s.DB.Query(q, append(args, pageSize, offset)...)
 	if err != nil {
 		return PageResult[AdminArticleListItem]{}, err
