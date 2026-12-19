@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { App as AntdApp, Card, Col, Progress, Row, Segmented, Spin, Statistic, Table, Tag, Tooltip, Typography } from 'antd'
+import { App as AntdApp, Card, Col, Progress, Row, Segmented, Spin, Statistic, Table, Tag, Tooltip } from 'antd'
 import {
   EyeOutlined,
   TeamOutlined,
@@ -167,7 +167,7 @@ export default function Dashboard() {
     {
       title: '页面',
       dataIndex: 'page',
-      render: (v) => <span>{PAGE_LABELS[v] || v}<Typography.Text type="secondary" style={{ marginLeft: 6, fontSize: 12 }}>{v}</Typography.Text></span>,
+      render: (v) => <span>{PAGE_LABELS[v] || v}</span>,
     },
     { title: '浏览量', dataIndex: 'views', width: 80, align: 'right' },
     {
