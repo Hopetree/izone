@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -83,7 +84,8 @@ func (s *Server) handleAdminMarkdownPreview(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) handleAdminUpload(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseMultipartForm(maxUploadBytes); err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, maxUploadBytes+2<<20)
+	if err := r.ParseMultipartForm(maxUploadBytes + 2<<20); err != nil {
 		writeError(w, http.StatusBadRequest, "上传文件过大或格式错误")
 		return
 	}
@@ -96,12 +98,21 @@ func (s *Server) handleAdminUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
-	res, err := s.saveUploadedImage(header.Filename, file)
+	data, err := io.ReadAll(io.LimitReader(file, maxUploadBytes+1))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "读取上传文件失败")
+		return
+	}
+	if len(data) > maxUploadBytes {
+		writeError(w, http.StatusBadRequest, "上传文件过大（最大 20MB）")
+		return
+	}
+	result, err := s.uploadImage(r.Context(), header.Filename, data, r.FormValue("alt"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, res)
+	writeJSON(w, http.StatusOK, result)
 }
 
 // ---------- admin articles ----------

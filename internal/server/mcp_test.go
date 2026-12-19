@@ -28,7 +28,7 @@ func setupTestServer(t *testing.T) (*store.Store, *server.Server, http.Handler) 
 	if _, err := st.EnsureAdmin("admin", "pass"); err != nil {
 		t.Fatalf("ensure admin: %v", err)
 	}
-	cfg := config.Config{SiteURL: "http://example.test", AdminUser: "admin"}
+	cfg := config.Config{SiteURL: "http://example.test", AdminUser: "admin", MediaDir: filepath.Join(t.TempDir(), "media")}
 	srv := server.New(cfg, st, fstest.MapFS{"assets/keep": &fstest.MapFile{Data: []byte("x")}}, fstest.MapFS{})
 	t.Cleanup(srv.Close)
 	return st, srv, srv.Handler()
@@ -105,11 +105,11 @@ func TestMCPTokenRolesFilteringAndAuth(t *testing.T) {
 		}
 		return len(resp.Result.Tools)
 	}
-	if n := countTools(readonlyToken); n != 21 {
-		t.Fatalf("readonly tools count = %d, want 21", n)
+	if n := countTools(readonlyToken); n != 23 {
+		t.Fatalf("readonly tools count = %d, want 23", n)
 	}
-	if n := countTools(adminToken); n != 48 {
-		t.Fatalf("admin tools count = %d, want 48", n)
+	if n := countTools(adminToken); n != 53 {
+		t.Fatalf("admin tools count = %d, want 53", n)
 	}
 
 	// Notification returns 202 without body.

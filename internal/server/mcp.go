@@ -1,7 +1,7 @@
 package server
 
 import (
-	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -555,13 +555,65 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolMarkdownPreview,
 	})
 	add(&mcpTool{
-		Name: "upload_image", Title: "上传图片", Category: "system", CategoryLabel: "系统与统计",
-		Description: "上传 Base64 编码的图片（png/jpg/jpeg/gif/webp/ico，最大 20MB），返回可访问的媒体地址。",
+		Name: "upload_image", Title: "上传图片到图床", Category: "image_host", CategoryLabel: "图床",
+		Description: "将 Base64 编码的图片（png/jpg/jpeg/gif/webp/ico，最大 20MB）上传到当前配置的图床（本地/S3/GitHub/自定义），同时返回可直接访问的 URL 与 Markdown 图片链接。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"filename":       mcpStringProp("原始文件名（用于识别扩展名，如 cover.png）"),
 			"content_base64": mcpStringProp("图片内容的 Base64 编码（可带 data:image/...;base64, 前缀）"),
+			"alt":            mcpStringProp("Markdown 图片链接的 alt 文本，留空则使用文件名"),
 		}, "filename", "content_base64"),
 		Run: mcpToolUploadImage,
+	})
+	add(&mcpTool{
+		Name: "list_evolution_works", Title: "获取模型进化史作品列表", Category: "evolution_works", CategoryLabel: "模型进化史", ReadOnly: true,
+		Description: "获取模型进化史全部作品元数据，按作品日期倒序返回。",
+		InputSchema: mcpObjectSchema(map[string]any{}),
+		Run:         mcpToolListEvolutionWorks,
+	})
+	add(&mcpTool{
+		Name: "get_evolution_work", Title: "获取模型进化史作品详情", Category: "evolution_works", CategoryLabel: "模型进化史", ReadOnly: true,
+		Description: "按作品 ID 获取模型进化史作品元数据。",
+		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("作品 ID")}, "id"),
+		Run:         mcpToolGetEvolutionWork,
+	})
+	add(&mcpTool{
+		Name: "create_evolution_work", Title: "创建模型进化史作品", Category: "evolution_works", CategoryLabel: "模型进化史",
+		Description: "创建模型进化史作品并保存单文件 HTML 内容。标题最多 10 个中文长度，说明最多 80，事件标题最多 20（英文字母按 0.5 计）。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"title":             mcpStringProp("作品标题，最多 10 个中文长度（英文字母按 0.5 计）"),
+			"work_date":         mcpStringProp("作品日期 YYYY-MM-DD"),
+			"platform":          mcpStringProp("输出平台"),
+			"model":             mcpStringProp("输出模型"),
+			"description":       mcpStringProp("作品说明，最多 80 个中文长度（英文字母按 0.5 计）"),
+			"event_title":       mcpStringProp("事件标题（可选），最多 20 个中文长度（英文字母按 0.5 计）；填写时需同时填写事件日期"),
+			"event_date":        mcpStringProp("事件日期（可选）YYYY-MM-DD；填写时需同时填写事件标题"),
+			"artifact_filename": mcpStringProp("作品 HTML 文件名，默认 work.html"),
+			"artifact_html":     mcpStringProp("作品单文件 HTML 完整内容，最大 5MB"),
+		}, "title", "work_date", "platform", "model", "description", "artifact_html"),
+		Run: mcpToolCreateEvolutionWork,
+	})
+	add(&mcpTool{
+		Name: "update_evolution_work", Title: "更新模型进化史作品", Category: "evolution_works", CategoryLabel: "模型进化史",
+		Description: "按作品 ID 更新模型进化史作品，只需传入需要修改的字段；artifact_html 留空则保留原文件。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id":                mcpIntProp("作品 ID"),
+			"title":             mcpStringProp("作品标题，最多 10 个中文长度"),
+			"work_date":         mcpStringProp("作品日期 YYYY-MM-DD"),
+			"platform":          mcpStringProp("输出平台"),
+			"model":             mcpStringProp("输出模型"),
+			"description":       mcpStringProp("作品说明，最多 80 个中文长度"),
+			"event_title":       mcpStringProp("事件标题（可选），最多 20 个中文长度；传空字符串可清除事件"),
+			"event_date":        mcpStringProp("事件日期 YYYY-MM-DD；传空字符串可清除事件"),
+			"artifact_filename": mcpStringProp("作品 HTML 文件名"),
+			"artifact_html":     mcpStringProp("新的作品单文件 HTML 内容；不传则保留原文件"),
+		}, "id"),
+		Run: mcpToolUpdateEvolutionWork,
+	})
+	add(&mcpTool{
+		Name: "delete_evolution_work", Title: "删除模型进化史作品", Category: "evolution_works", CategoryLabel: "模型进化史",
+		Description: "按作品 ID 删除模型进化史作品，操作不可恢复。",
+		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("作品 ID")}, "id"),
+		Run:         mcpToolDeleteEvolutionWork,
 	})
 	return tools
 }
@@ -1776,6 +1828,10 @@ func mcpToolUploadImage(s *Server, args map[string]any) (any, error) {
 	if !ok || strings.TrimSpace(encoded) == "" {
 		return nil, errors.New("参数 content_base64 必填")
 	}
+	alt, err := mcpStringOr(args, "alt", "")
+	if err != nil {
+		return nil, err
+	}
 	encoded = strings.TrimSpace(encoded)
 	if idx := strings.Index(encoded, ","); strings.HasPrefix(encoded, "data:") && idx >= 0 {
 		encoded = encoded[idx+1:]
@@ -1787,11 +1843,112 @@ func mcpToolUploadImage(s *Server, args map[string]any) (any, error) {
 	if len(data) > maxUploadBytes {
 		return nil, errors.New("上传文件过大（最大 20MB）")
 	}
-	res, err := s.saveUploadedImage(filename, bytes.NewReader(data))
+	return s.uploadImage(context.Background(), filename, data, alt)
+}
+
+func mcpToolListEvolutionWorks(s *Server, _ map[string]any) (any, error) {
+	items, err := s.store.ListEvolutionWorks()
 	if err != nil {
 		return nil, err
 	}
-	return res, nil
+	return map[string]any{"items": items, "total": len(items)}, nil
+}
+
+func mcpToolGetEvolutionWork(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	w, err := s.store.GetEvolutionWork(id)
+	if err != nil {
+		return nil, err
+	}
+	if w == nil {
+		return nil, errors.New("作品不存在")
+	}
+	return w, nil
+}
+
+func applyEvolutionWorkArgs(w *store.EvolutionWork, args map[string]any) error {
+	for key, target := range map[string]*string{
+		"title": &w.Title, "work_date": &w.WorkDate, "platform": &w.Platform, "model": &w.Model,
+		"description": &w.Description, "event_title": &w.EventTitle, "event_date": &w.EventDate,
+		"artifact_filename": &w.ArtifactFilename, "artifact_html": &w.ArtifactHTML,
+	} {
+		v, ok, err := mcpGetString(args, key)
+		if err != nil {
+			return err
+		}
+		if ok {
+			*target = v
+		}
+	}
+	return nil
+}
+
+func mcpToolCreateEvolutionWork(s *Server, args map[string]any) (any, error) {
+	w := &store.EvolutionWork{ArtifactFilename: "work.html"}
+	if err := applyEvolutionWorkArgs(w, args); err != nil {
+		return nil, err
+	}
+	id, err := s.store.CreateEvolutionWork(w)
+	if err != nil {
+		return nil, err
+	}
+	saved, err := s.store.GetEvolutionWork(id)
+	if err != nil {
+		return nil, err
+	}
+	return saved, nil
+}
+
+func mcpToolUpdateEvolutionWork(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	existing, err := s.store.GetEvolutionWork(id)
+	if err != nil {
+		return nil, err
+	}
+	if existing == nil {
+		return nil, errors.New("作品不存在")
+	}
+	filename, html, err := s.store.GetEvolutionWorkArtifact(id)
+	if err != nil {
+		return nil, err
+	}
+	existing.ArtifactFilename = filename
+	existing.ArtifactHTML = html
+	if err := applyEvolutionWorkArgs(existing, args); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(existing.ArtifactHTML) == "" {
+		existing.ArtifactHTML = html
+	}
+	if err := s.store.UpdateEvolutionWork(existing, id); err != nil {
+		return nil, err
+	}
+	saved, err := s.store.GetEvolutionWork(id)
+	if err != nil {
+		return nil, err
+	}
+	return saved, nil
+}
+
+func mcpToolDeleteEvolutionWork(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	deleted, err := s.store.DeleteEvolutionWork(id)
+	if err != nil {
+		return nil, err
+	}
+	if !deleted {
+		return nil, errors.New("作品不存在")
+	}
+	return map[string]any{"deleted": true, "id": id}, nil
 }
 
 // ---------- MCP HTTP handler ----------
@@ -1838,7 +1995,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	principal := s.authenticateRequest(r)
 	if principal == nil {
-		writeJSON(w, http.StatusUnauthorized, mcpRPCErrorResponse(nil, -32001, "未授权：请使用 Authorization: Bearer <访问令牌>（在管理后台「访问令牌」页面创建，支持过期时间与只读/管理角色），或携带管理后台登录 Cookie"))
+		writeJSON(w, http.StatusUnauthorized, mcpRPCErrorResponse(nil, -32001, "未授权：请使用 Authorization: Bearer <访问令牌>（在管理后台「访问令牌」页面创建，支持过期时间、轮换/吊销与只读/管理角色）"))
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))

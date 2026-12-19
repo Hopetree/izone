@@ -470,17 +470,17 @@ func oaSchemas() map[string]any {
 		"toc":         oaStr("目录 HTML 片段"),
 		"has_mermaid": oaBool("是否包含 Mermaid 图表"),
 	}, "html", "toc", "has_mermaid"))
-	set("UploadResponse", oaObj("图片上传成功响应", map[string]any{
-		"url":  oaStr("公开访问地址，如 /media/upload/2026/12/19/xxx.png"),
-		"path": oaStr("相对于媒体目录的相对路径"),
-	}, "url", "path"))
-
+	set("UploadResponse", oaObj("图片上传到图床成功响应", map[string]any{
+		"url":      oaStr("图片直接访问 URL"),
+		"markdown": oaStr("Markdown 图片链接，如 ![alt](url)"),
+		"provider": map[string]any{"type": "string", "enum": []string{"local", "s3", "github", "custom"}, "description": "实际使用的图床提供商"},
+		"path":     oaStr("图床对象路径或本地相对路径"),
+		"filename": oaStr("上传图片的原始文件名"),
+	}, "url", "markdown", "provider"))
 	set("APIDocsResponse", oaObj("接口能力清单元数据（供管理后台人读文档页）", map[string]any{
 		"base_url":         oaStr("REST API Base URL"),
 		"site_url":         oaStr("站点完整地址"),
-		"auth":             oaStr("认证方式说明"),
-		"login_endpoint":   oaStr("登录接口路径"),
-		"cookie_name":      oaStr("管理员登录 Cookie 名称"),
+		"auth":             oaStr("认证方式说明（仅访问令牌）"),
 		"openapi_spec_url": oaStr("面向 Agent 的 OpenAPI JSON 地址"),
 		"total_endpoints":  oaInt("接口总数"),
 		"categories":       oaArray(oaObj("接口分类", map[string]any{"key": oaStr("分类键"), "name": oaStr("分类名称"), "description": oaStr("分类描述"), "endpoints": oaArray(oaObj("接口项", map[string]any{}, "method", "path"), "接口列表")}), "接口分类列表"),
@@ -499,10 +499,6 @@ func oaSchemas() map[string]any {
 	}, "endpoint", "total_tools", "categories"))
 
 	// ---------- Request schemas ----------
-	set("LoginRequest", oaObj("管理员登录请求", map[string]any{
-		"username": oaStr("管理员用户名"),
-		"password": oaStr("管理员密码"),
-	}, "username", "password"))
 
 	set("FriendApplyRequest", oaObj("友情链接申请请求", map[string]any{
 		"name":        oaStr("站点名称，最长 30 字"),
@@ -609,6 +605,82 @@ func oaSchemas() map[string]any {
 	set("MarkdownPreviewRequest", oaObj("Markdown 渲染预览请求", map[string]any{
 		"body": oaStr("Markdown 文本"),
 	}, "body"))
+
+	set("EvolutionWork", oaObj("模型进化史作品元数据", map[string]any{
+		"id":                oaInt("作品 ID（前台访问 /evolution/{id}/）"),
+		"title":             oaStr("作品标题，最多 10 个中文长度（英文字母按 0.5 计）"),
+		"work_date":         oaStr("作品日期 YYYY-MM-DD"),
+		"platform":          oaStr("输出平台"),
+		"model":             oaStr("输出模型"),
+		"description":       oaStr("作品说明，最多 80 个中文长度（英文字母按 0.5 计）"),
+		"event_title":       oaStr("事件标题（可选），最多 20 个中文长度（英文字母按 0.5 计）"),
+		"event_date":        oaStr("事件日期（可选）YYYY-MM-DD"),
+		"artifact_filename": oaStr("上传的作品 HTML 文件名"),
+		"created_at":        oaStr("创建时间"),
+		"updated_at":        oaStr("更新时间"),
+	}, "id", "title", "work_date", "platform", "model", "description"))
+	set("EvolutionWorkListResponse", oaObj("模型进化史作品列表响应", map[string]any{
+		"items": oaArrayRef("EvolutionWork", "按作品日期倒序排列的作品元数据"),
+		"total": oaInt("作品总数"),
+	}, "items", "total"))
+	set("EvolutionWorkInput", oaObj("模型进化史作品创建/更新字段（JSON 请求体）", map[string]any{
+		"title":             oaStr("作品标题，必填，最多 10 个中文长度（英文字母按 0.5 计）"),
+		"work_date":         oaStr("作品日期，必填，格式 YYYY-MM-DD"),
+		"platform":          oaStr("输出平台，必填"),
+		"model":             oaStr("输出模型，必填"),
+		"description":       oaStr("作品说明，必填，最多 80 个中文长度（英文字母按 0.5 计）"),
+		"event_title":       oaStr("事件标题（可选，最多 20 个中文长度）；填写时需与 event_date 成对"),
+		"event_date":        oaStr("事件日期（可选，YYYY-MM-DD）；填写时需与 event_title 成对"),
+		"artifact_filename": oaStr("作品 HTML 文件名，默认 work.html"),
+		"artifact_html":     oaStr("作品单文件 HTML 完整内容，最大 5MB；JSON 创建时必填（或改用 multipart 上传 file）"),
+	}, "title", "work_date", "platform", "model", "description"))
+	set("EvolutionWorkMultipart", oaObj("模型进化史作品 multipart/form-data 字段（file 与 JSON artifact_html 二选一）", map[string]any{
+		"title":       oaStr("作品标题，最多 10 个中文长度"),
+		"work_date":   oaStr("作品日期 YYYY-MM-DD"),
+		"platform":    oaStr("输出平台"),
+		"model":       oaStr("输出模型"),
+		"description": oaStr("作品说明，最多 80 个中文长度"),
+		"event_title": oaStr("事件标题（可选），最多 20 个中文长度"),
+		"event_date":  oaStr("事件日期（可选）YYYY-MM-DD"),
+		"file":        map[string]any{"type": "string", "format": "binary", "description": "作品单文件 HTML 文件（.html/.htm，≤5MB）；更新时不上传则保留原文件"},
+	}, "title", "work_date", "platform", "model", "description"))
+	set("ImageHostS3Config", oaObj("S3 兼容对象存储配置（provider=s3）", map[string]any{
+		"endpoint":         oaStr("S3 Endpoint，如 https://s3.us-east-1.amazonaws.com 或 R2/MinIO 地址"),
+		"region":           oaStr("区域，默认 us-east-1，Cloudflare R2 可用 auto"),
+		"bucket":           oaStr("Bucket 名称"),
+		"access_key":       oaStr("Access Key"),
+		"secret_key":       oaStr("Secret Key（GET 配置不返回明文；更新时留空保持已保存值）"),
+		"public_base_url":  oaStr("公开访问域名或 CDN 前缀，可选；为空则使用 Endpoint/Bucket 地址"),
+		"path_prefix":      oaStr("对象路径前缀，默认 images"),
+		"force_path_style": oaBool("是否使用 path-style URL，默认 true（MinIO/R2 推荐 true）"),
+	}, "endpoint", "bucket", "access_key", "secret_key"))
+	set("ImageHostGitHubConfig", oaObj("GitHub 仓库图床配置（provider=github）", map[string]any{
+		"owner":       oaStr("仓库 owner"),
+		"repo":        oaStr("仓库名称"),
+		"branch":      oaStr("分支，默认 main"),
+		"path_prefix": oaStr("仓库内路径前缀，默认 images"),
+		"token":       oaStr("GitHub Personal Access Token（GET 配置不返回明文；更新时留空保持已保存值）"),
+		"custom_url":  oaStr("自定义公开访问域名，可作为 CDN/raw 代理，可选"),
+		"api_base":    oaStr("GitHub API 地址，默认 https://api.github.com"),
+	}, "owner", "repo", "token"))
+	set("ImageHostCustomConfig", oaObj("自定义上传接口配置（provider=custom，PicGo 风格 Webhook）", map[string]any{
+		"upload_url":        oaStr("上传接口 URL，POST multipart/form-data"),
+		"file_field":        oaStr("文件表单字段名，默认 file"),
+		"headers":           map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "自定义请求头，如 {\"Authorization\":\"Bearer xxx\"}"},
+		"response_url_path": oaStr("响应 JSON 中图片 URL 的点路径，默认 url，如 data.url"),
+		"public_url_prefix": oaStr("返回 URL 为相对路径时拼接的前缀，可选"),
+		"extra_fields":      map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "额外表单字段（可选）"},
+	}, "upload_url"))
+	set("ImageHostConfigUpdateRequest", oaObj("更新图床配置请求体", map[string]any{
+		"provider": map[string]any{"type": "string", "enum": []string{"local", "s3", "github", "custom"}, "description": "图床提供商：local 本地存储、s3 S3 兼容存储、github GitHub 仓库、custom 自定义上传接口"},
+		"config":   map[string]any{"type": "object", "description": "提供商配置对象；local 传空对象；s3 见 ImageHostS3Config，github 见 ImageHostGitHubConfig，custom 见 ImageHostCustomConfig"},
+	}, "provider", "config"))
+	set("ImageHostConfigView", oaObj("图床配置（敏感字段已脱敏）", map[string]any{
+		"provider":   map[string]any{"type": "string", "enum": []string{"local", "s3", "github", "custom"}, "description": "当前图床提供商"},
+		"config":     map[string]any{"type": "object", "description": "非敏感配置；S3 secret_key 与 GitHub token 不会返回"},
+		"has_secret": oaBool("是否已配置敏感密钥（S3 secret_key / GitHub token / custom headers）"),
+		"updated_at": oaStr("最后更新时间"),
+	}, "provider", "config", "has_secret"))
 
 	return schemas
 }
@@ -848,16 +920,7 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("站点地图 XML", "application/xml", oaStr("Sitemap XML"))}}
 	case "GET /robots.txt":
 		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("爬虫规则纯文本", "text/plain", oaStr("robots.txt 文本"))}}
-	case "GET /evolution/{slug}/":
-		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("模型进化史单文件 HTML 作品（CSP sandbox 隔离）", "text/html", oaStr("HTML 文档"))}}
 	// ---------- admin auth / tokens ----------
-	case "POST /api/v1/admin/login":
-		return &oaOpDetails{
-			RequestBody: oaJSONBody(oaRef("LoginRequest")),
-			Responses:   map[string]any{"200": oaJSONResp("登录成功，同时通过 Set-Cookie 写入 izone_admin", oaRef("User"))},
-		}
-	case "POST /api/v1/admin/logout":
-		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("退出成功，清除 Cookie", oaRef("OkResponse"))}}
 	case "GET /api/v1/admin/me":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("当前管理员信息", oaRef("User"))}}
 	case "GET /api/v1/admin/tokens":
@@ -898,13 +961,57 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 					"schema": oaObj("图片上传表单（file 与 image 二选一）", map[string]any{
 						"file":  map[string]any{"type": "string", "format": "binary", "description": "图片文件（png/jpg/jpeg/gif/webp/ico，≤20MB）"},
 						"image": map[string]any{"type": "string", "format": "binary", "description": "图片文件别名，与 file 二选一"},
+						"alt":   oaStr("Markdown 图片链接的 alt 文本，可选"),
 					}),
 				},
 			},
 		}
 		return &oaOpDetails{
 			RequestBody: uploadBody,
-			Responses:   map[string]any{"200": oaJSONResp("上传成功，返回公开访问地址与相对路径", oaRef("UploadResponse"))},
+			Responses:   map[string]any{"200": oaJSONResp("上传成功，按当前图床配置返回直接 URL、Markdown 链接与 provider", oaRef("UploadResponse"))},
+		}
+	case "GET /api/v1/evolution-works":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("模型进化史作品元数据列表（按作品日期倒序）", oaRef("EvolutionWorkListResponse"))}}
+	case "GET /api/v1/evolution-works/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("模型进化史作品元数据", oaRef("EvolutionWork"))}}
+	case "GET /evolution/{id}/":
+		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("模型进化史单文件 HTML 作品（CSP sandbox 隔离）", "text/html", oaStr("HTML 文档"))}}
+	case "GET /api/v1/admin/evolution-works":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("模型进化史作品元数据列表（按作品日期倒序）", oaRef("EvolutionWorkListResponse"))}}
+	case "POST /api/v1/admin/evolution-works":
+		evoCreateBody := map[string]any{
+			"required": true,
+			"content": map[string]any{
+				"application/json":    map[string]any{"schema": oaRef("EvolutionWorkInput")},
+				"multipart/form-data": map[string]any{"schema": oaRef("EvolutionWorkMultipart")},
+			},
+		}
+		return &oaOpDetails{
+			RequestBody: evoCreateBody,
+			Responses:   map[string]any{"200": oaJSONResp("创建成功，返回新作品 ID", oaRef("IDResponse"))},
+		}
+	case "GET /api/v1/admin/evolution-works/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("模型进化史作品元数据", oaRef("EvolutionWork"))}}
+	case "PUT /api/v1/admin/evolution-works/{id}":
+		evoUpdateBody := map[string]any{
+			"required": true,
+			"content": map[string]any{
+				"application/json":    map[string]any{"schema": oaRef("EvolutionWorkInput")},
+				"multipart/form-data": map[string]any{"schema": oaRef("EvolutionWorkMultipart")},
+			},
+		}
+		return &oaOpDetails{
+			RequestBody: evoUpdateBody,
+			Responses:   map[string]any{"200": oaJSONResp("更新成功，返回作品 ID", oaRef("IDResponse"))},
+		}
+	case "DELETE /api/v1/admin/evolution-works/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("删除成功", oaRef("OkResponse"))}}
+	case "GET /api/v1/admin/image-host":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("当前图床配置（敏感字段已脱敏）", oaRef("ImageHostConfigView"))}}
+	case "PUT /api/v1/admin/image-host":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("ImageHostConfigUpdateRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("图床配置更新成功，返回脱敏后的配置", oaRef("ImageHostConfigView"))},
 		}
 	case "GET /api/v1/admin/about":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("关于页面 Markdown 原文", oaRef("AboutAdmin"))}}
@@ -998,16 +1105,16 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 			isAdminAuth := ep.Auth != publicAuth
 			if isAdminAuth {
 				if _, ok := details.Responses["401"]; !ok {
-					details.Responses["401"] = oaErrorResp("未认证：缺少或无效的管理员登录 Cookie / 访问令牌")
+					details.Responses["401"] = oaErrorResp("未认证：缺少或无效的访问令牌（Authorization: Bearer <token>）")
 				}
 				if method != http.MethodGet {
 					if _, ok := details.Responses["403"]; !ok {
 						details.Responses["403"] = oaErrorResp("权限不足：只读访问令牌无权执行该操作")
 					}
 				}
-				if strings.HasPrefix(fullPath, "/api/v1/admin/tokens") && fullPath != "/api/v1/admin/login" {
+				if strings.HasPrefix(fullPath, "/api/v1/admin/tokens") || strings.HasPrefix(fullPath, "/api/v1/admin/image-host") {
 					if _, ok := details.Responses["403"]; !ok {
-						details.Responses["403"] = oaErrorResp("权限不足：访问令牌管理需要管理角色")
+						details.Responses["403"] = oaErrorResp("权限不足：访问令牌或图床配置管理需要管理角色")
 					}
 				}
 			}
@@ -1038,10 +1145,7 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 				op["requestBody"] = details.RequestBody
 			}
 			if isAdminAuth {
-				op["security"] = []map[string][]string{
-					{"AdminCookie": {}},
-					{"BearerToken": {}},
-				}
+				op["security"] = []map[string][]string{{"BearerToken": {}}}
 			} else {
 				op["security"] = []any{}
 			}
@@ -1058,17 +1162,13 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 		"info": map[string]any{
 			"title":       "izone REST API",
 			"version":     "2.0.0",
-			"description": "izone 个人博客（Go + SQLite）REST API 的机器可读 OpenAPI 3.0.3 描述，面向 AI Agent：包含全部接口的路径、查询/路径参数、请求体字段、响应结构与认证方式。管理接口支持管理员登录 Cookie 或 Authorization: Bearer <访问令牌>；操作扩展 x-permission（只读/写入）与 x-min-role（无需令牌/只读/管理）说明令牌角色要求。人类可读的能力清单位于管理后台 /admin/api-docs，MCP 工具清单可通过 POST /mcp 的 tools/list 获取。",
+			"description": "izone 个人博客（Go + SQLite）REST API 的机器可读 OpenAPI 3.0.3 描述，面向 AI Agent：包含全部接口的路径、查询/路径参数、请求体字段、响应结构与认证方式。管理接口统一使用访问令牌认证：Authorization: Bearer <访问令牌>；操作扩展 x-permission（只读/写入）与 x-min-role（无需令牌/只读/管理）说明令牌角色要求。人类可读的能力清单位于管理后台 /admin/api-docs，MCP 工具清单可通过 POST /mcp 的 tools/list 获取。",
 		},
 		"servers": []map[string]any{{"url": strings.TrimRight(s.cfg.SiteURL, "/")}},
 		"tags":    tags,
 		"paths":   paths,
 		"components": map[string]any{
 			"securitySchemes": map[string]any{
-				"AdminCookie": map[string]any{
-					"type": "apiKey", "in": "cookie", "name": adminCookieName,
-					"description": "管理员登录 Cookie（POST /api/v1/admin/login 获取，HttpOnly，30 天有效）",
-				},
 				"BearerToken": map[string]any{
 					"type": "http", "scheme": "bearer", "bearerFormat": "izone access token",
 					"description": "平台访问令牌：Authorization: Bearer <token>（管理后台「访问令牌」页面创建，支持过期时间与只读/管理角色）",

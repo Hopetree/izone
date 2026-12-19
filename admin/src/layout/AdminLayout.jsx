@@ -20,6 +20,8 @@ import {
   CodeOutlined,
   DeploymentUnitOutlined,
   KeyOutlined,
+  ExperimentOutlined,
+  CloudUploadOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -54,6 +56,7 @@ const menuRoutes = [
     icon: <ContainerOutlined />,
     routes: [
       { path: '/notes', name: '便签笔记', icon: <ContainerOutlined /> },
+      { path: '/evolution-works', name: '模型进化史', icon: <ExperimentOutlined /> },
       { path: '/friend-links', name: '友链管理', icon: <LinkOutlined /> },
       { path: '/menu-links', name: '个人外链', icon: <GlobalOutlined /> },
     ],
@@ -65,6 +68,7 @@ const menuRoutes = [
     routes: [
       { path: '/about', name: '关于页面', icon: <FileTextOutlined /> },
       { path: '/site-config', name: '站点配置', icon: <SettingOutlined /> },
+      { path: '/image-host', name: '图床配置', icon: <CloudUploadOutlined /> },
     ],
   },
   {

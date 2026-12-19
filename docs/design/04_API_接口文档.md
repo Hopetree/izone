@@ -6,7 +6,7 @@
 
 文档分为面向人类与面向 AI Agent 两层：
 
-- **人读文档**：管理后台 `/admin/api-docs`（接口文档，81 个接口能力 / 14 个分类）与 `/admin/mcp-docs`（MCP 对接，48 个工具能力 / 11 个分类），数据来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示。
+- **人读文档**：管理后台 `/admin/api-docs`（接口文档，88 个接口能力 / 16 个分类）与 `/admin/mcp-docs`（MCP 对接，53 个工具能力 / 13 个分类），数据来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示。接口与 MCP 文档统一只展示访问令牌认证。
 - **Agent 文档**：REST API 提供 `GET /openapi.json`（OpenAPI 3.0.3 JSON，也支持 `/api/v1/openapi.json`），包含每个接口的请求参数、请求体字段、响应结构与说明；MCP 通过 `POST /mcp` 的 `tools/list` 返回含字段说明的输入 Schema 工具清单。详见第 5 节。
 
 ---
@@ -17,11 +17,10 @@
 - **数据格式**：请求体与响应体均为 JSON（文件上传为 `multipart/form-data`）；错误响应统一为 `{ "error": "错误说明" }`。
 - **鉴权**：
   - 公开接口无需认证；
-  - 管理后台登录：`POST /api/v1/admin/login` 成功后服务端返回 `Set-Cookie: izone_admin=...; HttpOnly; SameSite=Lax`（30 天有效，HTTPS 站点自动带 `Secure`），后续请求携带该 Cookie；
-  - 访问令牌认证：在管理后台「开发与对接 → 访问令牌」创建令牌，调用时携带 `Authorization: Bearer <访问令牌>`（也兼容 `X-API-Token: <访问令牌>`）。令牌可设置过期时间，支持两种角色：
+  - 管理接口与 MCP 统一使用访问令牌认证：在管理后台「开发与对接 → 访问令牌」创建令牌，调用时携带 `Authorization: Bearer <访问令牌>`（也兼容 `X-API-Token: <访问令牌>` 请求头）。令牌可设置过期时间，支持两种角色：
     - `readonly` 只读：仅可调用标记为只读的接口与 MCP 工具（管理 API 中允许 GET 及非变更的 `POST /admin/markdown/preview`）；
-    - `admin` 管理：可调用全部接口与 MCP 工具，可执行写入与管理访问令牌；
-  - 令牌明文仅在创建时返回一次，数据库仅保存 SHA-256 哈希；令牌支持轮换与吊销：轮换后旧令牌立即失效并返回新的明文令牌；吊销后令牌立即失效但保留记录。已过期、已吊销或已删除令牌返回 HTTP 401，只读令牌调用写入接口返回 HTTP 403。
+    - `admin` 管理：可调用全部接口与 MCP 工具，可执行写入、令牌管理与图床配置管理；
+  - 令牌明文仅在创建或轮换时返回一次，数据库仅保存 SHA-256 哈希；令牌支持轮换与吊销：轮换后旧令牌立即失效并返回新的明文令牌；吊销后令牌立即失效但保留记录。已过期、已吊销或已删除令牌返回 HTTP 401，只读令牌调用写入接口返回 HTTP 403。
 - **分页响应**：`{ "items": [], "total": 0, "page": 1, "page_size": 10, "pages": 0 }`。
 - **Agent 读取入口**：`GET /openapi.json`（公开只读 JSON，无需认证），机器可读地描述全部接口的请求参数、请求体与响应结构。
 
@@ -42,7 +41,7 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/articles` | 文章分页列表。查询参数：`page`、`page_size`（最大 200）、`sort`（`top` 默认 / `time` / `views` / `hot`）、`category_id`、`tag_id`、`subject_id`、`topic_id` |
+| GET | `/articles` | 文章分页列表。查询参数：`page`、`page_size`（最大 200）、`sort`（`time` 默认 / `top` / `views` / `hot`）、`category_id`、`tag_id`、`subject_id`、`topic_id` |
 | GET | `/articles/{slug}` | 文章详情：卡片字段、`body_html`、`toc`、`has_mermaid`、`prev`/`next`、`subject_tree`；`?track=1` 时统计阅读量 |
 | GET | `/archive` | 归档文章分页列表（`page`、`page_size`，默认 50） |
 | GET | `/search` | 站内搜索，参数 `q`、`page`、`page_size`；返回带高亮摘要的文章列表 |
@@ -68,31 +67,36 @@
 | POST | `/friend-links/apply` | 提交友链申请：`{ "name", "description", "link" }` |
 | POST | `/stats/pageview` | 上报非文章页面访问：`{ "path": "/archive/" }`；服务端去重后异步批量写入 |
 
-### 2.5 非 `/api` 公开路由
+### 2.5 模型进化史
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/evolution-works` | 按作品日期倒序返回全部模型进化史作品元数据（不含作品 HTML 内容）：`id`、`title`、`work_date`、`platform`、`model`、`description`、`event_title`、`event_date`、`artifact_filename`、`created_at`、`updated_at` |
+| GET | `/evolution-works/{id}` | 获取单个模型进化史作品元数据 |
+
+### 2.6 非 `/api` 公开路由
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/feed/` | RSS 2.0 订阅 |
 | GET | `/sitemap.xml` | 站点地图 |
 | GET | `/robots.txt` | 爬虫规则 |
-| GET | `/evolution/{slug}/` | 返回模型进化史单文件 HTML 作品（CSP sandbox 隔离） |
+| GET | `/evolution/{id}/` | 按作品 ID 返回存储在数据库中的单文件 HTML 作品（CSP sandbox 隔离） |
 | GET | `/media/*`、`/cdn/*` | 媒体文件访问 |
 
 ---
 
-## 3. 管理接口（管理员 Cookie / 访问令牌）
+## 3. 管理接口（访问令牌认证）
 
-> 下表标注的「权限」「最低角色」与管理后台能力清单一致：公开接口最低角色为无需令牌；管理只读接口最低角色为只读；写入、上传与令牌管理最低角色为管理。
+> 下表标注的「权限」「最低角色」与管理后台能力清单一致：公开接口最低角色为无需令牌；管理只读接口最低角色为只读；写入、上传、图床配置管理与令牌管理最低角色为管理。
 >
-> 能力清单按资源维度拆分分类：文章、分类、标签、专题、主题、便签、友链、个人外链各自独立成类，每个资源均包含公开查询与后台权限对应的接口；后台分类/标签/文章/专题/主题/便签/友链/个人外链均具备列表、详情、创建、更新、删除（至少 5 个管理接口），并叠加公开列表/详情等接口。
+> 能力清单按资源维度拆分分类：文章、分类、标签、专题、主题、便签、友链、个人外链、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 16 个分类。后台资源具备列表、详情、创建、更新、删除接口，并叠加公开查询接口。
 
-### 3.1 登录与总览
+### 3.1 总览与访问令牌
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| POST | `/admin/login` | 登录：`{ "username", "password" }`，写入 Cookie |
-| POST | `/admin/logout` | 退出登录，清除 Cookie |
-| GET | `/admin/me` | 当前管理员信息 |
+| GET | `/admin/me` | 当前访问令牌对应的管理员信息 |
 | GET | `/admin/dashboard` | 内容统计：文章、草稿、分类、标签、专题、便签、友链 |
 | GET | `/admin/stats/overview?days=14` | 访问统计概览（`days` 1-90）：今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、文章阅读、页面浏览、每日明细、页面分布、热门文章、今日/昨日小时分布 |
 | GET | `/admin/tokens` | 获取访问令牌列表（仅元数据，不含明文；最低角色：管理） |
@@ -108,7 +112,6 @@
 | GET | `/admin/docs/api` | 接口文档元数据（分类、端点、参数说明） |
 | GET | `/admin/docs/mcp` | MCP 文档元数据（连接信息、分类工具列表与输入 Schema） |
 | POST | `/admin/markdown/preview` | Markdown 渲染预览：`{ "body": "..." }` → `{ html, toc, has_mermaid }`（非变更操作，只读令牌可调用） |
-| POST | `/admin/upload` | 上传图片（multipart 字段 `file` 或 `image`；png/jpg/jpeg/gif/webp/ico，≤20MB）→ `{ url, path }` |
 
 ### 3.3 文章管理
 
@@ -149,7 +152,19 @@
 | 个人外链 | GET/POST | `/admin/menu-links` | 列表 / 创建（`name`、`icon`、`link`、`title`、`active`、`sort_order`） |
 | 个人外链 | GET/PUT/DELETE | `/admin/menu-links/{id}` | 详情 / 更新 / 删除 |
 
-### 3.7 站点设置
+### 3.7 模型进化史管理
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/evolution-works` | 按作品日期倒序返回全部作品元数据（最低角色：只读） |
+| POST | `/admin/evolution-works` | 创建作品（最低角色：管理）。支持 `multipart/form-data` 上传作品文件（`file` 字段，`.html`/`.htm`，≤5MB）或 `application/json` 传 `artifact_html`。字段：`title`（≤10 个中文长度）、`work_date`（作品日期 `YYYY-MM-DD`）、`platform`（输出平台）、`model`（输出模型）、`description`（≤80）、`event_title`（≤20，可选需与 `event_date` 成对）、`event_date`、`artifact_filename`；英文字母按 0.5 个中文计。响应 `{ id }` |
+| GET | `/admin/evolution-works/{id}` | 获取单个作品元数据（最低角色：只读） |
+| PUT | `/admin/evolution-works/{id}` | 更新作品（最低角色：管理）。支持 `multipart/form-data`（可选上传新 `file`，不上传则保留原文件）或 `application/json`（可选 `artifact_html`）；其他字段同创建。响应 `{ id }` |
+| DELETE | `/admin/evolution-works/{id}` | 删除作品及其存储的 HTML 内容（最低角色：管理） |
+
+作品元数据中的日期均为 `YYYY-MM-DD`；`event_title` 与 `event_date` 必须同时为空或同时填写。公开读取与沙箱访问见 2.5 与 2.6。
+
+### 3.8 站点设置与图床
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -157,6 +172,16 @@
 | PUT | `/admin/about` | 更新关于页面：`{ "body": "..." }` |
 | GET | `/admin/site-config` | 获取站点配置 |
 | PUT | `/admin/site-config` | 更新站点配置（自动忽略 `site_url`、`site_create_date_info` 等计算字段） |
+| GET | `/admin/image-host` | 获取图床配置（最低角色：管理）。返回 `{ provider, config, has_secret, updated_at }`；S3 `secret_key`、GitHub `token` 与 custom `headers` 不会返回明文 |
+| PUT | `/admin/image-host` | 更新图床配置（最低角色：管理）。请求体 `{ provider, config }`；`provider` 支持 `local`、`s3`、`github`、`custom`，同提供商省略密钥字段时保持已保存值不变；返回脱敏后的配置 |
+| POST | `/admin/upload` | 上传图片到当前图床（最低角色：管理）。`multipart/form-data` 字段 `file` 或 `image`（png/jpg/jpeg/gif/webp/ico，≤20MB），可选 `alt`；返回 `{ url, markdown, provider, path, filename }`，`markdown` 为 `![alt](url)` 图片链接 |
+
+图床提供商配置要点：
+
+- `local`：默认，`config` 传 `{}`，图片保存到站点 `media/upload/YYYY/MM/DD/` 并返回站点绝对 URL；
+- `s3`：AWS SigV4 兼容 S3/R2/MinIO，`config` 字段：`endpoint`、`region`（默认 `us-east-1`）、`bucket`、`access_key`、`secret_key`、`public_base_url`（可选公开域名）、`path_prefix`（默认 `images`）、`force_path_style`（默认 `true`）；
+- `github`：GitHub 仓库图床，`config` 字段：`owner`、`repo`、`branch`（默认 `main`）、`path_prefix`（默认 `images`）、`token`、`custom_url`（可选公开访问前缀，需包含仓库路径）、`api_base`（默认 `https://api.github.com`）；
+- `custom`：PicGo 风格 multipart 上传接口，`config` 字段：`upload_url`、`file_field`（默认 `file`）、`headers`（自定义请求头 JSON 对象）、`response_url_path`（响应 JSON 点路径，默认 `url`，如 `data.url`）、`public_url_prefix`（可选，返回相对路径时拼接）、`extra_fields`（额外表单字段）。
 
 ---
 
@@ -165,10 +190,8 @@
 ### 4.1 连接方式
 
 - **端点**：`POST {站点地址}/mcp`（HTTP JSON-RPC 2.0，无 SSE；GET 返回 405）。
-- **认证**：
-  1. `Authorization: Bearer <访问令牌>`（在管理后台「开发与对接 → 访问令牌」创建，支持设置过期时间、只读 / 管理角色、轮换与吊销）；
-  2. `Cookie: izone_admin=<管理员登录 Cookie>`（管理后台登录态，等价于管理令牌）。
-- **角色过滤**：`tools/list` 会按当前令牌角色过滤——只读令牌仅返回 21 个只读工具，管理令牌返回全部 48 个工具；只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
+- **认证**：仅使用 `Authorization: Bearer <访问令牌>`（在管理后台「开发与对接 → 访问令牌」创建，支持设置过期时间、只读 / 管理角色、轮换与吊销）。
+- **角色过滤**：`tools/list` 会按当前令牌角色过滤——只读令牌仅返回 23 个只读工具，管理令牌返回全部 53 个工具；只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
 - **协议版本**：支持 `2024-11-05`、`2025-03-26`、`2025-06-18`，服务端在 `initialize` 中协商返回。
 - **支持方法**：`initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`。
 
@@ -208,9 +231,9 @@ curl -X POST 'http://localhost:8000/mcp' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_articles","arguments":{"page":1,"page_size":10}}}'
 ```
 
-`tools/call` 成功返回 `result.content[0].text` 为工具结果的 JSON 字符串；工具业务错误返回 `isError: true` 与错误说明文本。
+`tools/call` 成功返回 `result.content[0].text` 为工具结果的 JSON 字符串；工具业务错误返回 `isError: true` 与错误说明文本。`upload_image` 按当前图床配置上传图片并返回 `{ url, markdown, provider, path, filename }`。
 
-### 4.2 工具列表（按资源分类，共 48 个：只读 21 / 写入 27）
+### 4.2 工具列表（按资源分类，共 53 个：只读 23 / 写入 30，13 个分类）
 
 能力清单按资源独立分类，每个工具在表格中展示名称、分类、用途、权限（只读/写入）与最低角色（只读/管理）：
 
@@ -230,14 +253,17 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 **个人外链（5）**：`list_menu_links`、`get_menu_link`、`create_menu_link`、`update_menu_link`、`delete_menu_link`。
 
+**模型进化史（5）**：`list_evolution_works`、`get_evolution_work`、`create_evolution_work`、`update_evolution_work`、`delete_evolution_work`。
+
 **关于页面（2）**：`get_about`、`update_about`。
 
 **站点配置（2）**：`get_site_config`、`update_site_config`。
 
-**系统与统计（4）**：`get_dashboard`、`get_stats_overview`、`markdown_preview`、`upload_image`。
+**图床（1）**：`upload_image`（将 Base64 图片上传到当前图床，返回直接 URL 与 Markdown 图片链接）。
+
+**系统与统计（3）**：`get_dashboard`、`get_stats_overview`、`markdown_preview`。
 
 各工具完整输入参数、权限与最低角色可在管理后台 `/admin/mcp-docs` 或 `GET /api/v1/admin/docs/mcp` 查看。管理后台能力清单会按分类侧栏过滤，并按「工具 / 分类 / 用途 / 权限 / 最低角色」展示。
-
 
 ---
 
@@ -255,16 +281,16 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 - `info`：标题、版本与面向 Agent 的使用说明。
 - `servers`：站点完整地址（`IZONE_SITE_URL`）。
-- `tags`：按资源维度划分的分类（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置、认证与访问令牌等）。
-- `paths`：54 个路径、81 个操作（`get/post/put/delete`），每个操作包含：
+- `tags`：按资源维度划分的分类（文章、分类、标签、专题、主题、便签、友链、个人外链、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 16 个）。
+- `paths`：57 个路径、88 个操作（`get/post/put/delete`），每个操作包含：
   - `summary` / `description` / `operationId` / `tags`
   - `parameters`：查询参数与路径参数（类型、必填、默认值、枚举、说明）
   - `requestBody`：JSON 请求体或 `multipart/form-data` 上传表单的字段 Schema 与必填项说明
   - `responses`：至少包含 `200` 及相应 JSON Schema；并标注 `400/401/403/404` 等错误响应说明
-  - `security`：公开接口为空数组；管理接口支持 `AdminCookie`（Cookie `izone_admin`）或 `BearerToken`（`Authorization: Bearer <访问令牌>`）
+  - `security`：公开接口为空数组；管理接口仅使用 `BearerToken`（`Authorization: Bearer <访问令牌>`）
   - `x-permission`（只读 / 写入）与 `x-min-role`（无需令牌 / 只读 / 管理），与人类文档能力清单的「权限」「最低角色」一致
-- `components.securitySchemes`：`AdminCookie` 与 `BearerToken` 两种认证方案。
-- `components.schemas`：62 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`TokenCreateRequest`、`APIToken`、`StatsOverview` 等）。
+- `components.securitySchemes`：仅 `BearerToken` 一种访问令牌认证方案。
+- `components.schemas`：70 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`EvolutionWork`、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`APIToken`、`StatsOverview` 等）。
 
 ### 5.3 Agent 调用方式示例
 

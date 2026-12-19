@@ -6,7 +6,7 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 公�
 - 管理后台：独立 React 18 + Vite + Ant Design 5 + ProComponents（Ant Design Pro 风格）工程 `admin/`，构建产物 `admin/dist` 同样内嵌
 - 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL）+ FTS5 trigram 全文搜索，不再需要 MySQL / Redis / Celery
-- 接口：完整 REST API `/api/v1/...` + MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，48 个工具），统一使用可设置过期时间与只读 / 管理角色的访问令牌认证
+- 接口：完整 REST API `/api/v1/...` + MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，53 个工具），统一使用可设置过期时间与只读 / 管理角色的访问令牌认证
 - 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），CSS 变量设计系统，亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机全端响应式；图标统一使用 Ant Design 图标体系
 - 封面图：文章封面统一按 **5:3** 比例设计输出（建议 1000×600），前后台封面容器均按 5:3 裁切展示
 
@@ -16,7 +16,7 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 公�
 # 需要 Node.js 20+ 与 Go 1.27.5+
 make build          # 依次构建 web/、admin/，再 go build -o bin/izone .
 
-cp .env.example .env   # 按需修改管理员密码、站点地址、MCP Token 等
+cp .env.example .env   # 按需修改管理员密码、站点地址等
 ./bin/izone
 ```
 
@@ -45,8 +45,8 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 | `IZONE_ADDR` | 监听地址 | `:8000` |
 | `IZONE_DB_PATH` | SQLite 数据库文件 | `data/izone.db` |
 | `IZONE_MEDIA_DIR` | 媒体/上传目录 | `media` |
-| `IZONE_SITE_URL` | 站点完整地址（RSS/Sitemap/绝对链接/Cookie Secure 判断） | `http://localhost:8000` |
-| `IZONE_SECRET_KEY` | 管理员 Cookie 签名密钥（生产务必修改） | `izone-dev-secret-change-me` |
+| `IZONE_SITE_URL` | 站点完整地址（RSS/Sitemap/绝对链接/图床本地 URL/后台 Cookie Secure 判断） | `http://localhost:8000` |
+| `IZONE_SECRET_KEY` | 管理后台会话 Cookie 签名密钥（生产务必修改） | `izone-dev-secret-change-me` |
 | `IZONE_ADMIN_USER` | 首次启动创建的管理员用户名 | `admin` |
 | `IZONE_ADMIN_PASSWORD` | 首次启动创建的管理员密码 | `admin123` |
 | `IZONE_DEBUG` | 输出请求日志 | `false` |
@@ -61,17 +61,18 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 - 专题：专题列表、专题详情、专题文章三栏阅读页（移动端折叠专题目录）、打印/导出 PDF
 - 分类 / 标签 / 标签云 / 归档 / 站内搜索
 - 便签笔记、友情链接展示与在线申请、关于页面
-- 模型进化史 `/evolution/`：按模型/系列筛选作品卡片，点击新窗口打开沙箱化单文件 HTML 作品 `/evolution/<slug>/`
+- 模型进化史 `/evolution/`：作品元数据与单文件 HTML 存储在数据库（后台可上传 .html/.htm，支持作品标题、作品日期、输出平台、输出模型、作品说明、可选事件标题与事件日期，中文长度校验：标题 ≤10、说明 ≤80、事件标题 ≤20，英文字母按 0.5 计）；前台按输出平台/模型筛选卡片，点击新窗口打开沙箱化单文件 HTML 作品 `/evolution/<id>/`
 - RSS `/feed/`、`/sitemap.xml`、`robots.txt`
 
 ### 管理后台
 
-- 登录认证（HttpOnly 签名 Cookie，30 天有效；HTTPS 自动 Secure）
+- 后台页面登录认证（HttpOnly 签名 Cookie，30 天有效；HTTPS 自动 Secure；仅作为后台内部会话，不作为对外 API 文档认证方式）
 - 总览：内容统计、今日/昨日/区间访问统计、每日明细、小时分布、页面分布、热门文章排行
-- 文章管理（Markdown 编辑/预览、封面 5:3 预览）、分类、标签、专题、主题、便签、友链、个人外链
+- 文章管理（Markdown 编辑/预览、封面 5:3 预览）、分类、标签、专题、主题、便签、友链、个人外链、模型进化史（HTML 作品上传与编辑）
 - 关于页面与站点配置
+- 图床配置：支持本地存储（默认）、S3 兼容对象存储（AWS / R2 / MinIO 等）、GitHub 仓库图床与自定义上传接口（PicGo 风格 Webhook）；可配置后台上传测试，密钥读取脱敏、留空保存保持原值
 - 访问令牌管理：创建 / 轮换 / 吊销 / 删除访问令牌，支持设置过期时间与只读 / 管理角色，明文令牌仅在创建或轮换时显示一次
-- 接口文档与 MCP 对接文档页面（对接方式 + 按功能分类的能力清单）
+- 接口文档与 MCP 对接文档页面（对接方式 + 按功能分类的能力清单，仅展示访问令牌认证）
 - 亮/暗/随系统主题（与公共前台共享 `izone_theme`），全端自适应
 
 ### 已移除的功能
@@ -87,13 +88,14 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 
 ## REST API 与 MCP
 
-- 所有 REST API 前缀为 `/api/v1`，管理接口支持管理员登录 Cookie，或 `Authorization: Bearer <访问令牌>`（也兼容 `X-API-Token`）
+- 所有 REST API 前缀为 `/api/v1`，管理接口与 MCP 统一使用访问令牌 `Authorization: Bearer <访问令牌>`（也兼容 `X-API-Token`）；管理后台页面会话由内部 Cookie 维护，不作为对外接口文档的认证方式
 - 访问令牌在管理后台「开发与对接 → 访问令牌」页面创建，可设置过期时间（7/30/90/365 天、自定义时间或永不过期）与只读 / 管理两种角色；数据库仅保存 SHA-256 哈希，明文令牌只在创建或轮换时显示一次；支持轮换（旧令牌立即失效）与吊销（立即失效并保留吊销记录）
 - 只读令牌仅可调用只读接口与只读 MCP 工具；管理令牌可调用全部接口、执行写入与管理令牌
 - MCP 端点：`POST /mcp`，HTTP JSON-RPC 2.0（`initialize` / `notifications/*` / `ping` / `tools/list` / `tools/call`）；`tools/list` 会按当前令牌角色过滤工具
-- MCP 工具共 48 个（只读 21 / 写入 27）：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、站点设置(4)、系统与统计(4)
-- 实时文档见管理后台 `/admin/api-docs`（81 个接口能力 / 14 个分类）与 `/admin/mcp-docs`（MCP 48 个工具 / 11 个分类），按资源维度分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
-- 面向 AI Agent 的 REST API JSON：`GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 81 个操作的路径、查询/路径参数、请求体字段、响应结构、安全认证方案与字段说明；MCP 侧通过 `POST /mcp` 的 `tools/list` 读取工具清单与输入 Schema
+- MCP 工具共 53 个（只读 23 / 写入 30，13 个分类）：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、模型进化史(5)、关于页面与站点配置(4)、图床(1)、系统与统计(3)
+- 实时文档见管理后台 `/admin/api-docs`（88 个接口能力 / 16 个分类）与 `/admin/mcp-docs`（MCP 53 个工具 / 13 个分类），按资源维度分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
+- 图片上传：`POST /api/v1/admin/upload` 与 MCP `upload_image` 使用当前图床配置，返回 `{url, markdown, provider, path, filename}`（直接访问 URL 与 Markdown 图片链接）；图床配置通过后台「站点设置 → 图床配置」或 `GET/PUT /api/v1/admin/image-host`（仅管理令牌）读写
+- 面向 AI Agent 的 REST API JSON：`GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 88 个操作的路径、查询/路径参数、请求体字段、响应结构、安全认证方案与字段说明；MCP 侧通过 `POST /mcp` 的 `tools/list` 读取工具清单与输入 Schema
 - 文档分工：管理后台文档页面向人类了解平台能力与对接方式；`/openapi.json` 与 MCP `tools/list` 面向 Agent 读取字段级参数、请求与响应说明
 
 ## 数据迁移
@@ -130,11 +132,11 @@ internal/
   store/                        # 数据模型、查询与统计聚合
   server/                       # Gin 路由、公开/管理 API、MCP、文档元数据、统计队列、上传、SEO
 web/                            # Vue 3 公共前台 SPA
-  public/static/                # 必要静态资源（monokai 配色、Mermaid、默认图、模型进化史作品）
+  public/static/                # 必要静态资源（monokai 配色、Mermaid、默认图）
   src/styles/public.css         # 公共前台设计系统（明暗主题 + 响应式）
   src/views/                    # 页面
 admin/                          # React + Ant Design Pro 独立管理后台（base /admin/）
-  src/pages/                    # 总览、文章、CRUD、站点设置、接口文档、MCP 对接
+  src/pages/                    # 总览、文章、CRUD、模型进化史、站点设置、图床配置、接口文档、MCP 对接
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
 tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 迁移脚本
 Dockerfile                      # 多阶段构建

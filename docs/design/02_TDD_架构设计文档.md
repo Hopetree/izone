@@ -18,7 +18,7 @@
 | 公共前台 | Vue 3.5 + Vite 5 + Vue Router 4 | History 模式 SPA；`@ant-design/icons-vue` 统一图标；`web/dist` 内嵌 Go |
 | 管理后台 | React 18 + Vite 5 + Ant Design 5 + ProComponents | 独立工程 `admin/`，`base=/admin/`，路由懒加载 + 手动拆包；`admin/dist` 内嵌 Go |
 | 鉴权 | 管理员密码 bcrypt + HMAC-SHA256 Cookie | Cookie `izone_admin` HttpOnly / SameSite=Lax / HTTPS 自动 Secure，30 天有效 |
-| MCP | HTTP JSON-RPC 2.0 | `POST /mcp`，Bearer Token 或管理员 Cookie 鉴权 |
+| MCP | HTTP JSON-RPC 2.0 | `POST /mcp`，仅使用 `Authorization: Bearer <访问令牌>` 鉴权（管理后台页面会话 Cookie 仅内部使用） |
 | 部署 | 多阶段 Docker / 单二进制 | 前端构建 → Go 编译 → Alpine 运行镜像 |
 
 ---
@@ -30,18 +30,18 @@ main.go                         # 入口：embed web/dist + admin/dist，优雅�
 internal/
   config/                       # 环境变量与 .env 读取
   database/                     # SQLite 打开、PRAGMA、内嵌 SQL 迁移
-    migrations/                 # 001_init.sql ... 007_normalize_menu_link_icons.sql
+    migrations/                 # 001_init.sql ... 011_image_host.sql
   markdown/                     # goldmark + Chroma 渲染；icons_data.go 内联图标路径
   store/                        # 数据模型与查询（articles/taxonomy/misc/stats/store）
-  server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传
+  server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传与图床
 web/                            # Vue 3 公共前台 SPA
-  public/static/                # 必要静态资源（代码配色、Mermaid、默认图、模型进化史作品/封面/清单）
+  public/static/                # 必要静态资源（代码配色、Mermaid、默认图）
   src/components/               # Navbar、Sidebar、AppIcon、列表/分页等
   src/views/                    # 页面（首页/文章/专题/归档/便签/友链/关于/搜索/模型进化史）
   src/styles/public.css         # CSS 变量设计系统（明暗主题 + 响应式）
 admin/                          # React + Ant Design Pro 独立管理后台（base /admin/）
   src/layout/AdminLayout.jsx    # ProLayout 侧边栏、三态主题、用户卡片底部
-  src/pages/                    # 总览、文章、CRUD、站点设置、接口文档、MCP 对接
+  src/pages/                    # 总览、文章、CRUD、模型进化史、站点设置、图床配置、接口文档、MCP 对接
   src/crudConfigs.js            # 通用资源管理配置
 tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 数据导入脚本
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
@@ -57,7 +57,7 @@ Dockerfile                      # 多阶段构建
 2. Gin 路由分为：
    - `/api/v1/*`：公开 API、管理 API、文档元数据 API；
    - `/mcp`：MCP JSON-RPC 端点（GET 返回 405，仅支持 POST）；
-   - `/feed/`、`/sitemap.xml`、`/robots.txt`、`/favicon.ico`、`/evolution/:slug/`；
+   - `/feed/`、`/sitemap.xml`、`/robots.txt`、`/favicon.ico`、`/evolution/:id/`；
    - `/media/*`、`/cdn/*` 静态媒体目录；
    - 其余 GET/HEAD 请求走 SPA fallback：`/admin` 前缀返回后台 `index.html` 与 `/admin/assets/*`，其他路径返回前台 `index.html` 与 `/static/*`、`/assets/*`。
 3. 优雅关闭：收到 `SIGINT/SIGTERM` 后等待 HTTP 服务排空（5 秒超时），再关闭统计 worker 刷新队列、关闭数据库。
@@ -125,30 +125,32 @@ Dockerfile                      # 多阶段构建
 
 ### 7.1 管理后台认证与访问令牌
 
-- 管理员登录校验 bcrypt 密码，签发 `base64(payload).HMAC-SHA256(payload)` Cookie（`izone_admin`），payload 包含管理员 ID 与过期时间戳；HTTPS 站点 Cookie 自动启用 `Secure`。
-- 访问令牌保存在 `api_tokens` 表：仅存 SHA-256 哈希与展示前缀，支持设置过期时间（`expires_at` 可空表示永不过期）、吊销时间（`revoked_at`）与 `readonly`（只读）/ `admin`（管理）角色；明文 `izt_...` 仅在创建或轮换接口响应返回一次。轮换会原地替换哈希，旧令牌立即失效（名称、角色、过期时间不变；已吊销或已过期令牌不可轮换）；吊销制记录 `revoked_at`，令牌立即失效但保留记录，可重复调用或随后删除。
-- 认证入口 `authenticateRequest` 同时支持管理员 Cookie 与 `Authorization: Bearer <token>`（兼容 `X-API-Token`），拒绝已过期/已删除令牌，并按分钟节流更新 `last_used_at`。
-- 权限规则：管理 API 中只读令牌仅允许 GET 只读请求（`POST /api/v1/admin/markdown/preview` 作为非变更操作特例放行），写入请求需要管理角色并返回 403；令牌管理接口 `/api/v1/admin/tokens` 及 `rotate`/`revoke` 需要管理角色；管理员 Cookie 等价于管理角色；已过期、已吊销或已删除令牌统一返回 401。
+- 管理员后台页面登录校验 bcrypt 密码，签发 `base64(payload).HMAC-SHA256(payload)` Cookie（`izone_admin`），payload 包含管理员 ID 与过期时间戳；HTTPS 站点 Cookie 自动启用 `Secure`。该 Cookie 仅作为管理后台页面内部会话，让后台 SPA 能直接调用管理 API；对外 REST API / MCP 文档只介绍访问令牌认证，不再说明 Cookie 登录方式。
+- 访问令牌保存在 `api_tokens` 表：仅存 SHA-256 哈希与展示前缀，支持设置过期时间（`expires_at` 可空表示永不过期）、吊销时间（`revoked_at`）与 `readonly`（只读）/ `admin`（管理）角色；明文 `izt_...` 仅在创建或轮换接口响应返回一次。轮换会原地替换哈希，旧令牌立即失效（名称、角色、过期时间不变；已吊销或已过期令牌不可轮换）；吊销记录 `revoked_at`，令牌立即失效但保留记录，可重复调用或随后删除。
+- 认证入口 `authenticateRequest` 对后台内部会话 Cookie 或 `Authorization: Bearer <token>`（兼容 `X-API-Token`）鉴权，拒绝已过期/已吊销/已删除令牌，并按分钟节流更新 `last_used_at`。
+- 权限规则：管理 API 中只读令牌仅允许 GET 只读请求（`POST /api/v1/admin/markdown/preview` 作为非变更操作特例放行），写入请求需要管理角色并返回 403；令牌管理接口 `/api/v1/admin/tokens` 及 `rotate`/`revoke` 与图床配置 `/api/v1/admin/image-host` 的 GET/PUT 均需要管理角色；后台会话 Cookie 等价于管理角色；已过期、已吊销或已删除令牌统一返回 401。
 
 ### 7.2 MCP 服务
 
 - 端点：`POST /mcp`，HTTP JSON-RPC 2.0；无 SSE 长连接。支持 `initialize`（协议版本协商 2024-11-05 / 2025-03-26 / 2025-06-18）、`notifications/*`、`ping`、`tools/list`、`tools/call`。
-- 鉴权：访问令牌 `Authorization: Bearer <token>`（推荐）或管理后台 Cookie；访问令牌与管理 API 共用，支持只读/管理角色与过期时间。
-- 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（21 个），管理令牌返回全部 48 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
-- 工具按资源维度覆盖：文章（5）、分类（5）、标签（5）、专题（5）、主题（5）、便签（5）、友链（5）、个人外链（5）、关于页面（2）、站点配置（2）、系统与统计（4），共 48 个；直接调用 `internal/store`，不经过内部 HTTP 自调用。
-- 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回。
+- 鉴权：仅使用访问令牌 `Authorization: Bearer <token>`（兼容 `X-API-Token`）；访问令牌与管理 API 共用，支持只读/管理角色与过期时间。MCP 文档（`GET /api/v1/admin/docs/mcp` 与管理后台 MCP 对接页）只介绍访问令牌。
+- 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（23 个），管理令牌返回全部 53 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
+- 工具按资源维度覆盖 13 个分类：文章（5）、分类（5）、标签（5）、专题（5）、主题（5）、便签（5）、友链（5）、个人外链（5）、模型进化史（5）、关于页面（2）、站点配置（2）、图床（1，`upload_image`）、系统与统计（3），共 53 个；直接调用 `internal/store` / 服务逻辑，不经过内部 HTTP 自调用。
+- 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回；`upload_image` 按当前图床配置上传并返回 `{url, markdown, provider, path, filename}`。
 - 管理后台 `/admin/tokens` 管理访问令牌（创建 / 轮换 / 吊销 / 删除，支持按角色、状态筛选）；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按资源维度分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等各自独立成类）；MCP 工具列表与文档同源生成，避免文档漂移。
 
 ### 7.3 文档分层与 OpenAPI
 
 - 人读文档：管理后台 `/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取分类与能力元数据，使用 `CapabilityList` 按资源分类展示能力表格（名称 / 分类 / 用途 / 权限 / 最低角色），用途列完整换行展示，不省略。
-- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 81 个操作的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（AdminCookie / BearerToken）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 62 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
-- 新增或修改接口时需同步维护 `openAPIOperationDetails` / `oaSchemas()` 和文档元数据，`internal/server/openapi_test.go` 会校验操作数量、200 响应说明、请求/响应 Schema 与 `$ref` 可解析。
+- 人读文档元数据：`docs.go` 当前提供 88 个端点 / 16 个分类与 53 个 MCP 工具 / 13 个分类；`auth` 与 `auth_methods` 仅描述访问令牌 `Authorization: Bearer <访问令牌>`，不包含管理员 Cookie 登录接口或 Cookie 认证说明。
+- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 88 个操作（57 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 70 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
+- 新增或修改接口时需同步维护 `openAPIOperationDetails` / `oaSchemas()` 和文档元数据，`internal/server/openapi_test.go` 会校验操作数量、仅 BearerToken 安全方案、200 响应说明、请求/响应 Schema 与 `$ref` 可解析。
 
-### 7.4 上传与安全
+### 7.4 上传、图床与模型进化史
 
-- 图片上传：multipart 或 MCP Base64（最大 20MB），仅允许 png/jpg/jpeg/gif/webp/ico，随机文件名写入 `media/upload/YYYY/MM/DD/`。
-- 模型进化史作品：Go 直接读取内嵌单文件 HTML，响应带 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer` 与文件名路径穿越校验。
+- 图床配置：单例表 `image_host_config`（迁移 011），提供商支持 `local`（默认本地存储）、`s3`（AWS SigV4，兼容 R2/MinIO，支持 path-style 与自定义公开域名）、`github`（仓库 Contents API）与 `custom`（PicGo 风格 multipart Webhook，可配 `headers`、`file_field`、`response_url_path`、`public_url_prefix`、`extra_fields`）。`GET/PUT /api/v1/admin/image-host` 仅管理角色可用；GET 会移除 S3 `secret_key`、GitHub `token` 与 custom `headers` 并返回 `has_secret`，PUT 同提供商省略密钥时保留已保存值。
+- 图片上传：`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage`（multipart 或 Base64，最大 20MB，仅 png/jpg/jpeg/gif/webp/ico），按当前图床配置存储，返回 `{url, markdown, provider, path, filename}`，其中 `markdown` 为 `![alt](url)` 图片链接。
+- 模型进化史作品：数据存于 `evolution_works` 表（迁移 010，包含原静态作品种子），单文件 HTML 存 `artifact_html`（≤5MB，上传 `.html`/`.htm`）；元数据字段含标题、作品日期、输出平台、输出模型、作品说明、可选事件标题/日期，应用层通过 `store.TextUnits` 校验中文长度（ASCII 0.5、非 ASCII 1，标题 ≤10、说明 ≤80、事件标题 ≤20）。`/evolution/{id}/` 由 Go 读取数据库内容并返回 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer`。
 
 ---
 
@@ -160,7 +162,7 @@ Dockerfile                      # 多阶段构建
 | `IZONE_DB_PATH` | SQLite 文件路径 | `data/izone.db` |
 | `IZONE_MEDIA_DIR` | 媒体/上传目录 | `media` |
 | `IZONE_SITE_URL` | 站点完整地址（RSS/Sitemap/绝对链接/Cookie Secure 判断） | `http://localhost:8000` |
-| `IZONE_SECRET_KEY` | Cookie 签名密钥 | 开发默认值（生产必须修改） |
+| `IZONE_SECRET_KEY` | 后台会话 Cookie 签名密钥 | 开发默认值（生产必须修改） |
 | `IZONE_ADMIN_USER` / `IZONE_ADMIN_PASSWORD` | 首次启动初始化管理员 | `admin` / `admin123` |
 | `IZONE_DEBUG` | 输出请求日志 | `false` |
 | `IZONE_LOGO_NAME` / `IZONE_SITE_END_TITLE` 等 | 站点默认配置（可被 `site_config` 表覆盖） | 见 `internal/config/config.go` |
@@ -169,6 +171,6 @@ Dockerfile                      # 多阶段构建
 
 ## 9. 测试与验证
 
-- Go 单元测试：Markdown 扩展渲染（`internal/markdown`）、统计批量写入与 UV 口径（`internal/store`）。
+- Go 单元测试：Markdown 扩展渲染（`internal/markdown`）、统计批量写入与 UV 口径（`internal/store`）、模型进化史 CRUD/中文长度校验/沙箱作品访问与图床配置脱敏/本地与自定义上传/REST 与 MCP 上传（`internal/server`）。
 - 前端构建：`npm run build`（web/admin），Vite 拆包后所有 chunk 均在合理体积范围。
-- 端到端：使用无头 Chrome 在 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 390×844 等视口遍历全部公开页面检查横向溢出与运行时报错；验证后台登录、各资源管理、访问令牌创建/轮换/吊销、接口文档、OpenAPI JSON 与 MCP 对接页面。
+- 端到端：使用无头 Chrome 在 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 390×844 等视口遍历全部公开页面检查横向溢出与运行时报错；验证后台登录、各资源管理、模型进化史上传、图床配置与测试上传、访问令牌创建/轮换/吊销、接口文档（仅令牌认证）、OpenAPI JSON 与 MCP 对接页面。

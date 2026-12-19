@@ -42,6 +42,8 @@ export default function ApiDocs() {
     [data]
   )
 
+  const openapiURL = data?.openapi_spec_url || `${data?.site_url || window.location.origin}/openapi.json`
+
   return (
     <PageContainer
       title="接口文档"
@@ -59,25 +61,16 @@ export default function ApiDocs() {
                 </div>
                 <div className="docs-info-item docs-info-item--wide">
                   <span className="docs-info-label">AI Agent 读取入口（OpenAPI 3.0 JSON）</span>
-                  <Typography.Text code copyable={{ text: data.openapi_spec_url }}>GET {data.openapi_spec_url}</Typography.Text>
+                  <Typography.Text code copyable={{ text: openapiURL }}>GET {openapiURL}</Typography.Text>
                   <span className="docs-info-hint">面向 AI Agent 的机器可读接口描述，包含全部接口的请求参数、请求体字段、响应结构与字段说明</span>
-                </div>
-                <div className="docs-info-item">
-                  <span className="docs-info-label">登录接口</span>
-                  <Typography.Text code copyable={{ text: `${data.base_url}/admin/login` }}>POST {data.base_url}/admin/login</Typography.Text>
-                </div>
-                <div className="docs-info-item">
-                  <span className="docs-info-label">管理后台 Cookie</span>
-                  <Typography.Text code>{data.cookie_name}</Typography.Text>
-                  <span className="docs-info-hint">HttpOnly，30 天有效；仅用于后台登录态</span>
                 </div>
                 <div className="docs-info-item">
                   <span className="docs-info-label">访问令牌认证</span>
                   <Typography.Text code>Authorization: Bearer &lt;访问令牌&gt;</Typography.Text>
-                  <span className="docs-info-hint">在管理后台「访问令牌」页面创建，支持设置过期时间</span>
+                  <span className="docs-info-hint">在管理后台「开发与对接 → 访问令牌」页面创建，支持设置过期时间、轮换与吊销</span>
                 </div>
                 <div className="docs-info-item">
-                  <span className="docs-info-label">令牌角色</span>
+                  <span className="docs-info-label">令牌角色权限</span>
                   <span>只读：仅可调用只读接口；管理：可调用全部接口（含写入与令牌管理）</span>
                 </div>
                 <div className="docs-info-item docs-info-item--wide">
@@ -87,27 +80,30 @@ export default function ApiDocs() {
               </div>
               <div className="docs-example-grid">
                 <CodeBlock
-                  title="Cookie 方式（管理后台会话）"
-                  code={`# 1. 登录并保存 Cookie
-curl -i -c cookie.txt -X POST '${data.base_url}/admin/login' \\
-  -H 'Content-Type: application/json' \\
-  -d '{"username":"admin","password":"your-password"}'
-
-# 2. 携带 Cookie 调用管理接口
-curl -b cookie.txt '${data.base_url}/admin/articles?page=1&page_size=20'`}
-                />
-                <CodeBlock
-                  title="访问令牌方式（推荐用于接口集成）"
-                  code={`# 在管理后台「访问令牌」创建只读/管理令牌后使用
+                  title="访问令牌方式（接口集成）"
+                  code={`# 在管理后台「开发与对接 → 访问令牌」创建只读/管理令牌后使用
 # 只读令牌仅可调用标记为「只读」的接口，管理令牌可调用全部接口
 curl '${data.base_url}/admin/articles?page=1&page_size=20' \\
   -H 'Authorization: Bearer <YOUR_API_TOKEN>'
 
-# 创建管理令牌（需要管理员 Cookie 或管理角色令牌）
+# 上传图片到当前配置的图床，返回 url 与 markdown
+curl -X POST '${data.base_url}/admin/upload' \\
+  -H 'Authorization: Bearer <YOUR_API_TOKEN>' \\
+  -F 'file=@cover.png'`}
+                />
+                <CodeBlock
+                  title="令牌管理（创建 / 轮换 / 吊销）"
+                  code={`# 创建管理/只读令牌（需要管理角色令牌）
 curl -X POST '${data.base_url}/admin/tokens' \\
   -H 'Authorization: Bearer <ADMIN_TOKEN>' \\
   -H 'Content-Type: application/json' \\
-  -d '{"name":"自动化脚本","role":"admin","expires_in_days":30}'`}
+  -d '{"name":"自动化脚本","role":"admin","expires_in_days":30}'
+
+# 轮换 token（旧令牌立即失效，返回新明文）与吊销
+curl -X POST '${data.base_url}/admin/tokens/1/rotate' \\
+  -H 'Authorization: Bearer <ADMIN_TOKEN>'
+curl -X POST '${data.base_url}/admin/tokens/1/revoke' \\
+  -H 'Authorization: Bearer <ADMIN_TOKEN>'`}
                 />
               </div>
             </Card>

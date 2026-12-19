@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/Hopetree/izone/internal/store"
 )
 
 func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
@@ -27,8 +29,8 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 	if !strings.HasPrefix(spec.OpenAPI, "3.0") {
 		t.Fatalf("openapi version = %q", spec.OpenAPI)
 	}
-	if spec.Components.SecuritySchemes["AdminCookie"] == nil || spec.Components.SecuritySchemes["BearerToken"] == nil {
-		t.Fatalf("missing security schemes")
+	if spec.Components.SecuritySchemes["BearerToken"] == nil || spec.Components.SecuritySchemes["AdminCookie"] != nil {
+		t.Fatalf("security schemes should contain only BearerToken, got %#v", spec.Components.SecuritySchemes)
 	}
 
 	operations := 0
@@ -64,8 +66,8 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 			}
 		}
 	}
-	if operations != 81 {
-		t.Fatalf("openapi operations = %d, want 81", operations)
+	if operations != 88 {
+		t.Fatalf("openapi operations = %d, want 88", operations)
 	}
 
 	// Public example: GET /api/v1/articles has query params and response schema.
@@ -99,7 +101,7 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 		t.Errorf("POST /admin/articles request schema = %#v", schema)
 	}
 	sec, _ := createArticle["security"].([]any)
-	if len(sec) != 2 {
+	if len(sec) != 1 {
 		t.Errorf("POST /admin/articles security = %#v", createArticle["security"])
 	}
 	resp200, _ := createArticle["responses"].(map[string]any)["200"].(map[string]any)
@@ -109,6 +111,26 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 		t.Errorf("POST /admin/articles response schema = %#v", respSchema)
 	}
 
+	// Login/logout cookie endpoints are not part of the token-only API docs.
+	if spec.Paths["/api/v1/admin/login"] != nil || spec.Paths["/api/v1/admin/logout"] != nil {
+		t.Errorf("cookie login/logout endpoints should not be documented")
+	}
+	// New uploaded evolution works and image host endpoints are documented.
+	evoCreate := spec.Paths["/api/v1/admin/evolution-works"]["post"]
+	if evoCreate == nil {
+		t.Fatalf("missing POST /api/v1/admin/evolution-works")
+	}
+	evoBody, _ := evoCreate["requestBody"].(map[string]any)
+	evoContent, _ := evoBody["content"].(map[string]any)
+	if evoContent["multipart/form-data"] == nil || evoContent["application/json"] == nil {
+		t.Errorf("evolution work create should support multipart and json: %#v", evoContent)
+	}
+	if spec.Paths["/api/v1/admin/image-host"]["put"] == nil || spec.Paths["/evolution/{id}/"]["get"] == nil {
+		t.Errorf("missing image host or evolution artifact operation")
+	}
+	if spec.Paths["/api/v1/admin/upload"]["post"] == nil {
+		t.Errorf("missing upload operation")
+	}
 	// Token list requires admin role even for GET and documents 403.
 	tokenList := spec.Paths["/api/v1/admin/tokens"]["get"]
 	if tokenList["x-min-role"] != "管理" {
@@ -161,4 +183,119 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 	var rawSpec any
 	_ = json.Unmarshal(rec.Body.Bytes(), &rawSpec)
 	checkRefs(rawSpec)
+}
+
+func TestDocsAdvertiseTokenOnlyAuth(t *testing.T) {
+	st, _, h := setupTestServer(t)
+	token, _, err := st.CreateAPIToken("docs-admin", store.TokenRoleAdmin, nil)
+	if err != nil {
+		t.Fatalf("create token: %v", err)
+	}
+
+	rec := doRequest(h, http.MethodGet, "/api/v1/admin/docs/api", "", token)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("api docs status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	if strings.Contains(strings.ToLower(body), "cookie") || strings.Contains(body, "admin/login") || strings.Contains(body, "login_endpoint") {
+		t.Fatalf("API docs should be token-only without cookie/login references: %s", body)
+	}
+	var apiDocs struct {
+		Auth           string `json:"auth"`
+		TotalEndpoints int    `json:"total_endpoints"`
+		Categories     []struct {
+			Key       string `json:"key"`
+			Endpoints []struct {
+				Path       string `json:"path"`
+				Auth       string `json:"auth"`
+				MinRole    string `json:"min_role"`
+				Permission string `json:"permission"`
+			} `json:"endpoints"`
+		} `json:"categories"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &apiDocs); err != nil {
+		t.Fatalf("decode api docs: %v", err)
+	}
+	if !strings.Contains(apiDocs.Auth, "Authorization: Bearer") || apiDocs.TotalEndpoints != 88 || len(apiDocs.Categories) != 16 {
+		t.Fatalf("unexpected API docs summary: auth=%q total=%d categories=%d", apiDocs.Auth, apiDocs.TotalEndpoints, len(apiDocs.Categories))
+	}
+	foundEvolution, foundImageHost := false, false
+	for _, cat := range apiDocs.Categories {
+		if cat.Key == "evolution_works" && len(cat.Endpoints) == 8 {
+			foundEvolution = true
+		}
+		if cat.Key == "image_host" && len(cat.Endpoints) == 3 {
+			foundImageHost = true
+			for _, ep := range cat.Endpoints {
+				if ep.Path == "/admin/upload" && ep.MinRole != "管理" {
+					t.Errorf("upload min role = %q, want 管理", ep.MinRole)
+				}
+				if ep.Path == "/admin/image-host" && ep.MinRole != "管理" {
+					t.Errorf("image-host min role = %q, want 管理", ep.MinRole)
+				}
+			}
+		}
+	}
+	if !foundEvolution || !foundImageHost {
+		t.Fatalf("missing new docs categories: evolution=%v imageHost=%v", foundEvolution, foundImageHost)
+	}
+
+	rec = doRequest(h, http.MethodGet, "/api/v1/admin/docs/mcp", "", token)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("mcp docs status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if strings.Contains(strings.ToLower(rec.Body.String()), "cookie") {
+		t.Fatalf("MCP docs should not mention cookie auth: %s", rec.Body.String())
+	}
+	var mcpDocs struct {
+		AuthMethods   []string `json:"auth_methods"`
+		TotalTools    int      `json:"total_tools"`
+		ReadOnlyTools int      `json:"read_only_tools"`
+		WriteTools    int      `json:"write_tools"`
+		Categories    []struct {
+			Key   string `json:"key"`
+			Tools []struct {
+				Name    string `json:"name"`
+				MinRole string `json:"min_role"`
+			} `json:"tools"`
+		} `json:"categories"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &mcpDocs); err != nil {
+		t.Fatalf("decode mcp docs: %v", err)
+	}
+	if len(mcpDocs.AuthMethods) != 1 || !strings.Contains(mcpDocs.AuthMethods[0], "Bearer") ||
+		mcpDocs.TotalTools != 53 || mcpDocs.ReadOnlyTools != 23 || mcpDocs.WriteTools != 30 || len(mcpDocs.Categories) != 13 {
+		t.Fatalf("unexpected MCP docs summary: auth=%v total=%d read=%d write=%d categories=%d",
+			mcpDocs.AuthMethods, mcpDocs.TotalTools, mcpDocs.ReadOnlyTools, mcpDocs.WriteTools, len(mcpDocs.Categories))
+	}
+	foundMCPImageHost, foundMCPEvolution := false, false
+	for _, cat := range mcpDocs.Categories {
+		if cat.Key == "image_host" {
+			foundMCPImageHost = true
+			for _, tool := range cat.Tools {
+				if tool.Name == "upload_image" && tool.MinRole != "管理" {
+					t.Errorf("upload_image min role = %q, want 管理", tool.MinRole)
+				}
+			}
+		}
+		if cat.Key == "evolution_works" && len(cat.Tools) == 5 {
+			foundMCPEvolution = true
+		}
+	}
+	if !foundMCPImageHost || !foundMCPEvolution {
+		t.Fatalf("missing new MCP categories: imageHost=%v evolution=%v", foundMCPImageHost, foundMCPEvolution)
+	}
+
+	// OpenAPI must not mention cookie auth at all.
+	rec = doRequest(h, http.MethodGet, "/openapi.json", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("openapi status = %d", rec.Code)
+	}
+	if strings.Contains(strings.ToLower(rec.Body.String()), "cookie") {
+		t.Fatalf("OpenAPI should not mention cookie auth")
+	}
+	rec = doRequest(h, http.MethodPost, "/mcp", `{"jsonrpc":"2.0","id":1,"method":"ping"}`, "")
+	if rec.Code != http.StatusUnauthorized || strings.Contains(strings.ToLower(rec.Body.String()), "cookie") {
+		t.Fatalf("MCP unauthorized response should be token-only: status=%d body=%s", rec.Code, rec.Body.String())
+	}
 }

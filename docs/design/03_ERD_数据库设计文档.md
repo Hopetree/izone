@@ -25,6 +25,8 @@
 | `007_normalize_menu_link_icons.sql` | 规范化 `menu_links.icon`（去除历史 `fa-` 前缀） |
 | `008_api_tokens.sql` | 新增 API / MCP 访问令牌表 `api_tokens`（哈希、角色、过期时间、最近使用时间） |
 | `009_token_revoked_at.sql` | 为 `api_tokens` 新增 `revoked_at` 吊销时间字段，支持吊销保留记录 |
+| `010_evolution_works.sql` | 新增模型进化史作品表 `evolution_works`（作品元数据 + 单文件 HTML 正文），并迁入原静态作品种子数据 |
+| `011_image_host.sql` | 新增图床配置单例表 `image_host_config`（提供商 + JSON 配置） |
 
 ---
 
@@ -39,8 +41,8 @@ articles >──< tags  via article_tags (双向 CASCADE)
 
 articles (1) ──< article_daily_views (ON DELETE CASCADE)
 独立统计表：page_daily_views、daily_visitors、visit_hourly
-单例表：about_blog、site_config
-独立配置：friend_links、menu_links、notes
+单例表：about_blog、site_config、image_host_config
+独立配置：friend_links、menu_links、notes、evolution_works
 全文检索：articles_fts（虚表，content='articles'）
 ```
 
@@ -207,7 +209,37 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 
 索引：`idx_api_tokens_role(role)`；`token_hash` 唯一索引用于鉴权查询。
 
-### 3.15 `articles_fts` 全文检索
+### 3.15 `evolution_works` 模型进化史作品
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键（前台作品访问路径 `/evolution/{id}/`） |
+| title | TEXT | NOT NULL | 作品标题，≤10 个中文长度（英文字母按 0.5 计） |
+| work_date | TEXT | NOT NULL | 作品日期 `YYYY-MM-DD` |
+| platform | TEXT | NOT NULL DEFAULT '' | 输出平台 |
+| model | TEXT | NOT NULL DEFAULT '' | 输出模型 |
+| description | TEXT | NOT NULL DEFAULT '' | 作品说明，≤80 个中文长度（英文字母按 0.5 计） |
+| event_title | TEXT | NOT NULL DEFAULT '' | 事件标题（可选），≤20 个中文长度；需与 `event_date` 成对填写 |
+| event_date | TEXT | NOT NULL DEFAULT '' | 事件日期（可选）`YYYY-MM-DD` |
+| artifact_filename | TEXT | NOT NULL DEFAULT '' | 上传的作品 HTML 文件名（仅 `.html` / `.htm`） |
+| artifact_html | TEXT | NOT NULL | 单文件 HTML 作品完整内容（≤5MB），由 `/evolution/{id}/` 以 CSP sandbox 返回 |
+| created_at | TEXT | NOT NULL | 创建时间 |
+| updated_at | TEXT | NOT NULL | 更新时间 |
+
+索引：`idx_evolution_works_date(work_date DESC, id DESC)`。长度校验在应用层通过 `store.TextUnits` 完成（ASCII 计 0.5、非 ASCII 计 1）；迁移 010 包含原静态作品种子数据。
+
+### 3.16 `image_host_config` 图床配置单例
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK CHECK (id = 1) | 单例行 |
+| provider | TEXT | NOT NULL DEFAULT 'local' | 图床提供商：`local` / `s3` / `github` / `custom` |
+| config_data | TEXT | NOT NULL DEFAULT '{}' | 提供商配置 JSON 字符串（S3 的 secret_key、GitHub 的 token、custom 的 headers 等敏感字段读取接口会脱敏） |
+| updated_at | TEXT | NOT NULL | 最后更新时间 |
+
+默认无记录时视为 `local`（本地 `media/` 存储）。`POST /api/v1/admin/upload` 与 MCP `upload_image` 按当前配置上传并返回直接 URL 与 Markdown 链接。
+
+### 3.17 `articles_fts` 全文检索
 
 ```sql
 CREATE VIRTUAL TABLE articles_fts USING fts5(

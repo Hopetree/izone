@@ -758,3 +758,41 @@ html[data-theme="dark"] .cap-note {
   .cap-cat { width: auto; flex: 0 0 auto; padding: 6px 10px; gap: 6px; }
   .token-secret-info { grid-template-columns: 1fr; }
 }
+
+/* ---------- Evolution works / data table toolbar ---------- */
+.data-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.table-count { color: var(--adm-text-3); font-size: 12.5px; white-space: nowrap; }
+.field-counter { color: var(--adm-text-3); font-size: 12px; }
+.field-counter.is-over { color: #ef4444; font-weight: 600; }
+
+/* ---------- Image host page ---------- */
+.image-host-test-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--adm-border);
+  border-radius: 10px;
+  background: var(--adm-surface-2);
+}
+.image-host-test-result > div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.image-host-test-result span {
+  color: var(--adm-text-3);
+  font-size: 12px;
+}
+.image-host-test-result .ant-typography { margin: 0; word-break: break-all; }
+@media (max-width: 640px) {
+  .image-host-test-result > div { grid-template-columns: 1fr; gap: 2px; }
+}
