@@ -194,25 +194,26 @@ body {
 }
 .ant-menu { background: transparent !important; border-inline-end: 0 !important; }
 .ant-pro-sider-menu-footer { padding: 0 !important; }
+.ant-pro-sider-footer { padding: 0 !important; }
 
 /* ---------- Custom sidebar footer (theme switch + user actions) ---------- */
 .admin-sider-footer {
-  margin: 0 12px 12px;
-  padding: 12px 0 4px;
+  margin: 0 12px 6px;
+  padding: 10px 0 0;
   border-top: 1px solid var(--adm-border);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .admin-version {
-  align-self: center;
+  align-self: stretch;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--adm-border);
-  background: var(--adm-bg);
+  padding: 0;
+  border: none;
+  background: transparent;
   color: var(--adm-text-3);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10.5px;
