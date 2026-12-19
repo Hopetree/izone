@@ -14,17 +14,13 @@ TendCode 个人博客：**Go 单进程 + SQLite + Vue 3 公共前台 + React 管
 
 ## 页面预览
 
-| 文章详情 | 专题文章 |
+| 文章详情页 | 归档页 |
 | --- | --- |
-| ![文章详情](docs/screenshots/article-detail.jpg) | ![专题文章](docs/screenshots/subject-article.jpg) |
+| ![文章详情页](docs/screenshots/article-detail.jpg) | ![归档页](docs/screenshots/archive.jpg) |
 
-| 专题专栏 | 模型进化史 |
+| 友链页 | 管理员总览 |
 | --- | --- |
-| ![专题专栏](docs/screenshots/subjects.jpg) | ![模型进化史](docs/screenshots/evolution.jpg) |
-
-| 博客归档 | 管理后台登录 |
-| --- | --- |
-| ![博客归档](docs/screenshots/archive.jpg) | ![管理后台登录](docs/screenshots/admin-login.jpg) |
+| ![友链页](docs/screenshots/friends.jpg) | ![管理员总览](docs/screenshots/admin-dashboard.jpg) |
 
 ## 部署
 
