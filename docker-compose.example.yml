@@ -1,3 +1,7 @@
+# 部署参考模板（非正式配置，不直接作为生产编排使用）。
+# 使用方式：cp docker-compose.example.yml docker-compose.yml
+#            cp .env.example .env
+# 再按实际环境修改本地 docker-compose.yml 与 .env；docker-compose.yml 已被 .gitignore 忽略。
 services:
   izone:
     build:

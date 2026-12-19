@@ -17,6 +17,9 @@ log/
 *.log
 media/
 
+# Local deployment compose (copy from docker-compose.example.yml)
+/docker-compose.yml
+
 # OS / editors
 .DS_Store
 .idea/

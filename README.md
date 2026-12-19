@@ -114,17 +114,19 @@ python3 tools/import_legacy_mysql.py --sqlite data/izone.db
 
 > **`/cdn/...` 资源**：历史文章正文与部分文章封面引用 `/cdn/...`（绝对地址或相对路径），生产媒体备份只包含 `media/` 目录，不包含 `media/cdn/`。部署采用保留 Nginx/CDN 对 `/cdn/` 的原有代理/回源路由方案；后续新上传的图床图片也使用同一 `/cdn` 前缀访问（S3 图床的「公开访问域名」可填写带路径的同域地址，例如 `https://your-domain/cdn`）。旧每日 PV/UV 流水表不迁移，文章累计阅读量保留，新访问统计从切换后开始累计。
 
-## Docker Compose 部署
+## Docker Compose 部署（参考模板）
 
-推荐使用根目录的 `docker-compose.yml` 部署运行（多阶段镜像内嵌公共前台与管理后台，Alpine 非 root 运行，数据与媒体使用命名卷持久化）。
+根目录提供部署参考模板 `docker-compose.example.yml`，**不作为正式部署文件直接使用**。部署时复制为本地 `docker-compose.yml`（已加入 `.gitignore`，不提交）并按实际环境修改（多阶段镜像内嵌公共前台与管理后台，Alpine 非 root 运行，数据与媒体使用命名卷持久化）。
 
 ```bash
+cp docker-compose.example.yml docker-compose.yml
 cp .env.example .env   # 生产务必修改 IZONE_SECRET_KEY、IZONE_ADMIN_PASSWORD、IZONE_SITE_URL 等
 docker compose up -d --build
 docker compose ps
 docker compose logs -f izone
 ```
 
+- 复制后的本地 `docker-compose.yml` 可按部署环境自由调整（端口、卷、资源限制、网络等），不再提交到仓库。
 - 首次启动自动建表并创建管理员；`.env` 中的 `IZONE_SITE_URL`、`IZONE_SECRET_KEY`、`IZONE_ADMIN_*`、站点默认配置等会传入容器。
 - 宿主机映射端口由 `.env` 的 `IZONE_PORT` 控制（默认 `8000`）；容器内固定 `IZONE_ADDR=:8000`、`IZONE_DB_PATH=/app/data/izone.db`、`IZONE_MEDIA_DIR=/app/media`。
 - 持久化卷：`izone-data` 挂载 `/app/data`（SQLite 数据库），`izone-media` 挂载 `/app/media`（上传与媒体文件）；容器通过 `wget /robots.txt` 做健康检查，重启策略 `unless-stopped`。
@@ -162,7 +164,7 @@ admin/                          # React + Ant Design Pro 独立管理后台（ba
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
 tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 迁移脚本
 Dockerfile                      # 多阶段构建
-docker-compose.yml              # 推荐部署编排（izone 服务、命名卷持久化、健康检查）
+docker-compose.example.yml    # Docker Compose 部署参考模板（复制为本地 docker-compose.yml 后按需修改）
 VERSION                         # 版本号唯一来源（与管理后台显示及 git tag 一致）
 .github/workflows/ci.yml        # 版本校验 + 前端构建 + Go 测试 + 二进制构建
 ```
