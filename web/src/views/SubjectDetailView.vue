@@ -1,10 +1,16 @@
 <template>
   <div class="subject-page">
     <div v-if="notFound" class="container">
-      <div class="empty-state empty-state--large">
-        <img src="/static/blog/img/404.png" alt="404" />
-        <h2>文章不存在或已删除</h2>
-        <router-link class="btn btn--primary" to="/">返回首页</router-link>
+      <div class="state-page">
+        <EmptyState
+          code="404"
+          icon="file-text"
+          title="文章不存在或已删除"
+          description="这篇专题文章可能已被删除、移至草稿，或者链接中的地址有误。"
+        >
+          <router-link class="btn btn--primary" to="/"><AppIcon name="home" />返回首页</router-link>
+          <router-link class="btn" to="/subject/"><AppIcon name="book" />查看全部专题</router-link>
+        </EmptyState>
       </div>
     </div>
     <div v-else-if="article" class="subject-layout">
@@ -126,6 +132,7 @@ import { api } from '../api'
 import { site } from '../state'
 import { useMeta } from '../meta'
 import { formatDate, encodeSlug } from '../utils'
+import EmptyState from '../components/EmptyState.vue'
 import { enhanceArticle } from '../articleEnhance'
 
 const route = useRoute()

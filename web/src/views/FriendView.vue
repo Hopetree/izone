@@ -12,7 +12,10 @@
 
       <div v-if="items.length" class="friend-grid">
         <a v-for="friend in items" :key="friend.id" class="friend-card" :href="friend.home_url" target="_blank" rel="noopener">
-          <img class="friend-card__logo" :src="mediaUrl(friend.logo)" :alt="friend.name" loading="lazy" @error="fallbackImage($event, '/static/blog/img/friend.png')" />
+          <span class="friend-card__logo">
+            <AppIcon name="global" />
+            <img v-if="mediaUrl(friend.logo)" :src="mediaUrl(friend.logo)" :alt="friend.name" loading="lazy" @error="fallbackImage" />
+          </span>
           <div class="friend-card__info">
             <h3>{{ friend.name }}</h3>
             <p>{{ sliceText(friend.description, 42) }}</p>
@@ -20,7 +23,7 @@
           <AppIcon name="external-link" class="friend-card__arrow" />
         </a>
       </div>
-      <div v-else class="empty-state">暂无友链</div>
+      <EmptyState v-else compact icon="link" title="暂无友链" description="还没有展示中的友情链接，欢迎提交申请。" />
 
       <template v-if="hidden.length">
         <header class="section-head section-head--sub">
@@ -30,7 +33,10 @@
         </header>
         <div class="friend-grid friend-grid--muted">
           <div v-for="friend in hidden" :key="friend.id" class="friend-card" :data-href="friend.home_url">
-            <img class="friend-card__logo" :src="mediaUrl(friend.logo)" :alt="friend.name" loading="lazy" @error="fallbackImage($event, '/static/blog/img/friend.png')" />
+            <span class="friend-card__logo">
+            <AppIcon name="global" />
+            <img v-if="mediaUrl(friend.logo)" :src="mediaUrl(friend.logo)" :alt="friend.name" loading="lazy" @error="fallbackImage" />
+          </span>
             <div class="friend-card__info">
               <h3>{{ friend.name }}</h3>
               <p>{{ friend.not_show_reason || sliceText(friend.description, 42) }}</p>
@@ -47,6 +53,7 @@ import { ref, onMounted } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
 import { mediaUrl, sliceText, fallbackImage } from '../utils'
+import EmptyState from '../components/EmptyState.vue'
 
 const items = ref([])
 const hidden = ref([])

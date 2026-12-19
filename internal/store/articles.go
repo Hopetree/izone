@@ -710,10 +710,6 @@ func (s *Store) SaveArticle(a *AdminArticle, id int64) (int64, error) {
 	if a.Summary == "" {
 		a.Summary = truncateRunes(stripMarkdown(a.Body), 120)
 	}
-	if a.ImgLink == "" {
-		a.ImgLink = "article/default/default.png"
-	}
-
 	return func() (int64, error) {
 		var articleID int64
 		err := s.withTx(func(tx *sql.Tx) error {

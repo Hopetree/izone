@@ -42,10 +42,15 @@
 
     <div v-if="loading" class="loading-block">加载中...</div>
 
-    <div v-else-if="loadError" class="empty-state">
-      <p>{{ loadError }}</p>
-      <button type="button" class="btn btn--primary" style="margin-top: 14px" @click="load">重新加载</button>
-    </div>
+    <EmptyState
+      v-else-if="loadError"
+      compact
+      icon="warning"
+      title="作品加载失败"
+      :description="loadError"
+    >
+      <button type="button" class="btn btn--primary" @click="load"><AppIcon name="reload" />重新加载</button>
+    </EmptyState>
 
     <div v-else-if="filteredWorks.length" class="evolution-grid">
       <a
@@ -91,13 +96,16 @@
       </a>
     </div>
 
-    <div v-else class="empty-state empty-state--large">
-      <AppIcon name="experiment" />
-      <p>暂未上传模型进化史作品</p>
+    <EmptyState
+      v-else
+      :icon="selectedPlatform || selectedModel ? 'search' : 'experiment'"
+      :title="selectedPlatform || selectedModel ? '没有符合条件的作品' : '暂未上传模型进化史作品'"
+      :description="selectedPlatform || selectedModel ? '可以切换输出平台或输出模型查看其它作品。' : '后台创建并上传作品后会展示在这里。'"
+    >
       <button v-if="selectedPlatform || selectedModel" type="button" class="btn btn--primary" @click="clearFilters">
         清除筛选
       </button>
-    </div>
+    </EmptyState>
   </div>
 </template>
 
@@ -105,6 +113,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
+import EmptyState from '../components/EmptyState.vue'
 
 const works = ref([])
 const loading = ref(false)

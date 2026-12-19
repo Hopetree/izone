@@ -226,8 +226,9 @@ export default function CrudPage({ configKey }) {
           )
         }
         if (col.image) {
-          return val ? (
-            <Image src={mediaUrl(val)} width={36} height={36} style={{ objectFit: 'cover', borderRadius: 4 }} fallback="/static/blog/img/blog.png" />
+          const src = mediaUrl(val)
+          return src ? (
+            <Image src={src} width={36} height={36} style={{ objectFit: 'cover', borderRadius: 4 }} />
           ) : '-'
         }
         if (col.bool) {

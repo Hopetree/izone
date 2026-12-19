@@ -26,7 +26,7 @@ export default function ImageInput({ value, onChange, placeholder = '图片地�
           <Button icon={<UploadOutlined />}>上传</Button>
         </Upload>
       </Space.Compact>
-      {value ? (
+      {value && mediaUrl(value) ? (
         <div style={{ marginTop: 10 }}>
           {aspectRatio ? (
             <div className="image-input-ratio" style={{ aspectRatio }}>

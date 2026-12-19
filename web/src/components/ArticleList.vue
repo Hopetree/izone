@@ -2,7 +2,8 @@
   <div v-if="articles && articles.length" class="post-list">
     <article v-for="article in articles" :key="article.id" class="post-card">
       <router-link class="post-card__cover" :to="articleLink(article)">
-        <img class="article-img" :src="mediaUrl(article.img_link)" :alt="article.title" loading="lazy" decoding="async" @error="fallbackImage" />
+        <span class="media-placeholder" aria-hidden="true"><AppIcon name="book" /></span>
+        <img v-if="mediaUrl(article.img_link)" class="article-img" :src="mediaUrl(article.img_link)" :alt="article.title" loading="lazy" decoding="async" @error="fallbackImage" />
         <span v-if="article.is_top" class="post-badge"><AppIcon name="thumb-tack" />置顶</span>
       </router-link>
       <div class="post-card__body">
@@ -28,10 +29,11 @@
       </div>
     </article>
   </div>
-  <div v-else class="empty-state">暂时没有文章</div>
+  <EmptyState v-else compact icon="file-text" title="暂时没有文章" description="这里还没有发布内容，稍后再来看看。" />
 </template>
 
 <script setup>
+import EmptyState from './EmptyState.vue'
 import { mediaUrl, naturalTime, sliceText, encodeSlug, articleLink, fallbackImage } from '../utils'
 
 defineProps({

@@ -1,6 +1,16 @@
 <template>
   <div class="container">
-    <div class="page-layout">
+    <div v-if="notFound" class="state-page">
+      <EmptyState
+        code="404"
+        icon="folder"
+        title="分类不存在"
+        description="这个文章分类可能已被删除，或者链接地址有误。"
+      >
+        <router-link class="btn btn--primary" to="/"><AppIcon name="home" />返回首页</router-link>
+      </EmptyState>
+    </div>
+    <div v-else class="page-layout">
       <div class="page-main">
         <header class="section-head">
           <div class="section-head__main">
@@ -39,6 +49,7 @@ import { encodeSlug } from '../utils'
 import ArticleList from '../components/ArticleList.vue'
 import PageCut from '../components/PageCut.vue'
 import Sidebar from '../components/Sidebar.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()

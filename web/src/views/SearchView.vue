@@ -12,7 +12,8 @@
         <div v-else-if="query" class="post-list">
           <article v-for="item in items" :key="item.id" class="post-card">
             <router-link class="post-card__cover" :to="articleLink(item)">
-              <img class="article-img" :src="mediaUrl(item.img_link)" :alt="item.title" loading="lazy" @error="fallbackImage" />
+              <span class="media-placeholder" aria-hidden="true"><AppIcon name="book" /></span>
+              <img v-if="mediaUrl(item.img_link)" class="article-img" :src="mediaUrl(item.img_link)" :alt="item.title" loading="lazy" @error="fallbackImage" />
             </router-link>
             <div class="post-card__body">
               <div class="post-card__meta">
@@ -30,7 +31,13 @@
               </div>
             </div>
           </article>
-          <div v-if="!items.length" class="empty-state">没有找到相关文章</div>
+          <EmptyState
+            v-if="!items.length"
+            compact
+            icon="search"
+            title="没有找到相关文章"
+            description="换个关键词试试，或者缩短搜索内容。"
+          />
         </div>
         <PageCut :page="page" :pages="pages" @change="goPage" />
       </div>
@@ -47,6 +54,7 @@ import { useMeta } from '../meta'
 import { mediaUrl, naturalTime, articleLink, encodeSlug, fallbackImage } from '../utils'
 import PageCut from '../components/PageCut.vue'
 import Sidebar from '../components/Sidebar.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()

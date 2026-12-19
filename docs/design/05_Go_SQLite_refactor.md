@@ -56,6 +56,11 @@
    - `description` 语义调整为“作品创建背景”（例如为验证本次模型而创建），前台展示位置移到事件下方，并用迁移 `014_evolution_seed_background.sql` 将两个种子作品示例更新为创作背景；公共卡片移除“首屏 SVG · 单文件 HTML”标签、底部文件名与打开按钮，整张卡片可点击打开作品。
    - 专题文章三栏布局加宽：`subject-layout` 最大宽度从 1360px 提升到 1760px，左/中/右三栏调整为 272px / 自适应 / 268px，间距 24px；平板断点左栏 240px。
 
+11. **404 / 空状态重构与旧静态资源清理**：
+   - 新增 `web/src/components/EmptyState.vue`，按现有卡片/圆角/CSS 变量风格统一设计 404、文章/专题文章/分类/标签不存在、加载失败、空列表、无搜索结果、无便签、无专题、无作品等状态，提示信息与操作按钮统一为当前产品语言，不再使用旧版 404 位图。
+   - 删除旧静态资源 `web/public/static/blog/img/{404,blog,friend}.png` 以及旧默认媒体图 `media/{article,subject,friend}/default/default.png`（保留站点 favicon）；迁移 `015_clear_legacy_media_defaults.sql` 清理历史文章封面/专题封面/友链 Logo 的旧默认路径，前台与后台在无图或图片加载失败时显示主题化 CSS 占位，不再引用旧默认图。
+   - 申请友链页移除旧式 `window.alert` 与表情符号提示，改为弹窗内联错误提示与页面成功提示条。
+
 ## 4. 后续可选事项
 
 - 管理员密码修改页面与登录限流等安全增强。

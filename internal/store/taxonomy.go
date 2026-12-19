@@ -252,9 +252,6 @@ func (s *Store) GetSubject(id int64) (*Subject, error) {
 
 func (s *Store) SaveSubject(sub *Subject, id int64) (int64, error) {
 	now := Now()
-	if sub.CoverImage == "" {
-		sub.CoverImage = "subject/default/default.png"
-	}
 	if id > 0 {
 		_, err := s.DB.Exec(`UPDATE subjects SET name=?, description=?, sort_order=?, cover_image=?, updated_at=? WHERE id=?`,
 			sub.Name, sub.Description, sub.SortOrder, sub.CoverImage, now, id)

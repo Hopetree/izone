@@ -9,7 +9,8 @@
     <div v-if="subjects.length" class="subject-grid">
       <router-link v-for="subject in subjects" :key="subject.id" class="subject-card" :to="`/subject/${subject.id}/`">
         <div class="subject-card__cover">
-          <img :src="mediaUrl(subject.cover_image)" :alt="subject.name" loading="lazy" @error="fallbackImage" />
+          <span class="media-placeholder" aria-hidden="true"><AppIcon name="book" /></span>
+          <img v-if="mediaUrl(subject.cover_image)" :src="mediaUrl(subject.cover_image)" :alt="subject.name" loading="lazy" @error="fallbackImage" />
           <span class="subject-card__count">{{ subject.article_count }} 篇</span>
         </div>
         <div class="subject-card__body">
@@ -18,7 +19,7 @@
         </div>
       </router-link>
     </div>
-    <div v-else class="empty-state">暂无专题</div>
+    <EmptyState v-else compact icon="book" title="暂无专题" description="还没有创建专题专栏，稍后再来看看。" />
     <PageCut :page="page" :pages="pages" @change="goPage" />
   </div>
 </template>
@@ -30,6 +31,7 @@ import { api } from '../api'
 import { useMeta } from '../meta'
 import { mediaUrl, sliceText, fallbackImage } from '../utils'
 import PageCut from '../components/PageCut.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()

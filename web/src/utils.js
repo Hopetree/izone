@@ -1,7 +1,11 @@
+const LEGACY_DEFAULT_MEDIA = /^(?:\/?media\/)?(?:article|subject|friend)\/default\/default\.png$/i
+
 export function mediaUrl(path) {
-  if (!path) return '/static/blog/img/blog.png'
-  if (/^https?:\/\//i.test(path) || path.startsWith('/')) return path
-  return '/media/' + path.replace(/^\/+/, '')
+  if (!path) return ''
+  const raw = String(path).trim()
+  if (!raw || LEGACY_DEFAULT_MEDIA.test(raw)) return ''
+  if (/^https?:\/\//i.test(raw) || raw.startsWith('/')) return raw
+  return '/media/' + raw.replace(/^\/+/, '')
 }
 
 function parseDate(str) {
@@ -76,10 +80,11 @@ export function setMeta(name, content) {
   el.setAttribute('content', content || '')
 }
 
-export function fallbackImage(event, fallback = '/static/blog/img/blog.png') {
+export function fallbackImage(event) {
   const img = event?.target
   if (!img || img.dataset.fallbackApplied) return
   img.dataset.fallbackApplied = '1'
-  img.src = fallback
+  img.style.display = 'none'
+  img.setAttribute('aria-hidden', 'true')
 }
 

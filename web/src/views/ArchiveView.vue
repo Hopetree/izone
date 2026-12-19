@@ -31,7 +31,7 @@
             </div>
           </section>
         </div>
-        <div v-else-if="!loading" class="empty-state">暂时没有文章</div>
+        <EmptyState v-else-if="!loading" compact icon="history" title="暂时没有文章" description="归档中还没有已发布的文章。" />
         <PageCut :page="page" :pages="pages" @change="goPage" />
       </div>
       <Sidebar />
@@ -47,6 +47,7 @@ import { useMeta } from '../meta'
 import { articleLink, formatDate } from '../utils'
 import PageCut from '../components/PageCut.vue'
 import Sidebar from '../components/Sidebar.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()

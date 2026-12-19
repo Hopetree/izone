@@ -21,7 +21,13 @@
         <div class="note-card__foot"><span>查看全文</span><AppIcon name="arrow-right" /></div>
       </article>
     </div>
-    <div v-if="!loading && !filteredNotes.length" class="empty-state">暂时没有笔记</div>
+    <EmptyState
+      v-if="!loading && !filteredNotes.length"
+      compact
+      icon="edit"
+      title="暂时没有笔记"
+      :description="keyword.trim() ? '没有匹配的便签笔记，试试其他关键词。' : '这里还没有便签内容，可以到管理后台添加。'"
+    />
   </div>
 
   <div class="note-viewer" :class="{ active: !!activeNote }">
@@ -48,6 +54,7 @@ import { api } from '../api'
 import { useMeta } from '../meta'
 import { enhanceArticle } from '../articleEnhance'
 import { formatDate } from '../utils'
+import EmptyState from '../components/EmptyState.vue'
 
 const notes = ref([])
 const keyword = ref('')

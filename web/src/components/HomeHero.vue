@@ -2,7 +2,8 @@
   <section v-if="articles.length" class="hero-cards">
     <router-link v-for="a in cardArticles" :key="a.id" class="hero-card" :to="articleLink(a)">
       <div class="hero-card__cover">
-        <img :src="mediaUrl(a.img_link)" :alt="a.title" loading="eager" @error="fallbackImage" />
+        <span class="media-placeholder" aria-hidden="true"><AppIcon name="book" /></span>
+        <img v-if="mediaUrl(a.img_link)" :src="mediaUrl(a.img_link)" :alt="a.title" loading="eager" @error="fallbackImage" />
         <span class="hero-card__cat">{{ a.category?.name || '文章' }}</span>
       </div>
       <div class="hero-card__body">

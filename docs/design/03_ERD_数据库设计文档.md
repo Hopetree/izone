@@ -30,6 +30,7 @@
 | `012_evolution_cover.sql` | 为 `evolution_works` 新增 `cover_image` 封面字段，并为原静态种子作品回填首屏封面路径 |
 | `013_evolution_slug.sql` | 为 `evolution_works` 新增唯一 `slug` 访问标识，并按作品原文件名回填种子 slug |
 | `014_evolution_seed_background.sql` | 将原静态种子作品的 `description` 更新为创作背景说明（替代原作品内容描述） |
+| `015_clear_legacy_media_defaults.sql` | 清理文章/专题/友链中旧 Django 默认封面与 Logo 路径（改为空字符串，由前端 CSS 占位展示） |
 
 ---
 
@@ -85,7 +86,7 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 | name | TEXT | NOT NULL | 专题名称 |
 | description | TEXT | NOT NULL DEFAULT '' | 简介 |
 | sort_order | INTEGER | NOT NULL DEFAULT 99 | 排序值，越小越靠前 |
-| cover_image | TEXT | NOT NULL DEFAULT 'subject/default/default.png' | 封面图 |
+| cover_image | TEXT | NOT NULL DEFAULT 'subject/default/default.png' | 封面图（空表示无封面；旧默认图已由迁移 015 清理） |
 | created_at / updated_at | TEXT | NOT NULL | 时间 |
 
 > 原 `status` 字段已由迁移 005 删除。
@@ -111,7 +112,7 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 | title | TEXT | NOT NULL | 标题 |
 | summary | TEXT | NOT NULL DEFAULT '' | 摘要（留空时由正文提取） |
 | body | TEXT | NOT NULL | Markdown 正文 |
-| img_link | TEXT | NOT NULL DEFAULT 'article/default/default.png' | 封面图路径/URL（约定 5:3，推荐 500×300） |
+| img_link | TEXT | NOT NULL DEFAULT 'article/default/default.png' | 封面图路径/URL（约定 5:3，推荐 500×300；空表示无封面，旧默认图已由迁移 015 清理） |
 | created_at / updated_at | TEXT | NOT NULL | 时间（首次发布时刷新 created_at） |
 | views | INTEGER | NOT NULL DEFAULT 0 | 累计阅读量（统计批次异步累加） |
 | slug | TEXT | NOT NULL UNIQUE | URL 标识 |
@@ -152,7 +153,7 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 | name | TEXT | NOT NULL | 站点名称 |
 | description | TEXT | NOT NULL DEFAULT '' | 描述 |
 | link | TEXT | NOT NULL | 站点链接 |
-| logo | TEXT | NOT NULL DEFAULT 'friend/default/default.png' | Logo |
+| logo | TEXT | NOT NULL DEFAULT 'friend/default/default.png' | Logo（空表示无 Logo，旧默认图已由迁移 015 清理） |
 | created_at | TEXT | NOT NULL | 创建时间 |
 | is_active | INTEGER | NOT NULL DEFAULT 1 | 是否启用（在线申请写入 0 待审核） |
 | is_show | INTEGER | NOT NULL DEFAULT 1 | 是否正常展示（0 为隐藏/失联） |

@@ -180,9 +180,6 @@ func (s *Store) GetFriendLink(id int64) (*FriendLink, error) {
 }
 
 func (s *Store) SaveFriendLink(f *FriendLink, id int64) (int64, error) {
-	if f.Logo == "" {
-		f.Logo = "friend/default/default.png"
-	}
 	active, show := 0, 0
 	if f.IsActive {
 		active = 1
@@ -211,7 +208,7 @@ func (s *Store) DeleteFriendLink(id int64) error {
 // CreateFriendApplication inserts a pending friend link (is_active=0).
 func (s *Store) ApplyFriendLink(name, description, link string) (int64, error) {
 	res, err := s.DB.Exec(`INSERT INTO friend_links(name, description, link, logo, created_at, is_active, is_show, not_show_reason)
-		VALUES (?, ?, ?, 'friend/default/default.png', ?, 0, 1, '')`, name, description, link, Now())
+		VALUES (?, ?, ?, '', ?, 0, 1, '')`, name, description, link, Now())
 	if err != nil {
 		return 0, err
 	}

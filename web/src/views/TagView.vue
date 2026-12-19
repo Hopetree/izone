@@ -1,6 +1,17 @@
 <template>
   <div class="container">
-    <div class="page-layout">
+    <div v-if="notFound" class="state-page">
+      <EmptyState
+        code="404"
+        icon="tags"
+        title="标签不存在"
+        description="这个文章标签可能已被删除，或者链接地址有误。"
+      >
+        <router-link class="btn btn--primary" to="/"><AppIcon name="home" />返回首页</router-link>
+        <router-link class="btn" to="/tags/"><AppIcon name="tags" />查看全部标签</router-link>
+      </EmptyState>
+    </div>
+    <div v-else class="page-layout">
       <div class="page-main">
         <header class="section-head">
           <div class="section-head__main">
@@ -38,6 +49,7 @@ import { useMeta } from '../meta'
 import ArticleList from '../components/ArticleList.vue'
 import PageCut from '../components/PageCut.vue'
 import Sidebar from '../components/Sidebar.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -46,6 +58,7 @@ const articles = ref([])
 const loading = ref(false)
 const total = ref(0)
 const pages = ref(0)
+const notFound = ref(false)
 
 const slug = computed(() => route.params.slug)
 const page = computed(() => Math.max(1, parseInt(route.query.page || '1', 10) || 1))
@@ -65,7 +78,9 @@ async function load() {
     articles.value = res.articles.items || []
     total.value = res.articles.total
     pages.value = res.articles.pages
+    notFound.value = false
   } catch (e) {
+    if (e.status === 404) notFound.value = true
     articles.value = []
     console.error(e)
   } finally {
