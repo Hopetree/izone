@@ -133,7 +133,13 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 	if evoContent["multipart/form-data"] == nil || evoContent["application/json"] == nil {
 		t.Errorf("evolution work create should support multipart and json: %#v", evoContent)
 	}
-	if spec.Paths["/api/v1/admin/image-host"]["put"] == nil || spec.Paths["/evolution/{id}/"]["get"] == nil {
+	if evoWorkProps["slug"] == nil || evoInputProps["slug"] == nil {
+		t.Errorf("EvolutionWork schemas missing slug")
+	}
+	if spec.Paths["/api/v1/evolution-works/{slug}"]["get"] == nil {
+		t.Errorf("missing slug-based public evolution detail operation")
+	}
+	if spec.Paths["/api/v1/admin/image-host"]["put"] == nil || spec.Paths["/evolution/{slug}/"]["get"] == nil {
 		t.Errorf("missing image host or evolution artifact operation")
 	}
 	if spec.Paths["/api/v1/admin/upload"]["post"] == nil {

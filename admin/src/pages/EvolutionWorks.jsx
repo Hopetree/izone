@@ -10,6 +10,7 @@ import { mediaUrl } from '../utils'
 import ImageInput from '../components/ImageInput'
 
 const TITLE_LIMIT = 10
+const SLUG_PATTERN = /^[a-z0-9][a-z0-9._-]*$/
 const DESC_LIMIT = 80
 const EVENT_TITLE_LIMIT = 20
 const MAX_HTML_BYTES = 5 * 1024 * 1024
@@ -90,7 +91,7 @@ export default function EvolutionWorks() {
   const openCreate = () => {
     setEditing(null)
     form.resetFields()
-    form.setFieldsValue({ work_date: dayjs(), event_date: null, cover_image: '' })
+    form.setFieldsValue({ work_date: dayjs(), event_date: null, cover_image: '', slug: '' })
     setArtifactFile(null)
     setFileList([])
     setOpen(true)
@@ -104,6 +105,7 @@ export default function EvolutionWorks() {
       platform: record.platform,
       model: record.model,
       description: record.description,
+      slug: record.slug || '',
       cover_image: record.cover_image || '',
       event_title: record.event_title || '',
       event_date: record.event_date ? dayjs(record.event_date) : null,
@@ -125,6 +127,10 @@ export default function EvolutionWorks() {
     }
     setArtifactFile(file)
     setFileList([{ uid: file.uid, name: file.name, status: 'done' }])
+    if (!editing && !String(form.getFieldValue('slug') || '').trim()) {
+      const derived = name.replace(/\.(html?|htm)$/i, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120)
+      if (derived) form.setFieldsValue({ slug: derived })
+    }
     return false
   }
 
@@ -148,6 +154,7 @@ export default function EvolutionWorks() {
       return
     }
     const fd = new FormData()
+    fd.append('slug', (values.slug || '').trim())
     fd.append('title', (values.title || '').trim())
     fd.append('work_date', values.work_date ? values.work_date.format('YYYY-MM-DD') : '')
     fd.append('platform', (values.platform || '').trim())
@@ -217,7 +224,7 @@ export default function EvolutionWorks() {
       fixed: 'right',
       render: (_, record) => (
         <Space size={8}>
-          <a href={`/evolution/${record.id}/`} target="_blank" rel="noopener noreferrer">打开</a>
+          <a href={`/evolution/${encodeURIComponent(record.slug)}/`} target="_blank" rel="noopener noreferrer">打开</a>
           <a onClick={() => openEdit(record)}>编辑</a>
           <Popconfirm title={`确定删除《${record.title}》吗？`} onConfirm={() => remove(record)}>
             <a style={{ color: '#ff4d4f' }}>删除</a>
@@ -242,7 +249,7 @@ export default function EvolutionWorks() {
         columns={columns}
         dataSource={filtered}
         pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
-        scroll={{ x: 1360 }}
+        scroll={{ x: 1450 }}
         title={() => (
           <div className="data-table-toolbar">
             <Space wrap>
@@ -295,6 +302,23 @@ export default function EvolutionWorks() {
           >
             <Input placeholder="例如：鹈鹕骑自行车" />
           </Form.Item>
+          <Form.Item
+            name="slug"
+            label="访问 Slug"
+            rules={[{
+              validator: (_, value) => {
+                const v = String(value || '').trim()
+                if (!v) return Promise.resolve()
+                if (v.length > 120 || !SLUG_PATTERN.test(v)) {
+                  return Promise.reject(new Error('访问 Slug 仅支持小写字母、数字、点、横线和下划线，需以字母或数字开头，最长 120 字符'))
+                }
+                return Promise.resolve()
+              },
+            }]}
+            extra="前台访问地址：/evolution/{slug}/；建议直接使用作品 HTML 原文件名（去掉扩展名），仅小写字母、数字、点、横线、下划线且全局唯一；留空默认按作品文件名生成"
+          >
+            <Input placeholder="例如：pelican-riding-bicycle-2026-12-15-deepseek-v4.1-flash" />
+          </Form.Item>
           <div className="crud-form-grid">
             <Form.Item name="work_date" label="作品日期" rules={[{ required: true, message: '请选择作品日期' }]}>
               <DatePicker format="YYYY-MM-DD" style={{ width: '100%' }} />
@@ -309,11 +333,11 @@ export default function EvolutionWorks() {
           </div>
           <Form.Item
             name="description"
-            label="作品说明"
-            rules={[{ validator: limitValidator(DESC_LIMIT, '作品说明') }]}
+            label="创作背景（为什么创建这个作品）"
+            rules={[{ validator: limitValidator(DESC_LIMIT, '创作背景') }]}
             extra={<Counter value={descVal} max={DESC_LIMIT} />}
           >
-            <Input.TextArea rows={3} placeholder="简要描述作品内容与效果，最多 80 个中文长度（英文字母按 0.5 计）" />
+            <Input.TextArea rows={3} placeholder="例如：为了验证本次模型的 SVG 动画能力而创建的同题作品，最多 80 个中文长度（英文字母按 0.5 计）；前台展示在事件下方" />
           </Form.Item>
           <Form.Item
             name="cover_image"

@@ -556,7 +556,7 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "upload_image", Title: "上传图片到图床", Category: "image_host", CategoryLabel: "图床",
-		Description: "将 Base64 编码的图片（png/jpg/jpeg/gif/webp/ico，最大 20MB）上传到当前配置的图床（本地/S3/GitHub/自定义），同时返回可直接访问的 URL 与 Markdown 图片链接。",
+		Description: "将 Base64 编码的图片（png/jpg/jpeg/gif/webp/ico，最大 20MB）上传到当前配置的图床（本地/S3/GitHub/自定义），同时返回可直接访问的 URL 与 Markdown 图片链接；返回的 url 可直接用作模型进化史作品的 cover_image。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"filename":       mcpStringProp("原始文件名（用于识别扩展名，如 cover.png）"),
 			"content_base64": mcpStringProp("图片内容的 Base64 编码（可带 data:image/...;base64, 前缀）"),
@@ -566,56 +566,62 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "list_evolution_works", Title: "获取模型进化史作品列表", Category: "evolution_works", CategoryLabel: "模型进化史", ReadOnly: true,
-		Description: "获取模型进化史全部作品元数据，按作品日期倒序返回。",
+		Description: "获取模型进化史全部作品元数据，按作品日期倒序返回；每条包含后台记录 id、前台访问 slug、封面 cover_image、创作背景 description、关联事件等，不含 HTML 正文。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolListEvolutionWorks,
 	})
 	add(&mcpTool{
 		Name: "get_evolution_work", Title: "获取模型进化史作品详情", Category: "evolution_works", CategoryLabel: "模型进化史", ReadOnly: true,
-		Description: "按作品 ID 获取模型进化史作品元数据。",
-		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("作品 ID")}, "id"),
-		Run:         mcpToolGetEvolutionWork,
+		Description: "按前台访问 slug 获取单个模型进化史作品元数据（含封面 URL 与 HTML 文件名，不含 HTML 正文）；前台作品访问地址为 /evolution/{slug}/。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"slug": mcpStringProp("作品访问 slug（前台地址 /evolution/{slug}/ 中的标识，可从 list_evolution_works 返回的 slug 字段获取）"),
+		}, "slug"),
+		Run: mcpToolGetEvolutionWork,
 	})
 	add(&mcpTool{
 		Name: "create_evolution_work", Title: "创建模型进化史作品", Category: "evolution_works", CategoryLabel: "模型进化史",
-		Description: "创建模型进化史作品并保存单文件 HTML 内容。需先通过 upload_image 上传作品封面。标题最多 10 个中文长度，说明最多 80，事件标题最多 20（英文字母按 0.5 计）。",
+		Description: "创建模型进化史作品并保存单文件 HTML 作品。流程：先调用 upload_image 上传作品首屏封面的图片并取得返回的 url，再调用本工具填入 cover_image；作品 HTML 内容以完整文本传入 artifact_html。description 是作品创建背景（例如为了验证本次模型能力而创建的同题测试），不是画面内容描述，前台展示在事件下方。标题最多 10 个中文长度、创作背景最多 80、事件标题最多 20（英文字母按 0.5 计）。",
 		InputSchema: mcpObjectSchema(map[string]any{
-			"title":             mcpStringProp("作品标题，最多 10 个中文长度（英文字母按 0.5 计）"),
-			"work_date":         mcpStringProp("作品日期 YYYY-MM-DD"),
-			"platform":          mcpStringProp("输出平台"),
-			"model":             mcpStringProp("输出模型"),
-			"description":       mcpStringProp("作品说明，最多 80 个中文长度（英文字母按 0.5 计）"),
-			"event_title":       mcpStringProp("事件标题（可选），最多 20 个中文长度（英文字母按 0.5 计）；填写时需同时填写事件日期"),
-			"event_date":        mcpStringProp("事件日期（可选）YYYY-MM-DD；填写时需同时填写事件标题"),
-			"cover_image":       mcpStringProp("作品封面图 URL 或路径（先调用 upload_image 获取 url，建议使用作品首屏 SVG 一屏截图 16:10）"),
-			"artifact_filename": mcpStringProp("作品 HTML 文件名，默认 work.html"),
-			"artifact_html":     mcpStringProp("作品单文件 HTML 完整内容，最大 5MB"),
+			"slug":              mcpStringProp("前台访问 slug（可选）：建议直接使用作品 HTML 原文件名去掉扩展名，例如 pelican-riding-bicycle-2026-12-15.html 填 pelican-riding-bicycle-2026-12-15；仅允许小写字母、数字、点、横线、下划线且全局唯一；留空时自动按 artifact_filename 去掉扩展名生成"),
+			"title":             mcpStringProp("作品标题（必填）：展示在列表卡片上的作品名称，最多 10 个中文长度（英文字母按 0.5 计）"),
+			"work_date":         mcpStringProp("作品日期（必填）：该作品生成/提交的日期，格式 YYYY-MM-DD，列表按此日期倒序"),
+			"platform":          mcpStringProp("输出平台（必填）：生成该作品使用的平台或工具名称，例如 OpenCode、ZCode"),
+			"model":             mcpStringProp("输出模型（必填）：生成该作品使用的模型名称，例如 deepseek-v4.1-flash"),
+			"description":       mcpStringProp("创作背景（必填）：说明为什么创建这个作品（如为验证本次模型能力而创建的同题测试），不是对作品画面内容的描述；最多 80 个中文长度（英文字母按 0.5 计），前台在事件下方展示"),
+			"cover_image":       mcpStringProp("作品封面图（必填）：先调用 upload_image 上传作品首屏截图并填入其返回的 url；用于列表封面，按作品首屏完整一屏 SVG 效果展示（建议 16:10，如 1200×750）"),
+			"event_title":       mcpStringProp("关联事件标题（可选）：该作品对应的模型发布或行业事件名称，最多 20 个中文长度；填写时需同时填写 event_date"),
+			"event_date":        mcpStringProp("关联事件日期（可选）：事件发生日期，格式 YYYY-MM-DD；填写时需同时填写 event_title"),
+			"artifact_filename": mcpStringProp("作品 HTML 文件名（可选，默认 work.html）：原始单文件 HTML 文件名，用于记录和展示；slug 留空时会用该文件名去掉扩展名生成访问 slug"),
+			"artifact_html":     mcpStringProp("作品单文件 HTML 内容（必填）：完整 HTML 文本（可含内联 CSS/JS/SVG），最大 5MB；前台通过 /evolution/{slug}/ 以 CSP sandbox 打开"),
 		}, "title", "work_date", "platform", "model", "description", "cover_image", "artifact_html"),
 		Run: mcpToolCreateEvolutionWork,
 	})
 	add(&mcpTool{
 		Name: "update_evolution_work", Title: "更新模型进化史作品", Category: "evolution_works", CategoryLabel: "模型进化史",
-		Description: "按作品 ID 更新模型进化史作品，只需传入需要修改的字段；artifact_html 留空则保留原文件。",
+		Description: "按后台作品记录 id 更新模型进化史作品，只需传入要修改的字段，未传字段保持原值。可用 slug 修改前台访问标识（建议使用 HTML 原文件名去掉扩展名，全局唯一）；cover_image 传新的图床 URL，不传则保留原封面；artifact_html 不传则保留原 HTML 文件；description 表示作品创建背景。",
 		InputSchema: mcpObjectSchema(map[string]any{
-			"id":                mcpIntProp("作品 ID"),
-			"title":             mcpStringProp("作品标题，最多 10 个中文长度"),
-			"work_date":         mcpStringProp("作品日期 YYYY-MM-DD"),
-			"platform":          mcpStringProp("输出平台"),
-			"model":             mcpStringProp("输出模型"),
-			"description":       mcpStringProp("作品说明，最多 80 个中文长度"),
-			"event_title":       mcpStringProp("事件标题（可选），最多 20 个中文长度；传空字符串可清除事件"),
-			"event_date":        mcpStringProp("事件日期 YYYY-MM-DD；传空字符串可清除事件"),
-			"cover_image":       mcpStringProp("作品封面图 URL 或路径；不传则保留原封面"),
-			"artifact_filename": mcpStringProp("作品 HTML 文件名"),
-			"artifact_html":     mcpStringProp("新的作品单文件 HTML 内容；不传则保留原文件"),
+			"id":                mcpIntProp("作品记录 ID（必填）：后台管理记录主键，可从 list_evolution_works 返回的 id 获取；仅更新/删除使用，不是前台访问地址（前台使用 slug）"),
+			"slug":              mcpStringProp("新的前台访问 slug（可选）：仅允许小写字母、数字、点、横线、下划线且全局唯一；建议使用作品 HTML 原文件名去掉扩展名；不传则保持原值"),
+			"title":             mcpStringProp("新的作品标题（可选，最多 10 个中文长度，英文字母按 0.5 计）"),
+			"work_date":         mcpStringProp("新的作品日期（可选，格式 YYYY-MM-DD）"),
+			"platform":          mcpStringProp("新的输出平台名称（可选，如 OpenCode、ZCode）"),
+			"model":             mcpStringProp("新的输出模型名称（可选，如 deepseek-v4.1-flash）"),
+			"description":       mcpStringProp("新的创作背景（可选）：说明为什么创建该作品（不是作品画面描述），最多 80 个中文长度；前台展示在事件下方"),
+			"event_title":       mcpStringProp("新的事件标题（可选，最多 20 个中文长度）；要清除事件时需同时把 event_title 与 event_date 传为空字符串"),
+			"event_date":        mcpStringProp("新的事件日期（可选，YYYY-MM-DD）；要清除事件时需同时把 event_title 与 event_date 传为空字符串"),
+			"cover_image":       mcpStringProp("新的封面图 URL（可选）：先调用 upload_image 获取 url；不传则保留原封面图"),
+			"artifact_filename": mcpStringProp("新的作品 HTML 文件名（可选）：原始 HTML 文件名，用于展示与记录"),
+			"artifact_html":     mcpStringProp("新的作品单文件 HTML 内容（可选，最大 5MB）：完整 HTML 文本；不传则保留原 HTML 文件"),
 		}, "id"),
 		Run: mcpToolUpdateEvolutionWork,
 	})
 	add(&mcpTool{
 		Name: "delete_evolution_work", Title: "删除模型进化史作品", Category: "evolution_works", CategoryLabel: "模型进化史",
-		Description: "按作品 ID 删除模型进化史作品，操作不可恢复。",
-		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("作品 ID")}, "id"),
-		Run:         mcpToolDeleteEvolutionWork,
+		Description: "按后台作品记录 id 删除模型进化史作品及其 HTML 内容，操作不可恢复，删除后原前台访问 /evolution/{slug}/ 失效。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id": mcpIntProp("作品记录 ID（必填）：后台管理记录主键，可从 list_evolution_works 返回的 id 获取；不是前台访问 slug"),
+		}, "id"),
+		Run: mcpToolDeleteEvolutionWork,
 	})
 	return tools
 }
@@ -1857,11 +1863,14 @@ func mcpToolListEvolutionWorks(s *Server, _ map[string]any) (any, error) {
 }
 
 func mcpToolGetEvolutionWork(s *Server, args map[string]any) (any, error) {
-	id, err := mcpRequiredID(args)
+	slug, ok, err := mcpGetString(args, "slug")
 	if err != nil {
 		return nil, err
 	}
-	w, err := s.store.GetEvolutionWork(id)
+	if !ok || strings.TrimSpace(slug) == "" {
+		return nil, errors.New("参数 slug 必填")
+	}
+	w, err := s.store.GetEvolutionWorkBySlug(slug)
 	if err != nil {
 		return nil, err
 	}
@@ -1873,7 +1882,7 @@ func mcpToolGetEvolutionWork(s *Server, args map[string]any) (any, error) {
 
 func applyEvolutionWorkArgs(w *store.EvolutionWork, args map[string]any) error {
 	for key, target := range map[string]*string{
-		"title": &w.Title, "work_date": &w.WorkDate, "platform": &w.Platform, "model": &w.Model,
+		"slug": &w.Slug, "title": &w.Title, "work_date": &w.WorkDate, "platform": &w.Platform, "model": &w.Model,
 		"description": &w.Description, "event_title": &w.EventTitle, "event_date": &w.EventDate,
 		"cover_image": &w.CoverImage, "artifact_filename": &w.ArtifactFilename, "artifact_html": &w.ArtifactHTML,
 	} {

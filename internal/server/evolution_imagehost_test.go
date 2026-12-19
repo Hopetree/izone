@@ -69,6 +69,7 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	// Weighted length rules: ASCII letters count as 0.5 units.
 	htmlArtifact := "<!doctype html><html><body><h1>ok-evolution-artifact</h1></body></html>"
 	fields := map[string]string{
+		"slug":        "demo-evolution-test",
 		"title":       "abcdefghijklmnopqrst", // 20 ASCII = 10 units
 		"work_date":   "2026-12-19",
 		"platform":    "OpenCode",
@@ -106,6 +107,14 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	for k, v := range fields {
 		bad[k] = v
 	}
+	bad["slug"] = "Invalid Slug!"
+	if rec := doMultipart(h, http.MethodPost, "/api/v1/admin/evolution-works", adminToken, bad, "file", "demo.html", []byte(htmlArtifact)); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid slug status = %d, want 400 body=%s", rec.Code, rec.Body.String())
+	}
+	bad = map[string]string{}
+	for k, v := range fields {
+		bad[k] = v
+	}
 	bad["event_date"] = ""
 	if rec := doMultipart(h, http.MethodPost, "/api/v1/admin/evolution-works", adminToken, bad, "file", "demo.html", []byte(htmlArtifact)); rec.Code != http.StatusBadRequest {
 		t.Fatalf("unpaired event status = %d, want 400 body=%s", rec.Code, rec.Body.String())
@@ -118,6 +127,9 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	}
 	if rec := doMultipart(h, http.MethodPost, "/api/v1/admin/evolution-works", adminToken, fields, "file", "demo.htm", []byte(htmlArtifact)); rec.Code != http.StatusOK {
 		t.Fatalf("create evolution work status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if rec := doMultipart(h, http.MethodPost, "/api/v1/admin/evolution-works", adminToken, fields, "file", "demo2.htm", []byte(htmlArtifact)); rec.Code != http.StatusBadRequest {
+		t.Fatalf("duplicate slug status = %d, want 400 body=%s", rec.Code, rec.Body.String())
 	}
 
 	// Locate the created work via admin list.
@@ -138,17 +150,18 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	if created == nil {
 		t.Fatalf("created evolution work not found in admin list")
 	}
-	if created.Title != "abcdefghijklmnopqrst" || created.EventTitle != strings.Repeat("a", 40) || created.ArtifactFilename != "demo.htm" || created.CoverImage != fields["cover_image"] {
+	if created.Slug != fields["slug"] || created.Title != "abcdefghijklmnopqrst" || created.EventTitle != strings.Repeat("a", 40) || created.ArtifactFilename != "demo.htm" || created.CoverImage != fields["cover_image"] {
 		t.Fatalf("unexpected created work: %+v", created)
 	}
 	createdID := created.ID
+	createdSlug := created.Slug
 
 	// Public detail returns metadata only; artifact endpoint serves HTML in sandbox.
-	rec = doRequest(h, http.MethodGet, "/api/v1/evolution-works/"+jsonInt(createdID), "", "")
+	rec = doRequest(h, http.MethodGet, "/api/v1/evolution-works/"+createdSlug, "", "")
 	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "artifact_html") {
 		t.Fatalf("public detail status = %d body=%s", rec.Code, rec.Body.String())
 	}
-	rec = doRequest(h, http.MethodGet, "/evolution/"+jsonInt(createdID)+"/", "", "")
+	rec = doRequest(h, http.MethodGet, "/evolution/"+createdSlug+"/", "", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("artifact status = %d body=%s", rec.Code, rec.Body.String())
 	}
@@ -168,13 +181,13 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("update evolution work status = %d body=%s", rec.Code, rec.Body.String())
 	}
-	rec = doRequest(h, http.MethodGet, "/evolution/"+jsonInt(createdID)+"/", "", "")
+	rec = doRequest(h, http.MethodGet, "/evolution/"+createdSlug+"/", "", "")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "ok-evolution-artifact") {
 		t.Fatalf("artifact should be preserved after metadata update: status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	rec = doRequest(h, http.MethodGet, "/api/v1/evolution-works/"+jsonInt(createdID), "", "")
+	rec = doRequest(h, http.MethodGet, "/api/v1/evolution-works/"+createdSlug, "", "")
 	var updated store.EvolutionWork
-	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil || updated.Title != "更新后的作品" || updated.EventTitle != "" || updated.ArtifactFilename != "demo.htm" || updated.CoverImage != fields["cover_image"] {
+	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil || updated.Slug != createdSlug || updated.Title != "更新后的作品" || updated.EventTitle != "" || updated.ArtifactFilename != "demo.htm" || updated.CoverImage != fields["cover_image"] {
 		t.Fatalf("updated detail = %s err=%v", rec.Body.String(), err)
 	}
 
@@ -182,10 +195,10 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/evolution-works/"+jsonInt(createdID), "", adminToken); rec.Code != http.StatusOK {
 		t.Fatalf("delete evolution work status = %d body=%s", rec.Code, rec.Body.String())
 	}
-	if rec := doRequest(h, http.MethodGet, "/evolution/"+jsonInt(createdID)+"/", "", ""); rec.Code != http.StatusNotFound {
+	if rec := doRequest(h, http.MethodGet, "/evolution/"+createdSlug+"/", "", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("artifact after delete status = %d, want 404", rec.Code)
 	}
-	if rec := doRequest(h, http.MethodGet, "/api/v1/evolution-works/"+jsonInt(createdID), "", ""); rec.Code != http.StatusNotFound {
+	if rec := doRequest(h, http.MethodGet, "/api/v1/evolution-works/"+createdSlug, "", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("detail after delete status = %d, want 404", rec.Code)
 	}
 }
@@ -403,10 +416,10 @@ func TestMCPEvolutionWorkCoverFlow(t *testing.T) {
 			Message string `json:"message"`
 		} `json:"error"`
 	}
-	callTool := func(id int, args map[string]any) (mcpCallResult, string) {
+	callTool := func(id int, name string, args map[string]any) (mcpCallResult, string) {
 		payload, _ := json.Marshal(map[string]any{
 			"jsonrpc": "2.0", "id": id, "method": "tools/call",
-			"params": map[string]any{"name": "create_evolution_work", "arguments": args},
+			"params": map[string]any{"name": name, "arguments": args},
 		})
 		rec := doRequest(h, http.MethodPost, "/mcp", string(payload), adminToken)
 		if rec.Code != http.StatusOK {
@@ -423,11 +436,11 @@ func TestMCPEvolutionWorkCoverFlow(t *testing.T) {
 		return resp, text
 	}
 	baseArgs := map[string]any{
-		"title": "MCP 作品", "work_date": "2026-12-19", "platform": "OpenCode", "model": "demo-model",
-		"description": "通过 MCP 创建的作品", "artifact_html": "<html><body>mcp-evo</body></html>",
+		"slug": "mcp-evolution-cover-flow", "title": "MCP 作品", "work_date": "2026-12-19", "platform": "OpenCode", "model": "demo-model",
+		"description": "为了验证本次模型能力而通过 MCP 创建的同题作品", "artifact_html": "<html><body>mcp-evo</body></html>",
 	}
 	// Missing cover_image must be rejected by validation.
-	resp, _ := callTool(21, baseArgs)
+	resp, _ := callTool(21, "create_evolution_work", baseArgs)
 	if resp.Error == nil && !resp.Result.IsError {
 		t.Fatalf("create_evolution_work without cover_image should fail")
 	}
@@ -443,18 +456,22 @@ func TestMCPEvolutionWorkCoverFlow(t *testing.T) {
 		t.Fatalf("decode upload result: %v body=%s", err, uploadRec.Body.String())
 	}
 	baseArgs["cover_image"] = upload.URL
-	resp, text := callTool(22, baseArgs)
+	resp, text := callTool(22, "create_evolution_work", baseArgs)
 	if resp.Error != nil || resp.Result.IsError {
 		t.Fatalf("create_evolution_work with cover_image failed: %+v text=%s", resp, text)
 	}
 	var created store.EvolutionWork
-	if err := json.Unmarshal([]byte(text), &created); err != nil || created.ID <= 0 || created.CoverImage != upload.URL {
+	if err := json.Unmarshal([]byte(text), &created); err != nil || created.ID <= 0 || created.Slug != "mcp-evolution-cover-flow" || created.CoverImage != upload.URL {
 		t.Fatalf("unexpected mcp evolution create result: %s err=%v", text, err)
 	}
-	rec := doRequest(h, http.MethodGet, "/api/v1/admin/evolution-works/"+jsonInt(created.ID), "", adminToken)
+	// get_evolution_work resolves by public slug instead of ID.
+	getResp, getText := callTool(23, "get_evolution_work", map[string]any{"slug": created.Slug})
+	if getResp.Error != nil || getResp.Result.IsError {
+		t.Fatalf("get_evolution_work by slug failed: %+v text=%s", getResp, getText)
+	}
 	var detail store.EvolutionWork
-	if err := json.Unmarshal(rec.Body.Bytes(), &detail); err != nil || detail.CoverImage != upload.URL {
-		t.Fatalf("stored cover mismatch: %s err=%v", rec.Body.String(), err)
+	if err := json.Unmarshal([]byte(getText), &detail); err != nil || detail.ID != created.ID || detail.CoverImage != upload.URL || detail.Description != baseArgs["description"] {
+		t.Fatalf("stored work mismatch: %s err=%v", getText, err)
 	}
 	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/evolution-works/"+jsonInt(created.ID), "", adminToken); rec.Code != http.StatusOK {
 		t.Fatalf("cleanup evolution work status = %d", rec.Code)

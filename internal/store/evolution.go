@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -15,8 +17,11 @@ const (
 	EvolutionArtifactMaxBytes = 5 << 20
 )
 
+var evolutionSlugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,119}$`)
+
 type EvolutionWork struct {
 	ID               int64  `json:"id"`
+	Slug             string `json:"slug"`
 	Title            string `json:"title"`
 	WorkDate         string `json:"work_date"`
 	Platform         string `json:"platform"`
@@ -46,7 +51,18 @@ func TextUnits(s string) float64 {
 	return units
 }
 
+func slugFromArtifactFilename(filename string) string {
+	base := strings.TrimSpace(filepath.Base(strings.TrimSpace(filename)))
+	if base == "" || base == "." {
+		return ""
+	}
+	ext := filepath.Ext(base)
+	base = strings.TrimSuffix(base, ext)
+	return strings.ToLower(strings.TrimSpace(base))
+}
+
 func NormalizeEvolutionWork(w *EvolutionWork) {
+	w.Slug = strings.ToLower(strings.TrimSpace(w.Slug))
 	w.Title = strings.TrimSpace(w.Title)
 	w.WorkDate = strings.TrimSpace(w.WorkDate)
 	w.Platform = strings.TrimSpace(w.Platform)
@@ -56,6 +72,9 @@ func NormalizeEvolutionWork(w *EvolutionWork) {
 	w.EventDate = strings.TrimSpace(w.EventDate)
 	w.CoverImage = strings.TrimSpace(w.CoverImage)
 	w.ArtifactFilename = strings.TrimSpace(w.ArtifactFilename)
+	if w.Slug == "" {
+		w.Slug = slugFromArtifactFilename(w.ArtifactFilename)
+	}
 }
 
 func validDateString(s string) bool {
@@ -67,6 +86,12 @@ func validDateString(s string) bool {
 }
 
 func ValidateEvolutionWork(w *EvolutionWork) error {
+	if w.Slug == "" {
+		return errors.New("访问 slug 不能为空（可留空自动使用作品原文件名去掉扩展名）")
+	}
+	if !evolutionSlugPattern.MatchString(w.Slug) {
+		return errors.New("访问 slug 仅支持小写字母、数字、点、横线和下划线，且需以字母或数字开头，最长 120 字符")
+	}
 	if w.Title == "" {
 		return errors.New("作品标题不能为空")
 	}
@@ -83,10 +108,10 @@ func ValidateEvolutionWork(w *EvolutionWork) error {
 		return errors.New("输出模型不能为空")
 	}
 	if w.Description == "" {
-		return errors.New("作品说明不能为空")
+		return errors.New("创作背景不能为空")
 	}
 	if TextUnits(w.Description) > EvolutionDescriptionLimit+1e-9 {
-		return fmt.Errorf("作品说明不能超过 %.0f 个中文长度（英文字母按 0.5 计）", EvolutionDescriptionLimit)
+		return fmt.Errorf("创作背景不能超过 %.0f 个中文长度（英文字母按 0.5 计）", EvolutionDescriptionLimit)
 	}
 	if w.EventTitle != "" || w.EventDate != "" {
 		if w.EventTitle == "" {
@@ -114,11 +139,11 @@ func ValidateEvolutionWork(w *EvolutionWork) error {
 	return nil
 }
 
-const evolutionWorkSelect = `SELECT id, title, work_date, platform, model, description, event_title, event_date, cover_image, artifact_filename, created_at, updated_at FROM evolution_works`
+const evolutionWorkSelect = `SELECT id, slug, title, work_date, platform, model, description, event_title, event_date, cover_image, artifact_filename, created_at, updated_at FROM evolution_works`
 
 func scanEvolutionWork(scan func(dest ...any) error) (EvolutionWork, error) {
 	var w EvolutionWork
-	err := scan(&w.ID, &w.Title, &w.WorkDate, &w.Platform, &w.Model, &w.Description, &w.EventTitle, &w.EventDate, &w.CoverImage, &w.ArtifactFilename, &w.CreatedAt, &w.UpdatedAt)
+	err := scan(&w.ID, &w.Slug, &w.Title, &w.WorkDate, &w.Platform, &w.Model, &w.Description, &w.EventTitle, &w.EventDate, &w.CoverImage, &w.ArtifactFilename, &w.CreatedAt, &w.UpdatedAt)
 	return w, err
 }
 
@@ -151,6 +176,26 @@ func (s *Store) GetEvolutionWork(id int64) (*EvolutionWork, error) {
 	return &w, nil
 }
 
+func (s *Store) GetEvolutionWorkBySlug(slug string) (*EvolutionWork, error) {
+	row := s.DB.QueryRow(evolutionWorkSelect+` WHERE slug = ?`, strings.ToLower(strings.TrimSpace(slug)))
+	w, err := scanEvolutionWork(row.Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &w, nil
+}
+
+func (s *Store) evolutionSlugTaken(slug string, excludeID int64) (bool, error) {
+	var n int
+	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM evolution_works WHERE slug = ? AND id <> ?`, slug, excludeID).Scan(&n); err != nil {
+		return false, err
+	}
+	return n > 0, nil
+}
+
 func (s *Store) GetEvolutionWorkArtifact(id int64) (filename, html string, err error) {
 	err = s.DB.QueryRow(`SELECT artifact_filename, artifact_html FROM evolution_works WHERE id = ?`, id).Scan(&filename, &html)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -164,10 +209,15 @@ func (s *Store) CreateEvolutionWork(w *EvolutionWork) (int64, error) {
 	if err := ValidateEvolutionWork(w); err != nil {
 		return 0, err
 	}
+	if taken, err := s.evolutionSlugTaken(w.Slug, 0); err != nil {
+		return 0, err
+	} else if taken {
+		return 0, errors.New("访问 slug 已存在，请更换")
+	}
 	now := Now()
-	res, err := s.DB.Exec(`INSERT INTO evolution_works(title, work_date, platform, model, description, event_title, event_date, cover_image, artifact_filename, artifact_html, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.CoverImage, w.ArtifactFilename, w.ArtifactHTML, now, now)
+	res, err := s.DB.Exec(`INSERT INTO evolution_works(slug, title, work_date, platform, model, description, event_title, event_date, cover_image, artifact_filename, artifact_html, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		w.Slug, w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.CoverImage, w.ArtifactFilename, w.ArtifactHTML, now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -179,8 +229,13 @@ func (s *Store) UpdateEvolutionWork(w *EvolutionWork, id int64) error {
 	if err := ValidateEvolutionWork(w); err != nil {
 		return err
 	}
-	res, err := s.DB.Exec(`UPDATE evolution_works SET title=?, work_date=?, platform=?, model=?, description=?, event_title=?, event_date=?, cover_image=?, artifact_filename=?, artifact_html=?, updated_at=? WHERE id=?`,
-		w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.CoverImage, w.ArtifactFilename, w.ArtifactHTML, Now(), id)
+	if taken, err := s.evolutionSlugTaken(w.Slug, id); err != nil {
+		return err
+	} else if taken {
+		return errors.New("访问 slug 已存在，请更换")
+	}
+	res, err := s.DB.Exec(`UPDATE evolution_works SET slug=?, title=?, work_date=?, platform=?, model=?, description=?, event_title=?, event_date=?, cover_image=?, artifact_filename=?, artifact_html=?, updated_at=? WHERE id=?`,
+		w.Slug, w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.CoverImage, w.ArtifactFilename, w.ArtifactHTML, Now(), id)
 	if err != nil {
 		return err
 	}

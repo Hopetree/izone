@@ -847,3 +847,18 @@ html[data-theme="dark"] .cap-note {
   height: 100%;
   object-fit: contain;
 }
+
+.evo-slug-cell {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.evo-slug-cell a {
+  color: var(--adm-accent-strong);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.evo-slug-cell span {
+  color: var(--adm-text-3);
+  font-size: 11px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}

@@ -607,43 +607,46 @@ func oaSchemas() map[string]any {
 	}, "body"))
 
 	set("EvolutionWork", oaObj("模型进化史作品元数据", map[string]any{
-		"id":                oaInt("作品 ID（前台访问 /evolution/{id}/）"),
+		"id":                oaInt("作品记录 ID（后台管理用；前台访问使用 slug）"),
+		"slug":              oaStr("前台访问 slug，对应 /evolution/{slug}/；建议使用作品 HTML 原文件名去掉扩展名，仅小写字母、数字、点、横线、下划线，全局唯一"),
 		"title":             oaStr("作品标题，最多 10 个中文长度（英文字母按 0.5 计）"),
 		"work_date":         oaStr("作品日期 YYYY-MM-DD"),
-		"platform":          oaStr("输出平台"),
-		"model":             oaStr("输出模型"),
-		"description":       oaStr("作品说明，最多 80 个中文长度（英文字母按 0.5 计）"),
-		"event_title":       oaStr("事件标题（可选），最多 20 个中文长度（英文字母按 0.5 计）"),
-		"event_date":        oaStr("事件日期（可选）YYYY-MM-DD"),
+		"platform":          oaStr("输出平台，如 OpenCode、ZCode"),
+		"model":             oaStr("输出模型，如 deepseek-v4.1-flash"),
+		"description":       oaStr("创作背景：说明为什么创建这个作品（如为验证本次模型能力而创建的同题测试），不是对作品画面的描述，最多 80 个中文长度；前台展示在事件下方"),
+		"event_title":       oaStr("关联事件标题（可选），最多 20 个中文长度（英文字母按 0.5 计）"),
+		"event_date":        oaStr("关联事件日期（可选）YYYY-MM-DD"),
 		"cover_image":       oaStr("作品封面图 URL/路径（作品首屏 SVG 一屏截图，列表按 16:10 完整展示）"),
-		"artifact_filename": oaStr("上传的作品 HTML 文件名"),
+		"artifact_filename": oaStr("上传的作品 HTML 原文件名"),
 		"created_at":        oaStr("创建时间"),
 		"updated_at":        oaStr("更新时间"),
-	}, "id", "title", "work_date", "platform", "model", "description", "cover_image"))
+	}, "id", "slug", "title", "work_date", "platform", "model", "description", "cover_image"))
 	set("EvolutionWorkListResponse", oaObj("模型进化史作品列表响应", map[string]any{
 		"items": oaArrayRef("EvolutionWork", "按作品日期倒序排列的作品元数据"),
 		"total": oaInt("作品总数"),
 	}, "items", "total"))
 	set("EvolutionWorkInput", oaObj("模型进化史作品创建/更新字段（JSON 请求体）", map[string]any{
+		"slug":              oaStr("前台访问 slug（可选）：建议直接使用作品 HTML 原文件名去掉扩展名，如 pelican-riding-bicycle-2026-12-15.html → pelican-riding-bicycle-2026-12-15；仅允许小写字母、数字、点、横线、下划线且全局唯一；创建时留空自动按 artifact_filename 生成，更新时留空保留原值"),
 		"title":             oaStr("作品标题，必填，最多 10 个中文长度（英文字母按 0.5 计）"),
-		"work_date":         oaStr("作品日期，必填，格式 YYYY-MM-DD"),
-		"platform":          oaStr("输出平台，必填"),
-		"model":             oaStr("输出模型，必填"),
-		"description":       oaStr("作品说明，必填，最多 80 个中文长度（英文字母按 0.5 计）"),
+		"work_date":         oaStr("作品日期，必填，格式 YYYY-MM-DD，列表按此日期倒序"),
+		"platform":          oaStr("输出平台，必填，如 OpenCode、ZCode"),
+		"model":             oaStr("输出模型，必填，如 deepseek-v4.1-flash"),
+		"description":       oaStr("创作背景，必填：说明为什么创建这个作品（如为验证本次模型能力而创建的同题测试），不是对作品画面的描述，最多 80 个中文长度（英文字母按 0.5 计）；前台展示在事件下方"),
 		"event_title":       oaStr("事件标题（可选，最多 20 个中文长度）；填写时需与 event_date 成对"),
 		"event_date":        oaStr("事件日期（可选，YYYY-MM-DD）；填写时需与 event_title 成对"),
 		"cover_image":       oaStr("作品封面图 URL/路径，必填（可先调用 /api/v1/admin/upload 上传作品首屏 SVG 封面图）；更新时留空保留原封面"),
-		"artifact_filename": oaStr("作品 HTML 文件名，默认 work.html"),
+		"artifact_filename": oaStr("作品 HTML 原文件名，默认 work.html；slug 留空时用于生成访问 slug"),
 		"artifact_html":     oaStr("作品单文件 HTML 完整内容，最大 5MB；JSON 创建时必填（或改用 multipart 上传 file）"),
 	}, "title", "work_date", "platform", "model", "description", "cover_image"))
 	set("EvolutionWorkMultipart", oaObj("模型进化史作品 multipart/form-data 字段（file 与 JSON artifact_html 二选一）", map[string]any{
+		"slug":        oaStr("前台访问 slug（可选）：建议直接使用 HTML 原文件名去掉扩展名；仅允许小写字母、数字、点、横线、下划线且全局唯一；创建时留空按上传文件名生成，更新时留空保留原值"),
 		"title":       oaStr("作品标题，最多 10 个中文长度"),
 		"work_date":   oaStr("作品日期 YYYY-MM-DD"),
-		"platform":    oaStr("输出平台"),
-		"model":       oaStr("输出模型"),
-		"description": oaStr("作品说明，最多 80 个中文长度"),
-		"event_title": oaStr("事件标题（可选），最多 20 个中文长度"),
-		"event_date":  oaStr("事件日期（可选）YYYY-MM-DD"),
+		"platform":    oaStr("输出平台，如 OpenCode、ZCode"),
+		"model":       oaStr("输出模型，如 deepseek-v4.1-flash"),
+		"description": oaStr("创作背景：说明为什么创建该作品（不是画面描述），最多 80 个中文长度；前台展示在事件下方"),
+		"event_title": oaStr("事件标题（可选），最多 20 个中文长度；需与 event_date 成对"),
+		"event_date":  oaStr("事件日期（可选）YYYY-MM-DD；需与 event_title 成对"),
 		"cover_image": oaStr("作品封面图 URL/路径，必填（可先通过 /api/v1/admin/upload 上传）；更新时留空保留原封面"),
 		"file":        map[string]any{"type": "string", "format": "binary", "description": "作品单文件 HTML 文件（.html/.htm，≤5MB）；更新时不上传则保留原文件"},
 	}, "title", "work_date", "platform", "model", "description", "cover_image"))
@@ -968,10 +971,16 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 		}
 	case "GET /api/v1/evolution-works":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("模型进化史作品元数据列表（按作品日期倒序）", oaRef("EvolutionWorkListResponse"))}}
-	case "GET /api/v1/evolution-works/{id}":
-		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("模型进化史作品元数据", oaRef("EvolutionWork"))}}
-	case "GET /evolution/{id}/":
-		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("模型进化史单文件 HTML 作品（CSP sandbox 隔离）", "text/html", oaStr("HTML 文档"))}}
+	case "GET /api/v1/evolution-works/{slug}":
+		return &oaOpDetails{
+			Parameters: []map[string]any{{"name": "slug", "in": "path", "required": true, "description": "作品访问 slug（建议使用作品 HTML 原文件名去掉扩展名）", "schema": map[string]any{"type": "string"}}},
+			Responses:  map[string]any{"200": oaJSONResp("模型进化史作品元数据（含访问 slug、封面与创作背景）", oaRef("EvolutionWork"))},
+		}
+	case "GET /evolution/{slug}/":
+		return &oaOpDetails{
+			Parameters: []map[string]any{{"name": "slug", "in": "path", "required": true, "description": "作品访问 slug（/evolution/{slug}/ 的稳定访问标识）", "schema": map[string]any{"type": "string"}}},
+			Responses:  map[string]any{"200": oaRawResp("模型进化史单文件 HTML 作品（CSP sandbox 隔离）", "text/html", oaStr("HTML 文档"))},
+		}
 	case "GET /api/v1/admin/evolution-works":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("模型进化史作品元数据列表（按作品日期倒序）", oaRef("EvolutionWorkListResponse"))}}
 	case "POST /api/v1/admin/evolution-works":

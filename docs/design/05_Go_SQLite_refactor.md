@@ -17,7 +17,7 @@
 
 保留：
 - 文章/分类/标签、专题 → 主题 → 文章层级、归档、搜索、标签云、关于、友链展示与在线申请、便签笔记、个人外链、导航菜单。
-- 模型进化史：作品元数据、首屏封面与单文件 HTML 作品存储于数据库 `evolution_works` 表并由后台上传维护，Go 提供沙箱化 `/evolution/<id>/` 访问，前台展示首屏封面卡片并支持按输出平台/模型筛选。
+- 模型进化史：作品元数据、首屏封面与单文件 HTML 作品存储于数据库 `evolution_works` 表并由后台上传维护，作品使用独立 `slug` 访问（`/evolution/<slug>/`），Go 提供沙箱化访问，前台展示首屏封面卡片并支持按输出平台/模型筛选。
 - RSS `/feed/`、Sitemap `/sitemap.xml`、robots、媒体文件服务。
 - REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，53 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
 
@@ -42,7 +42,7 @@
    - 管理后台新增「开发与对接」菜单：访问令牌 `/admin/tokens`、接口文档 `/admin/api-docs`、MCP 对接 `/admin/mcp-docs`；文档页统一使用「对接方式 + 分类侧栏 + 能力清单表格（名称/分类/用途/权限/最低角色）」展示，用途列完整换行不省略，接口与 MCP 能力均按资源维度独立分类（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等），接口元数据与 MCP 工具同源生成；
    - 面向 AI Agent 新增 `GET /openapi.json`（OpenAPI 3.0.3，亦支持 `/api/v1/openapi.json`），包含 88 个操作（57 个路径）的请求参数、请求体、响应结构、仅 `BearerToken` 的认证安全方案与 70 个带字段说明的 Schema；调用令牌支持过期、轮换与吊销，管理后台支持按角色/状态筛选、创建、轮换、吊销、删除；人类文档与 Agent 文档实现分层，接口/MCP 文档仅展示访问令牌认证。
 7. **模型进化史与图床**：
-   - 模型进化史迁移 `010_evolution_works.sql`：删除 `web/public/static/evolution/` 静态资源，作品元数据与单文件 HTML 正文存数据库并迁入原静态作品种子；字段含标题（≤10 中文长度）、作品日期、输出平台、输出模型、说明（≤80）、可选事件标题（≤20）/事件日期（英文字母按 0.5 计）；新增公开列表/详情、后台 multipart/JSON 上传 CRUD（文件 `.html`/`.htm` ≤5MB）、`/evolution/<id>/` CSP sandbox 作品访问与 5 个 MCP 工具；前台改为调用 `/api/v1/evolution-works` 并按输出平台/模型筛选。
+   - 模型进化史迁移 `010_evolution_works.sql`：删除 `web/public/static/evolution/` 静态资源，作品元数据与单文件 HTML 正文存数据库并迁入原静态作品种子；字段含标题（≤10 中文长度）、作品日期、输出平台、输出模型、说明（≤80）、可选事件标题（≤20）/事件日期（英文字母按 0.5 计）；新增公开列表/详情、后台 multipart/JSON 上传 CRUD（文件 `.html`/`.htm` ≤5MB）、`/evolution/<slug>/` CSP sandbox 作品访问与 5 个 MCP 工具；前台改为调用 `/api/v1/evolution-works` 并按输出平台/模型筛选。
    - 图床迁移 `011_image_host.sql`：新增 `image_host_config` 单例配置，支持 `local`（默认本地 media）、`s3`（AWS SigV4，兼容 R2/MinIO）、`github` 与 `custom`（自定义上传接口）；新增 `GET/PUT /api/v1/admin/image-host` 与后台「图床配置」页面（含上传测试）；`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage` 返回 `{url, markdown, provider, path, filename}`；GET 配置脱敏敏感字段、PUT 省略密钥时保留原值。
 8. **文档收尾**：重写 `README.md`、`AGENTS.md`、`CLAUDE.md` 与 `docs/design/01~05`，与实际代码、路由、数据库、接口和部署方式保持一致。
 9. **收尾优化与封面支持**：
@@ -51,6 +51,10 @@
    - 前端拆包优化：管理后台取消将全部 Ant Design 模块合并进入口预加载 vendor chunk 的做法，改由 Vite/Rollup 按路由依赖自动拆分，登录入口初始 JS 由约 547KB gzip 降至约 156KB gzip；公共前台初始资源约 70KB gzip（Vue 37KB、图标 14.6KB、样式 10.6KB、入口 6.7KB），Mermaid 仍按需加载。
    - 访问统计可靠性：`RecordAnalyticsBatch` 写入前校验文章 ID 存在性，避免已删除文章的陈旧事件触发外键失败拖垮整批事务；统计查询加入日期上界；后台 worker 优雅关闭时对尾批重试三次；补充对应单元测试。
    - 模型进化史封面：迁移 `012_evolution_cover.sql` 新增 `cover_image` 字段并回填原静态种子封面，后台通过图床 `ImageInput` 上传封面（必填），前台列表卡片按 16:10 `object-fit: contain` 完整展示作品首屏 SVG 一屏效果；OpenAPI、MCP 工具描述与文档同步 `cover_image` 字段。
+10. **作品 slug、卡片精简与专题布局**：
+   - 迁移 `013_evolution_slug.sql` 为 `evolution_works` 新增唯一 `slug` 并回填种子 slug；前台与公开详情统一改为 `/evolution/{slug}/`、`/api/v1/evolution-works/{slug}`，创建时留空默认取上传 HTML 原文件名去掉扩展名（小写），后台表单可显式维护；MCP `get_evolution_work` 使用 `slug`，更新/删除使用后台记录 `id`，所有作品属性 Schema 补充用途与填写说明。
+   - `description` 语义调整为“作品创建背景”（例如为验证本次模型而创建），前台展示位置移到事件下方，并用迁移 `014_evolution_seed_background.sql` 将两个种子作品示例更新为创作背景；公共卡片移除“首屏 SVG · 单文件 HTML”标签、底部文件名与打开按钮，整张卡片可点击打开作品。
+   - 专题文章三栏布局加宽：`subject-layout` 最大宽度从 1360px 提升到 1760px，左/中/右三栏调整为 272px / 自适应 / 268px，间距 24px；平板断点左栏 240px。
 
 ## 4. 后续可选事项
 

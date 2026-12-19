@@ -48,14 +48,16 @@
     </div>
 
     <div v-else-if="filteredWorks.length" class="evolution-grid">
-      <article v-for="work in filteredWorks" :key="work.id" class="evolution-work-card">
-        <a
-          class="evolution-work-cover"
-          :href="artifactUrl(work)"
-          target="_blank"
-          rel="noopener noreferrer"
-          :aria-label="`打开作品 ${work.title}，${work.model}，${work.work_date}`"
-        >
+      <a
+        v-for="work in filteredWorks"
+        :key="work.id"
+        class="evolution-work-card"
+        :href="artifactUrl(work)"
+        target="_blank"
+        rel="noopener noreferrer"
+        :aria-label="`打开作品 ${work.title}，${work.model}，${work.work_date}`"
+      >
+        <div class="evolution-work-cover">
           <img
             v-if="work.cover_image && !brokenCovers[work.id]"
             class="evolution-work-cover__img"
@@ -68,33 +70,25 @@
           <span v-else class="evolution-work-cover__placeholder" :style="{ '--work-hue': hueFor(work) }">
             <AppIcon name="experiment" />
           </span>
-          <span class="evolution-work-cover__open"><AppIcon name="external-link" />打开作品</span>
-        </a>
+        </div>
         <div class="evolution-work-card__body">
           <div class="evolution-work-card__top">
             <span class="evolution-model" :title="work.model">{{ work.model || '未知模型' }}</span>
             <span class="evolution-work-date"><AppIcon name="calendar-o" />{{ work.work_date }}</span>
           </div>
           <h2 class="evolution-work-card__title">{{ work.title }}</h2>
-          <div class="evolution-meta">
-            <span v-if="work.platform" :title="work.platform"><AppIcon name="desktop" />{{ work.platform }}</span>
-            <span>首屏 SVG · 单文件 HTML</span>
+          <div v-if="work.platform" class="evolution-meta">
+            <span :title="work.platform"><AppIcon name="desktop" />{{ work.platform }}</span>
           </div>
-          <p class="evolution-work-card__desc">{{ work.description }}</p>
           <div v-if="work.event_title" class="evolution-event">
             <div class="evolution-event__head">
               <span class="evolution-event__title"><AppIcon name="flag" />{{ work.event_title }}</span>
               <span class="evolution-event__date">{{ work.event_date }}</span>
             </div>
           </div>
-          <div class="evolution-work-card__footer">
-            <span class="evolution-work-card__file" :title="work.artifact_filename">{{ work.artifact_filename }}</span>
-            <a class="btn btn--primary evolution-work-card__open" :href="artifactUrl(work)" target="_blank" rel="noopener noreferrer">
-              打开作品 <AppIcon name="external-link" />
-            </a>
-          </div>
+          <p class="evolution-work-card__desc">{{ work.description }}</p>
         </div>
-      </article>
+      </a>
     </div>
 
     <div v-else class="empty-state empty-state--large">
@@ -136,7 +130,7 @@ const filteredWorks = computed(() =>
 )
 
 function artifactUrl(work) {
-  return `/evolution/${encodeURIComponent(work.id)}/`
+  return `/evolution/${encodeURIComponent(work.slug)}/`
 }
 
 function coverUrl(path) {

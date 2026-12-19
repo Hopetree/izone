@@ -30,7 +30,7 @@ main.go                         # 入口：embed web/dist + admin/dist，优雅�
 internal/
   config/                       # 环境变量与 .env 读取
   database/                     # SQLite 打开、PRAGMA、内嵌 SQL 迁移
-    migrations/                 # 001_init.sql ... 012_evolution_cover.sql
+    migrations/                 # 001_init.sql ... 013_evolution_slug.sql
   markdown/                     # goldmark + Chroma 渲染；icons_data.go 内联图标路径
   store/                        # 数据模型与查询（articles/taxonomy/misc/stats/store）
   server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传与图床
@@ -57,7 +57,7 @@ Dockerfile                      # 多阶段构建
 2. Gin 路由分为：
    - `/api/v1/*`：公开 API、管理 API、文档元数据 API；
    - `/mcp`：MCP JSON-RPC 端点（GET 返回 405，仅支持 POST）；
-   - `/feed/`、`/sitemap.xml`、`/robots.txt`、`/favicon.ico`、`/evolution/:id/`；
+   - `/feed/`、`/sitemap.xml`、`/robots.txt`、`/favicon.ico`、`/evolution/:slug/`；
    - `/media/*`、`/cdn/*` 静态媒体目录；
    - 其余 GET/HEAD 请求走 SPA fallback：`/admin` 前缀返回后台 `index.html` 与 `/admin/assets/*`，其他路径返回前台 `index.html` 与 `/static/*`、`/assets/*`。
 3. 优雅关闭：收到 `SIGINT/SIGTERM` 后等待 HTTP 服务排空（5 秒超时），再关闭统计 worker 刷新队列、关闭数据库。
@@ -150,7 +150,7 @@ Dockerfile                      # 多阶段构建
 
 - 图床配置：单例表 `image_host_config`（迁移 011），提供商支持 `local`（默认本地存储）、`s3`（AWS SigV4，兼容 R2/MinIO，支持 path-style 与自定义公开域名）、`github`（仓库 Contents API）与 `custom`（自定义上传接口，multipart 表单 POST，可配 `headers`、`file_field`、`response_url_path`、`public_url_prefix`、`extra_fields`）。`GET/PUT /api/v1/admin/image-host` 仅管理角色可用；GET 会移除 S3 `secret_key`、GitHub `token` 与 custom `headers` 并返回 `has_secret`，PUT 同提供商省略密钥时保留已保存值。
 - 图片上传：`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage`（multipart 或 Base64，最大 20MB，仅 png/jpg/jpeg/gif/webp/ico），按当前图床配置存储，返回 `{url, markdown, provider, path, filename}`，其中 `markdown` 为 `![alt](url)` 图片链接。
-- 模型进化史作品：数据存于 `evolution_works` 表（迁移 010，包含原静态作品种子；迁移 012 新增 `cover_image` 并回填种子封面），单文件 HTML 存 `artifact_html`（≤5MB，上传 `.html`/`.htm`）；元数据字段含标题、作品日期、输出平台、输出模型、作品说明、`cover_image`（必填，后台通过图床上传）、可选事件标题/日期，应用层通过 `store.TextUnits` 校验中文长度（ASCII 0.5、非 ASCII 1，标题 ≤10、说明 ≤80、事件标题 ≤20）。前台列表封面容器固定 16:10 且 `object-fit: contain`，完整保留作品首屏 SVG 一屏效果不裁切；`/evolution/{id}/` 由 Go 读取数据库内容并返回 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer`。
+- 模型进化史作品：数据存于 `evolution_works` 表（迁移 010，包含原静态作品种子；迁移 012 新增 `cover_image` 并回填种子封面；迁移 013 新增 `slug` 并回填种子 slug），单文件 HTML 存 `artifact_html`（≤5MB，上传 `.html`/`.htm`）；元数据字段含 `slug`（前台访问标识，默认取作品原文件名去掉扩展名、小写、全局唯一）、标题、作品日期、输出平台、输出模型、创作背景 `description`（说明为什么创建该作品，前台展示在事件下方）、`cover_image`（必填，后台通过图床上传）、可选事件标题/日期，应用层通过 `store.TextUnits` 校验中文长度（ASCII 0.5、非 ASCII 1，标题 ≤10、创作背景 ≤80、事件标题 ≤20）。前台列表封面容器固定 16:10 且 `object-fit: contain`，完整保留作品首屏 SVG 一屏效果不裁切；`/evolution/{slug}/` 按 slug 读取数据库内容并返回 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer`。公开详情接口同样使用 `/api/v1/evolution-works/{slug}`，后台更新/删除使用记录 ID。
 
 ---
 
@@ -171,6 +171,6 @@ Dockerfile                      # 多阶段构建
 
 ## 9. 测试与验证
 
-- Go 单元测试：Markdown 扩展渲染（`internal/markdown`）、统计批量写入与 UV 口径（`internal/store`）、模型进化史 CRUD/中文长度校验/沙箱作品访问与图床配置脱敏/本地与自定义上传/REST 与 MCP 上传（`internal/server`）。
+- Go 单元测试：Markdown 扩展渲染（`internal/markdown`）、统计批量写入与 UV 口径（`internal/store`）、模型进化史 CRUD/slug 校验与唯一性/中文长度校验/沙箱作品访问与图床配置脱敏/本地与自定义上传/REST 与 MCP 上传（`internal/server`）。
 - 前端构建：`npm run build`（web/admin），Vite 拆包后所有 chunk 均在合理体积范围。
 - 端到端：使用无头 Chrome 在 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 390×844 等视口遍历全部公开页面检查横向溢出与运行时报错；验证后台登录、各资源管理、模型进化史上传、图床配置与测试上传、访问令牌创建/轮换/吊销、接口文档（仅令牌认证）、OpenAPI JSON 与 MCP 对接页面。

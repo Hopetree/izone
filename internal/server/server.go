@@ -97,7 +97,7 @@ func (s *Server) Handler() http.Handler {
 		api.GET("/menu-links", a(s.handleMenuLinks))
 		api.GET("/topics", a(s.handleTopics))
 		api.GET("/evolution-works", a(s.handleEvolutionWorksPublic))
-		api.GET("/evolution-works/:id", a(s.handleEvolutionWorkDetailPublic))
+		api.GET("/evolution-works/:slug", a(s.handleEvolutionWorkDetailPublic))
 		api.GET("/articles", a(s.handleArticles))
 		api.GET("/articles/:slug", a(s.handleArticleDetail))
 		api.GET("/archive", a(s.handleArchive))
@@ -202,10 +202,10 @@ func (s *Server) Handler() http.Handler {
 	r.GET("/favicon.ico", a(s.handleFavicon))
 	r.GET("/openapi.json", a(s.handleOpenAPI))
 	r.GET("/api/v1/openapi.json", a(s.handleOpenAPI))
-	r.GET("/evolution/:id", a(s.handleEvolutionArtifact))
-	r.GET("/evolution/:id/", a(s.handleEvolutionArtifact))
-	r.HEAD("/evolution/:id", a(s.handleEvolutionArtifact))
-	r.HEAD("/evolution/:id/", a(s.handleEvolutionArtifact))
+	r.GET("/evolution/:slug", a(s.handleEvolutionArtifact))
+	r.GET("/evolution/:slug/", a(s.handleEvolutionArtifact))
+	r.HEAD("/evolution/:slug", a(s.handleEvolutionArtifact))
+	r.HEAD("/evolution/:slug/", a(s.handleEvolutionArtifact))
 
 	// ---------- media ----------
 	r.GET("/media/*filepath", ginWrap(http.StripPrefix("/media/", s.mediaHandler())))

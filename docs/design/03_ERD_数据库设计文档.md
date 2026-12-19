@@ -28,6 +28,8 @@
 | `010_evolution_works.sql` | 新增模型进化史作品表 `evolution_works`（作品元数据 + 单文件 HTML 正文），并迁入原静态作品种子数据 |
 | `011_image_host.sql` | 新增图床配置单例表 `image_host_config`（提供商 + JSON 配置） |
 | `012_evolution_cover.sql` | 为 `evolution_works` 新增 `cover_image` 封面字段，并为原静态种子作品回填首屏封面路径 |
+| `013_evolution_slug.sql` | 为 `evolution_works` 新增唯一 `slug` 访问标识，并按作品原文件名回填种子 slug |
+| `014_evolution_seed_background.sql` | 将原静态种子作品的 `description` 更新为创作背景说明（替代原作品内容描述） |
 
 ---
 
@@ -214,21 +216,22 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 
 | 字段 | 类型 | 约束 | 说明 |
 |------|------|------|------|
-| id | INTEGER | PK AUTOINCREMENT | 主键（前台作品访问路径 `/evolution/{id}/`） |
+| id | INTEGER | PK AUTOINCREMENT | 主键（后台管理记录 ID） |
+| slug | TEXT | NOT NULL UNIQUE | 前台访问标识（`/evolution/{slug}/`，默认取作品原文件名去掉扩展名、小写，仅小写字母/数字/点/横线/下划线，最长 120） |
 | title | TEXT | NOT NULL | 作品标题，≤10 个中文长度（英文字母按 0.5 计） |
 | work_date | TEXT | NOT NULL | 作品日期 `YYYY-MM-DD` |
 | platform | TEXT | NOT NULL DEFAULT '' | 输出平台 |
 | model | TEXT | NOT NULL DEFAULT '' | 输出模型 |
-| description | TEXT | NOT NULL DEFAULT '' | 作品说明，≤80 个中文长度（英文字母按 0.5 计） |
+| description | TEXT | NOT NULL DEFAULT '' | 创作背景：为什么创建该作品（不是画面描述），≤80 个中文长度（英文字母按 0.5 计） |
 | event_title | TEXT | NOT NULL DEFAULT '' | 事件标题（可选），≤20 个中文长度；需与 `event_date` 成对填写 |
 | event_date | TEXT | NOT NULL DEFAULT '' | 事件日期（可选）`YYYY-MM-DD` |
 | cover_image | TEXT | NOT NULL DEFAULT '' | 作品封面图 URL/路径（必填；首屏 SVG 一屏封面，列表按 16:10 完整展示） |
 | artifact_filename | TEXT | NOT NULL DEFAULT '' | 上传的作品 HTML 文件名（仅 `.html` / `.htm`） |
-| artifact_html | TEXT | NOT NULL | 单文件 HTML 作品完整内容（≤5MB），由 `/evolution/{id}/` 以 CSP sandbox 返回 |
+| artifact_html | TEXT | NOT NULL | 单文件 HTML 作品完整内容（≤5MB），由 `/evolution/{slug}/` 以 CSP sandbox 返回 |
 | created_at | TEXT | NOT NULL | 创建时间 |
 | updated_at | TEXT | NOT NULL | 更新时间 |
 
-索引：`idx_evolution_works_date(work_date DESC, id DESC)`。长度校验在应用层通过 `store.TextUnits` 完成（ASCII 计 0.5、非 ASCII 计 1）；迁移 010 包含原静态作品种子数据，迁移 012 新增 `cover_image` 字段并回填种子封面。
+索引：`idx_evolution_works_date(work_date DESC, id DESC)`、唯一索引 `idx_evolution_works_slug(slug)`。长度校验在应用层通过 `store.TextUnits` 完成（ASCII 计 0.5、非 ASCII 计 1）；迁移 010 包含原静态作品种子数据，迁移 012 新增 `cover_image` 字段并回填种子封面，迁移 013 新增唯一 `slug` 并回填种子 slug。
 
 ### 3.16 `image_host_config` 图床配置单例
 

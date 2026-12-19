@@ -20,12 +20,12 @@ func (s *Server) handleEvolutionWorksPublic(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) handleEvolutionWorkDetailPublic(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(r)
-	if !ok {
-		writeError(w, http.StatusBadRequest, "无效的作品 ID")
+	slug := strings.ToLower(strings.TrimSpace(r.PathValue("slug")))
+	if slug == "" {
+		writeError(w, http.StatusBadRequest, "无效的作品 slug")
 		return
 	}
-	work, err := s.store.GetEvolutionWork(id)
+	work, err := s.store.GetEvolutionWorkBySlug(slug)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -38,14 +38,23 @@ func (s *Server) handleEvolutionWorkDetailPublic(w http.ResponseWriter, r *http.
 }
 
 // handleEvolutionArtifact serves the uploaded single-file HTML in a sandboxed
-// document, preserving the old /evolution/<id>/ behavior.
+// document under the stable public slug URL /evolution/<slug>/.
 func (s *Server) handleEvolutionArtifact(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(r)
-	if !ok {
+	slug := strings.ToLower(strings.TrimSpace(r.PathValue("slug")))
+	if slug == "" {
 		http.NotFound(w, r)
 		return
 	}
-	_, html, err := s.store.GetEvolutionWorkArtifact(id)
+	work, err := s.store.GetEvolutionWorkBySlug(slug)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if work == nil {
+		http.NotFound(w, r)
+		return
+	}
+	_, html, err := s.store.GetEvolutionWorkArtifact(work.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -69,7 +78,21 @@ func (s *Server) handleAdminListEvolutionWorks(w http.ResponseWriter, r *http.Re
 }
 
 func (s *Server) handleAdminGetEvolutionWork(w http.ResponseWriter, r *http.Request) {
-	s.handleEvolutionWorkDetailPublic(w, r)
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "无效的作品 ID")
+		return
+	}
+	work, err := s.store.GetEvolutionWork(id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if work == nil {
+		writeError(w, http.StatusNotFound, "作品不存在")
+		return
+	}
+	writeJSON(w, http.StatusOK, work)
 }
 
 func validHTMLFilename(name string) bool {
@@ -124,6 +147,7 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 		if strings.TrimSpace(r.FormValue("title")) == "" && r.MultipartForm != nil && len(r.MultipartForm.Value) == 0 {
 			return nil, errors.New("请求格式错误")
 		}
+		w.Slug = r.FormValue("slug")
 		w.Title = r.FormValue("title")
 		w.WorkDate = r.FormValue("work_date")
 		w.Platform = r.FormValue("platform")
@@ -140,6 +164,7 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 		}
 	} else {
 		var req struct {
+			Slug             string `json:"slug"`
 			Title            string `json:"title"`
 			WorkDate         string `json:"work_date"`
 			Platform         string `json:"platform"`
@@ -154,7 +179,7 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 		if err := decodeJSON(r, &req); err != nil {
 			return nil, errors.New("请求格式错误")
 		}
-		w.Title, w.WorkDate, w.Platform, w.Model = req.Title, req.WorkDate, req.Platform, req.Model
+		w.Slug, w.Title, w.WorkDate, w.Platform, w.Model = req.Slug, req.Title, req.WorkDate, req.Platform, req.Model
 		w.Description, w.EventTitle, w.EventDate = req.Description, req.EventTitle, req.EventDate
 		w.CoverImage, w.ArtifactFilename = req.CoverImage, req.ArtifactFilename
 		if req.ArtifactHTML != "" {
@@ -164,6 +189,9 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 	}
 	if existing != nil {
 		w.ID = existing.ID
+		if strings.TrimSpace(w.Slug) == "" {
+			w.Slug = existing.Slug
+		}
 		if strings.TrimSpace(w.CoverImage) == "" {
 			w.CoverImage = existing.CoverImage
 		}
