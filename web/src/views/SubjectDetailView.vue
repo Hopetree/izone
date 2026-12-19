@@ -56,12 +56,6 @@
 
       <!-- 中：正文 -->
       <div class="subject-main">
-        <nav class="breadcrumb print-none" aria-label="面包屑">
-          <router-link to="/">首页</router-link><span>/</span>
-          <router-link :to="`/subject/${article.subject_id}/`">{{ article.subject_name }}</router-link>
-          <span>/</span><span class="is-current">{{ sliceText(article.title, 30) }}</span>
-        </nav>
-
         <article class="article-card">
           <header class="article-header">
             <router-link class="category-chip" :to="`/subject/${article.subject_id}/`">{{ article.subject_name }}</router-link>
@@ -131,7 +125,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { site } from '../state'
 import { useMeta } from '../meta'
-import { formatDate, sliceText, encodeSlug } from '../utils'
+import { formatDate, encodeSlug } from '../utils'
 import { enhanceArticle } from '../articleEnhance'
 
 const route = useRoute()

@@ -6,12 +6,6 @@
       <router-link class="btn btn--primary" to="/">返回首页</router-link>
     </div>
     <article v-else-if="article" class="article-page">
-      <nav class="breadcrumb" aria-label="面包屑">
-        <router-link to="/">首页</router-link><span>/</span>
-        <router-link :to="`/category/${encodeSlug(article.category.slug)}/`">{{ article.category.name }}</router-link>
-        <span>/</span><span class="is-current">{{ sliceText(article.title, 36) }}</span>
-      </nav>
-
       <div class="article-card">
         <header class="article-header">
           <router-link class="category-chip" :to="`/category/${encodeSlug(article.category.slug)}/`">{{ article.category.name }}</router-link>
@@ -57,7 +51,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { site } from '../state'
 import { useMeta } from '../meta'
-import { formatDate, sliceText, encodeSlug } from '../utils'
+import { formatDate, encodeSlug } from '../utils'
 import { enhanceArticle } from '../articleEnhance'
 
 const route = useRoute()
