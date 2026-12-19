@@ -73,12 +73,12 @@
         </div>
         <div class="evolution-work-card__body">
           <div class="evolution-work-card__top">
-            <span class="evolution-model" :title="work.model">{{ work.model || '未知模型' }}</span>
+            <h2 class="evolution-work-card__title">{{ work.title }}</h2>
             <span class="evolution-work-date"><AppIcon name="calendar-o" />{{ work.work_date }}</span>
           </div>
-          <h2 class="evolution-work-card__title">{{ work.title }}</h2>
-          <div v-if="work.platform" class="evolution-meta">
-            <span :title="work.platform"><AppIcon name="desktop" />{{ work.platform }}</span>
+          <div v-if="work.platform || work.model" class="evolution-meta">
+            <span v-if="work.platform" :title="work.platform"><AppIcon name="desktop" />{{ work.platform }}</span>
+            <span v-if="work.model" class="evolution-meta__model" :title="work.model"><AppIcon name="robot" />{{ work.model }}</span>
           </div>
           <div v-if="work.event_title" class="evolution-event">
             <div class="evolution-event__head">
