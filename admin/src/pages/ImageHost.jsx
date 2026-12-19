@@ -239,7 +239,7 @@ export default function ImageHost() {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name="public_base_url" label="公开访问域名" extra="可选，如 https://cdn.example.com；留空则使用 Endpoint/Bucket 地址">
+                  <Form.Item name="public_base_url" label="公开访问域名" extra="可选，如 https://cdn.example.com 或同域路径 https://your-domain/cdn；留空则使用 Endpoint/Bucket 地址">
                     <Input placeholder="https://cdn.example.com" />
                   </Form.Item>
                 </Col>
