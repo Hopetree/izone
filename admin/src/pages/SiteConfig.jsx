@@ -91,21 +91,6 @@ export default function SiteConfig() {
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
-                <Form.Item label="友盟统计脚本" name="site_cnzz_protocol">
-                  <Input.TextArea rows={3} />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item label="51.la 统计脚本" name="site_la51_protocol">
-                  <Input.TextArea rows={3} />
-                </Form.Item>
-              </Col>
-              <Col span={24}>
-                <Form.Item label="站长验证代码（HTML）" name="site_verification">
-                  <Input.TextArea rows={3} />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
                 <Form.Item label="站点协议" name="site_http_type">
                   <Select
                     options={[

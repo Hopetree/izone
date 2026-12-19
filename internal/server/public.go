@@ -16,23 +16,32 @@ import (
 	"github.com/Hopetree/izone/internal/store"
 )
 
+func isRemovedSiteConfigKey(key string) bool {
+	switch key {
+	case "site_cnzz_protocol", "site_la51_protocol", "site_verification":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Server) siteConfig() map[string]any {
 	stored, _ := s.store.SiteConfig()
 	defaults := map[string]any{
-		"site_logo_name":     s.cfg.SiteLogoName,
-		"site_base_title":    s.cfg.SiteBaseTitle,
-		"site_end_title":     s.cfg.SiteEndTitle,
-		"site_description":   s.cfg.SiteDescription,
-		"site_keywords":      s.cfg.SiteKeywords,
-		"site_create_date":   s.cfg.SiteCreateDate,
-		"site_github":        s.cfg.SiteGithub,
-		"site_icp_number":    s.cfg.SiteICPNumber,
-		"site_cnzz_protocol": "",
-		"site_la51_protocol": "",
-		"site_verification":  "",
-		"site_http_type":     "http",
+		"site_logo_name":   s.cfg.SiteLogoName,
+		"site_base_title":  s.cfg.SiteBaseTitle,
+		"site_end_title":   s.cfg.SiteEndTitle,
+		"site_description": s.cfg.SiteDescription,
+		"site_keywords":    s.cfg.SiteKeywords,
+		"site_create_date": s.cfg.SiteCreateDate,
+		"site_github":      s.cfg.SiteGithub,
+		"site_icp_number":  s.cfg.SiteICPNumber,
+		"site_http_type":   "http",
 	}
 	for k, v := range stored {
+		if isRemovedSiteConfigKey(k) {
+			continue
+		}
 		defaults[k] = v
 	}
 	createDate := fmt.Sprint(defaults["site_create_date"])

@@ -339,9 +339,6 @@ func oaSchemas() map[string]any {
 		"site_create_date":      oaStr("建站日期 YYYY-MM-DD"),
 		"site_github":           oaStr("GitHub 地址"),
 		"site_icp_number":       oaStr("ICP 备案号"),
-		"site_cnzz_protocol":    oaStr("第三方统计脚本 HTML"),
-		"site_la51_protocol":    oaStr("51.la 统计脚本 HTML"),
-		"site_verification":     oaStr("站长验证代码 HTML"),
 		"site_http_type":        oaStr("站点协议 http 或 https"),
 		"site_create_date_info": oaStr("建站天数描述（只读计算字段）"),
 		"site_create_year":      oaInt("建站年份（只读计算字段）"),
@@ -581,18 +578,15 @@ func oaSchemas() map[string]any {
 	}, "body"))
 
 	set("SiteConfigInput", oaObj("更新站点配置请求体（键值对象，计算字段会被忽略）", map[string]any{
-		"site_logo_name":     oaStr("站点名称"),
-		"site_base_title":    oaStr("首页标题"),
-		"site_end_title":     oaStr("标题后缀"),
-		"site_description":   oaStr("站点描述"),
-		"site_keywords":      oaStr("站点关键词"),
-		"site_create_date":   oaStr("建站日期 YYYY-MM-DD"),
-		"site_github":        oaStr("GitHub 地址"),
-		"site_icp_number":    oaStr("ICP 备案号"),
-		"site_cnzz_protocol": oaStr("第三方统计脚本 HTML"),
-		"site_la51_protocol": oaStr("51.la 统计脚本 HTML"),
-		"site_verification":  oaStr("站长验证代码 HTML"),
-		"site_http_type":     oaStr("站点协议 http 或 https"),
+		"site_logo_name":   oaStr("站点名称"),
+		"site_base_title":  oaStr("首页标题"),
+		"site_end_title":   oaStr("标题后缀"),
+		"site_description": oaStr("站点描述"),
+		"site_keywords":    oaStr("站点关键词"),
+		"site_create_date": oaStr("建站日期 YYYY-MM-DD"),
+		"site_github":      oaStr("GitHub 地址"),
+		"site_icp_number":  oaStr("ICP 备案号"),
+		"site_http_type":   oaStr("站点协议 http 或 https"),
 	}))
 
 	set("TokenCreateRequest", oaObj("创建访问令牌请求体", map[string]any{

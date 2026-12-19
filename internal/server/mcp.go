@@ -515,18 +515,15 @@ func buildMCPTools() []*mcpTool {
 		Name: "update_site_config", Title: "更新站点配置", Category: "site_config", CategoryLabel: "站点配置",
 		Description: "更新站点配置字段，只需传入需要修改的字段；计算字段（站点地址、建站天数等）会被忽略。",
 		InputSchema: mcpObjectSchema(map[string]any{
-			"site_logo_name":     mcpStringProp("站点名称"),
-			"site_base_title":    mcpStringProp("首页标题"),
-			"site_end_title":     mcpStringProp("标题后缀"),
-			"site_description":   mcpStringProp("站点描述"),
-			"site_keywords":      mcpStringProp("站点关键词"),
-			"site_create_date":   mcpStringProp("建站日期 YYYY-MM-DD"),
-			"site_github":        mcpStringProp("GitHub 地址"),
-			"site_icp_number":    mcpStringProp("ICP 备案号"),
-			"site_cnzz_protocol": mcpStringProp("第三方统计脚本 HTML"),
-			"site_la51_protocol": mcpStringProp("51.la 统计脚本 HTML"),
-			"site_verification":  mcpStringProp("站长验证代码 HTML"),
-			"site_http_type":     mcpStringProp("站点协议：http 或 https"),
+			"site_logo_name":   mcpStringProp("站点名称"),
+			"site_base_title":  mcpStringProp("首页标题"),
+			"site_end_title":   mcpStringProp("标题后缀"),
+			"site_description": mcpStringProp("站点描述"),
+			"site_keywords":    mcpStringProp("站点关键词"),
+			"site_create_date": mcpStringProp("建站日期 YYYY-MM-DD"),
+			"site_github":      mcpStringProp("GitHub 地址"),
+			"site_icp_number":  mcpStringProp("ICP 备案号"),
+			"site_http_type":   mcpStringProp("站点协议：http 或 https"),
 		}),
 		Run: mcpToolUpdateSiteConfig,
 	})
@@ -1770,8 +1767,7 @@ func mcpToolUpdateAbout(s *Server, args map[string]any) (any, error) {
 func mcpSiteConfigKeys() []string {
 	return []string{
 		"site_logo_name", "site_base_title", "site_end_title", "site_description", "site_keywords",
-		"site_create_date", "site_github", "site_icp_number", "site_cnzz_protocol", "site_la51_protocol",
-		"site_verification", "site_http_type",
+		"site_create_date", "site_github", "site_icp_number", "site_http_type",
 	}
 }
 
@@ -1783,6 +1779,9 @@ func mcpToolUpdateSiteConfig(s *Server, args map[string]any) (any, error) {
 	stored, err := s.store.SiteConfig()
 	if err != nil {
 		return nil, err
+	}
+	for _, removed := range []string{"site_cnzz_protocol", "site_la51_protocol", "site_verification"} {
+		delete(stored, removed)
 	}
 	for _, key := range mcpSiteConfigKeys() {
 		v, ok, err := mcpGetString(args, key)
