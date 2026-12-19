@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@ant-design/icons": "^5.5.2",
-    "@ant-design/pro-components": "^2.8.2",
+    "@ant-design/pro-components": "^3.0.0",
     "antd": "^5.22.5",
     "dayjs": "^1.11.13",
     "react": "^18.3.1",
