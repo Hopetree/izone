@@ -824,7 +824,9 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 			Parameters: []map[string]any{
 				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
 				oaQueryParam("page_size", "integer", "每页数量，默认 10，最大 200", false, map[string]any{"default": 10, "minimum": 1, "maximum": 200}),
-				oaEnumQuery("sort", "排序方式，默认 time", []string{"top", "time", "views", "hot"}, "time"),
+				oaEnumQuery("sort", "排序方式，默认 time；hero=1 时作为补位排序", []string{"top", "time", "views", "hot"}, "time"),
+				oaQueryParam("exclude_ids", "string", "排除的文章 ID，逗号分隔（用于首页列表排除 Hero 文章）", false, nil),
+				oaQueryParam("hero", "string", "传 1 时按置顶优先 → 昨日阅读榜 → 当前排序补位返回首页 Hero（最多 3 篇）", false, nil),
 				oaQueryParam("category_id", "integer", "分类 ID 筛选", false, nil),
 				oaQueryParam("tag_id", "integer", "标签 ID 筛选", false, nil),
 				oaQueryParam("subject_id", "integer", "专题 ID 筛选", false, nil),

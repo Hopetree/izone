@@ -97,6 +97,11 @@
    - 新增 `.github/workflows/docker-release.yml`：推送 `v*` tag 时触发，先校验 `VERSION` 与 tag 一致；仅正式版 `vX.Y.Z` 构建并推送 Docker Hub 镜像，预发布 `-beta.N` 跳过。
    - 镜像名为 `<DOCKERHUB_USERNAME>/izone`，推送 `<X.Y.Z>` 与 `latest`（`linux/amd64`）；依赖 GitHub Actions Secrets：`DOCKERHUB_USERNAME`、`DOCKERHUB_TOKEN`（Read & Write）。
 
+20. **首页 Hero 推荐规则与置顶标识**：
+   - 新增 `GET /api/v1/articles?hero=1` 与 `exclude_ids` 查询参数：Hero 固定返回最多 3 篇（总已发布文章 > 3 时必为 3 篇），优先级为置顶文章（按发布时间倒序）→ 昨日阅读榜（`article_daily_views` 按昨日浏览量降序，跳过已选置顶）→ 当前排序补位；下方列表通过 `exclude_ids` 在分页前排除 Hero 文章，保证不重复且分页 total/pages 准确。
+   - 置顶徽章统一移至 Hero 卡片和文章列表卡片的封面右上角，分类标签保留左上角，徽章样式统一使用主题强调色；是否展示置顶徽章仅首页生效，分类/标签列表不再显示置顶徽章。
+   - 管理后台暗色主题下 Markdown 预览、图片预览边框与占位文字改用主题 CSS 变量，修复硬编码白色背景导致的文字对比度问题。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

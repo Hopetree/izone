@@ -80,10 +80,12 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 		{
 			Key: "articles", Name: "文章", Description: "文章公开列表、详情、归档、搜索，以及后台文章分页筛选与增删改查。",
 			Endpoints: []apiEndpointDoc{
-				docEndpoint("GET", "/articles", "获取文章列表", publicAuth, "分页返回已发布文章，支持排序与按分类、标签、专题、主题筛选。",
+				docEndpoint("GET", "/articles", "获取文章列表", publicAuth, "分页返回已发布文章，支持排序与按分类、标签、专题、主题筛选；hero=1 时按置顶优先、昨日阅读榜、当前排序补位返回首页 Hero 文章。",
 					apiParam("page", "integer", "页码，默认 1", false),
 					apiParam("page_size", "integer", "每页数量，默认 10，最大 200", false),
-					apiParam("sort", "string", "排序：time（默认）、top、views、hot", false),
+					apiParam("sort", "string", "排序：time（默认）、top、views、hot；hero=1 时作为补位排序", false),
+					apiParam("exclude_ids", "string", "排除的文章 ID，逗号分隔（用于首页列表排除 Hero 文章）", false),
+					apiParam("hero", "string", "传 1 时返回首页 Hero：置顶优先 → 昨日阅读榜 → 当前排序补位，最多 3 篇", false),
 					apiParam("category_id", "integer", "分类 ID", false),
 					apiParam("tag_id", "integer", "标签 ID", false),
 					apiParam("subject_id", "integer", "专题 ID", false),

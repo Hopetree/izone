@@ -4,13 +4,13 @@
       v-for="(a, idx) in cardArticles"
       :key="a.id"
       class="hero-card"
-      :class="{ 'hero-card--pinned': idx === 0 && a.is_top }"
+      :class="{ 'hero-card--pinned': a.is_top }"
       :to="articleLink(a)"
     >
       <div class="hero-card__cover">
         <span class="media-placeholder" aria-hidden="true"><AppIcon name="book" /></span>
         <img v-if="mediaUrl(a.img_link)" :src="mediaUrl(a.img_link)" :alt="a.title" loading="eager" @error="fallbackImage" />
-        <span v-if="idx === 0 && a.is_top" class="hero-card__pin"><AppIcon name="thumb-tack" />置顶</span>
+        <span v-if="a.is_top" class="hero-card__pin"><AppIcon name="thumb-tack" />置顶</span>
         <span class="hero-card__cat">{{ a.category?.name || '文章' }}</span>
       </div>
       <div class="hero-card__body">

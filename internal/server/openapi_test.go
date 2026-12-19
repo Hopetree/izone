@@ -79,7 +79,7 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 		name, _ := p["name"].(string)
 		paramNames[name] = true
 	}
-	for _, want := range []string{"page", "page_size", "sort", "category_id", "tag_id", "subject_id", "topic_id"} {
+	for _, want := range []string{"page", "page_size", "sort", "exclude_ids", "hero", "category_id", "tag_id", "subject_id", "topic_id"} {
 		if !paramNames[want] {
 			t.Errorf("GET /articles missing query param %s", want)
 		}

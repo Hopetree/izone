@@ -133,6 +133,22 @@ func (s *Server) handleArticles(w http.ResponseWriter, r *http.Request) {
 	default:
 		sortOpt = store.SortTime
 	}
+	if queryBool(r, "hero") {
+		items, err := s.store.HeroArticles(3, sortOpt)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, store.PageResult[store.ArticleCard]{
+			Items: items, Total: len(items), Page: 1, PageSize: 3, Pages: store.TotalPages(len(items), 3),
+		})
+		return
+	}
+	excludeIDs, err := queryInt64List(r, "exclude_ids")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "exclude_ids 参数格式错误")
+		return
+	}
 	p := store.ListParams{
 		Page:       queryInt(r, "page", 1),
 		PageSize:   queryInt(r, "page_size", 10),
@@ -141,6 +157,7 @@ func (s *Server) handleArticles(w http.ResponseWriter, r *http.Request) {
 		TagID:      int64(queryInt(r, "tag_id", 0)),
 		SubjectID:  int64(queryInt(r, "subject_id", 0)),
 		TopicID:    int64(queryInt(r, "topic_id", 0)),
+		ExcludeIDs: excludeIDs,
 	}
 	res, err := s.store.ListArticles(p)
 	if err != nil {

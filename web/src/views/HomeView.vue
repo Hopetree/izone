@@ -16,8 +16,11 @@
         </div>
         <div v-if="loading" class="loading-block">加载中...</div>
         <template v-else>
-          <ArticleList :articles="articles" show-top-badge />
-          <PageCut :page="page" :pages="pages" @change="goPage" />
+          <template v-if="pages > 0">
+            <ArticleList :articles="articles" show-top-badge />
+            <PageCut :page="page" :pages="pages" @change="goPage" />
+          </template>
+          <div v-else-if="total > 0" class="list-all-shown">已展示全部文章</div>
         </template>
       </div>
       <Sidebar />
@@ -56,16 +59,14 @@ useMeta({
 async function load() {
   loading.value = true
   try {
-    const [res, heroRes] = await Promise.all([
-      api.get(`/articles?page=${page.value}&page_size=10&sort=${sort.value}`),
-      api.get(`/articles?page=1&page_size=3&sort=${sort.value}`),
-    ])
+    const heroRes = await api.get(`/articles?hero=1&sort=${sort.value}`)
     heroArticles.value = heroRes.items || []
-    const heroIds = new Set(heroArticles.value.map((a) => a.id))
-    const items = res.items || []
-    articles.value = page.value === 1 ? items.filter((a) => !heroIds.has(a.id)) : items
-    total.value = res.total
-    pages.value = res.pages
+    const excludeIds = heroArticles.value.map((a) => a.id).join(',')
+    const excludeQuery = excludeIds ? `&exclude_ids=${encodeURIComponent(excludeIds)}` : ''
+    const res = await api.get(`/articles?page=${page.value}&page_size=10&sort=${sort.value}${excludeQuery}`)
+    articles.value = res.items || []
+    total.value = (res.total || 0) + heroArticles.value.length
+    pages.value = res.pages || 0
   } catch (e) {
     console.error(e)
   } finally {

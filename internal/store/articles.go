@@ -97,6 +97,7 @@ type ListParams struct {
 	Query        string
 	OnlyTop      bool
 	IncludeDraft bool
+	ExcludeIDs   []int64
 }
 
 type PageResult[T any] struct {
@@ -220,6 +221,106 @@ func (s *Store) attachTags(cards []ArticleCard) error {
 	return rows.Err()
 }
 
+func articleOrder(sort SortOption) string {
+	switch sort {
+	case SortTop:
+		return "a.is_top DESC, a.created_at DESC, a.id DESC"
+	case SortViews:
+		return "a.views DESC, a.updated_at DESC, a.id DESC"
+	case SortHot:
+		return "a.views DESC, a.created_at DESC, a.id DESC"
+	default:
+		return "a.created_at DESC, a.id DESC"
+	}
+}
+
+func (s *Store) queryArticleCards(q string, args ...any) ([]ArticleCard, error) {
+	rows, err := s.DB.Query(q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	cards := make([]ArticleCard, 0)
+	for rows.Next() {
+		c, err := scanArticleCard(rows)
+		if err != nil {
+			return nil, err
+		}
+		cards = append(cards, c)
+	}
+	return cards, rows.Err()
+}
+
+// HeroArticles selects homepage hero cards using the priority:
+// pinned articles -> yesterday's most-read articles -> fallback sort order.
+func (s *Store) HeroArticles(limit int, sort SortOption) ([]ArticleCard, error) {
+	if limit <= 0 {
+		limit = 3
+	}
+	if limit > 10 {
+		limit = 10
+	}
+	selected := make([]ArticleCard, 0, limit)
+	seen := make(map[int64]bool, limit)
+	add := func(cards []ArticleCard) {
+		for _, card := range cards {
+			if len(selected) >= limit {
+				return
+			}
+			if seen[card.ID] {
+				continue
+			}
+			seen[card.ID] = true
+			selected = append(selected, card)
+		}
+	}
+
+	pinned, err := s.queryArticleCards(articleCardSelect+`
+		WHERE a.is_publish = 1 AND a.is_top = 1
+		ORDER BY a.created_at DESC, a.id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	add(pinned)
+
+	if len(selected) < limit {
+		remaining := limit - len(selected)
+		ranked, err := s.queryArticleCards(articleCardSelect+`
+			JOIN article_daily_views dv ON dv.article_id = a.id AND dv.date = ?
+			WHERE a.is_publish = 1 AND a.is_top = 0 AND dv.views > 0
+			ORDER BY dv.views DESC, a.id DESC LIMIT ?`, yesterday(), remaining)
+		if err != nil {
+			return nil, err
+		}
+		add(ranked)
+	}
+
+	if len(selected) < limit {
+		remaining := limit - len(selected)
+		where := ` WHERE a.is_publish = 1`
+		args := []any{}
+		if len(selected) > 0 {
+			ids := make([]int64, len(selected))
+			for i, card := range selected {
+				ids[i] = card.ID
+			}
+			where += ` AND a.id NOT IN (` + placeholders(len(ids)) + `)`
+			args = append(args, int64sToArgs(ids)...)
+		}
+		args = append(args, remaining)
+		fill, err := s.queryArticleCards(articleCardSelect+where+` ORDER BY `+articleOrder(sort)+` LIMIT ?`, args...)
+		if err != nil {
+			return nil, err
+		}
+		add(fill)
+	}
+
+	if err := s.attachTags(selected); err != nil {
+		return nil, err
+	}
+	return selected, nil
+}
+
 // ListArticles returns paginated published articles for public pages.
 func (s *Store) ListArticles(p ListParams) (PageResult[ArticleCard], error) {
 	page, pageSize := NormalizePage(p.Page, p.PageSize)
@@ -250,6 +351,10 @@ func (s *Store) ListArticles(p ListParams) (PageResult[ArticleCard], error) {
 	if p.OnlyTop {
 		where = append(where, "a.is_top = 1")
 	}
+	if len(p.ExcludeIDs) > 0 {
+		where = append(where, "a.id NOT IN ("+placeholders(len(p.ExcludeIDs))+")")
+		args = append(args, int64sToArgs(p.ExcludeIDs)...)
+	}
 	if q := strings.TrimSpace(p.Query); q != "" {
 		where = append(where, "(a.title LIKE ? OR a.summary LIKE ? OR a.body LIKE ?)")
 		like := "%" + q + "%"
@@ -263,15 +368,7 @@ func (s *Store) ListArticles(p ListParams) (PageResult[ArticleCard], error) {
 		return PageResult[ArticleCard]{}, err
 	}
 
-	order := "a.created_at DESC, a.id DESC"
-	switch p.Sort {
-	case SortTop:
-		order = "a.is_top DESC, a.created_at DESC, a.id DESC"
-	case SortViews:
-		order = "a.views DESC, a.updated_at DESC, a.id DESC"
-	case SortHot:
-		order = "a.views DESC, a.created_at DESC, a.id DESC"
-	}
+	order := articleOrder(p.Sort)
 	offset := (page - 1) * pageSize
 	listArgs := append(append([]any{}, args...), pageSize, offset)
 	q := articleCardSelect + join + ` WHERE ` + whereSQL + ` ORDER BY ` + order + ` LIMIT ? OFFSET ?`

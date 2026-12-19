@@ -88,7 +88,7 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 
 ## 5. 数据访问与搜索
 
 - `store` 层封装所有 SQL；写操作使用事务（`withTx`）保证一致性。
-- 公开文章列表 `ListArticles` 支持分类、标签、专题、主题过滤与时间/置顶/阅读量排序；`article_tags` 关联查询通过 `attachTags` 批量补充标签。
+- 公开文章列表 `ListArticles` 支持分类、标签、专题、主题过滤、`exclude_ids` 排除与时间/置顶/阅读量排序；`article_tags` 关联查询通过 `attachTags` 批量补充标签。首页 Hero 由 `HeroArticles` 选取：置顶优先 → 昨日阅读榜（`article_daily_views`）→ 当前排序补位，最多 3 篇，并通过 `exclude_ids` 与下方列表互斥。
 - 搜索：`SearchArticles` 对每个词长度均 ≥3 时使用 FTS5 trigram `MATCH` 召回，再用 `LIKE` 保证子串精度；短词退化为 `LIKE`；不依赖 Python 分词。
 - 热门文章：基于 `article_daily_views` 昨日数据查询。
 
