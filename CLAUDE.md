@@ -44,8 +44,8 @@ make fmt                   # gofmt -w main.go internal
 - **响应式**：同一套前端适配桌面/平板/手机。当前导航在 `<1200px` 折叠为菜单；页面布局在 `<=1024/960/720/520px` 调整；修改 UI 后需在 Mac（1440×900）、iPad（1024×768 / 768×1024）、iPhone（390×844）视口验证无横向溢出。
 - **Markdown**：渲染在 `internal/markdown/markdown.go`；支持提示块、代码分组、Mermaid、表格滚动、任务列表、TOC、`icon:xxx`；文章渲染缓存使用独立锁。
 - **访问统计**：文章详情仅在 `?track=1` 时统计；非文章页面由前台 `router.js` 上报 `/api/v1/stats/pageview`。请求线程只做校验/30 分钟去重并入队，`analyticsRecorder` 后台 worker 每 500ms 或 128 条事件聚合单事务写入 SQLite；不要改回请求内多次同步写库。区间 UV 用 `COUNT(DISTINCT visitor_id)`。
-- **认证**：管理员密码 bcrypt；Cookie `izone_admin` 为 HMAC-SHA256 签名 HttpOnly Cookie（30 天有效，HTTPS 自动 Secure）；管理接口用 `requireAdmin`。`IZONE_MCP_TOKEN` 用于 MCP Bearer 鉴权。
-- **MCP 与文档**：`POST /mcp` 为 HTTP JSON-RPC 2.0（无 SSE）；工具定义与 `/api/v1/admin/docs/mcp` 文档同源（`internal/server/mcp.go` / `docs.go`），REST 端点文档元数据在 `docs.go`。新增/修改接口或 MCP 工具时同步更新文档元数据、`docs/design/04_API_接口文档.md` 与管理后台文档页验证。
+- **认证与访问令牌**：管理员密码 bcrypt；Cookie `izone_admin` 为 HMAC-SHA256 签名 HttpOnly Cookie（30 天有效，HTTPS 自动 Secure）。平台访问令牌存 `api_tokens` 表（迁移 008，仅保存 SHA-256 哈希与展示前缀，支持 `expires_at` 过期时间、`readonly` 只读与 `admin` 管理两种角色，明文仅在创建响应返回一次）。请求通过 `Authorization: Bearer <token>` 或 `X-API-Token` 鉴权；管理 API 中只读令牌仅允许 GET（`POST /admin/markdown/preview` 为非变更特例放行），写入与令牌管理需要管理角色；MCP `tools/list` 按令牌角色过滤（只读令牌仅返回只读工具），`tools/call` 拒绝只读令牌调用写入工具。不要再使用环境变量配置 MCP Token。
+- **MCP 与文档**：`POST /mcp` 为 HTTP JSON-RPC 2.0（无 SSE）；工具定义与 `/api/v1/admin/docs/mcp` 文档同源（`internal/server/mcp.go` / `docs.go`），REST 端点文档元数据在 `docs.go`。管理后台文档页使用 `CapabilityList` 以「分类侧栏 + 能力表格（名称/分类/用途/权限/最低角色）」展示；新增/修改接口或 MCP 工具时同步更新文档元数据、权限/最低角色字段、`docs/design/04_API_接口文档.md` 与管理后台文档页验证。
 - **模型进化史**：清单/封面/单文件作品位于 `web/public/static/evolution/`；`/evolution/:slug/` 由 Go 读取内嵌文件并返回 CSP sandbox 响应。
 - **前台构建产物**：`web/dist`、`admin/dist` 不提交（仅 `.gitkeep`），由 `npm run build` 生成后供 `go build` 内嵌。
 - **上传**：图片上传最大 20MB，支持 png/jpg/jpeg/gif/webp/ico；媒体写入 `media/` 并映射 `/media/*`。MCP 的 `upload_image` 复用同一保存逻辑。

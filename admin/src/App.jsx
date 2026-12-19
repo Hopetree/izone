@@ -14,6 +14,7 @@ const AboutPage = lazy(() => import('./pages/AboutPage'))
 const SiteConfig = lazy(() => import('./pages/SiteConfig'))
 const ApiDocs = lazy(() => import('./pages/ApiDocs'))
 const McpDocs = lazy(() => import('./pages/McpDocs'))
+const Tokens = lazy(() => import('./pages/Tokens'))
 
 function PageFallback() {
   return (
@@ -43,6 +44,7 @@ export default function App() {
             ))}
             <Route path="about" element={<AboutPage />} />
             <Route path="site-config" element={<SiteConfig />} />
+            <Route path="tokens" element={<Tokens />} />
             <Route path="api-docs" element={<ApiDocs />} />
             <Route path="mcp-docs" element={<McpDocs />} />
           </Route>

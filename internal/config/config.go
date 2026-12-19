@@ -19,7 +19,6 @@ type Config struct {
 	SecretKey     string
 	AdminUser     string
 	AdminPassword string
-	MCPToken      string
 	Debug         bool
 
 	// Defaults used when the site_config table is empty.
@@ -77,7 +76,6 @@ func Load() Config {
 		SecretKey:     env("IZONE_SECRET_KEY", "izone-dev-secret-change-me"),
 		AdminUser:     env("IZONE_ADMIN_USER", "admin"),
 		AdminPassword: env("IZONE_ADMIN_PASSWORD", "admin123"),
-		MCPToken:      env("IZONE_MCP_TOKEN", ""),
 		Debug:         strings.EqualFold(env("IZONE_DEBUG", "false"), "true") || env("IZONE_DEBUG", "false") == "1",
 
 		SiteLogoName:    env("IZONE_LOGO_NAME", "TendCode"),

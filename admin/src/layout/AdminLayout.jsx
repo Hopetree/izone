@@ -19,6 +19,7 @@ import {
   ApiOutlined,
   CodeOutlined,
   DeploymentUnitOutlined,
+  KeyOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -71,6 +72,7 @@ const menuRoutes = [
     name: '开发与对接',
     icon: <ApiOutlined />,
     routes: [
+      { path: '/tokens', name: '访问令牌', icon: <KeyOutlined /> },
       { path: '/api-docs', name: '接口文档', icon: <CodeOutlined /> },
       { path: '/mcp-docs', name: 'MCP 对接', icon: <DeploymentUnitOutlined /> },
     ],

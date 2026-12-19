@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/Hopetree/izone/internal/config"
 	"github.com/Hopetree/izone/internal/database"
@@ -15,52 +17,66 @@ import (
 	"github.com/Hopetree/izone/internal/store"
 )
 
-func TestMCPAuthInitializeListAndToolCall(t *testing.T) {
-	db, err := database.Open(filepath.Join(t.TempDir(), "mcp.db"))
+func setupTestServer(t *testing.T) (*store.Store, *server.Server, http.Handler) {
+	t.Helper()
+	db, err := database.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { _ = db.Close() })
 	st := store.New(db)
 	if _, err := st.EnsureAdmin("admin", "pass"); err != nil {
 		t.Fatalf("ensure admin: %v", err)
 	}
-	cfg := config.Config{
-		SiteURL:   "http://example.test",
-		AdminUser: "admin",
-		MCPToken:  "test-token",
-	}
+	cfg := config.Config{SiteURL: "http://example.test", AdminUser: "admin"}
 	srv := server.New(cfg, st, fstest.MapFS{"assets/keep": &fstest.MapFile{Data: []byte("x")}}, fstest.MapFS{})
-	defer srv.Close()
-	h := srv.Handler()
+	t.Cleanup(srv.Close)
+	return st, srv, srv.Handler()
+}
 
-	call := func(body string, token string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(body))
-		req.Header.Set("Content-Type", "application/json")
-		if token != "" {
-			req.Header.Set("Authorization", "Bearer "+token)
-		}
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, req)
-		return rec
+func doRequest(h http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestMCPTokenRolesFilteringAndAuth(t *testing.T) {
+	st, _, h := setupTestServer(t)
+	adminToken, _, err := st.CreateAPIToken("admin-token", store.TokenRoleAdmin, nil)
+	if err != nil {
+		t.Fatalf("create admin token: %v", err)
+	}
+	readonlyToken, _, err := st.CreateAPIToken("readonly-token", store.TokenRoleReadonly, nil)
+	if err != nil {
+		t.Fatalf("create readonly token: %v", err)
+	}
+	past := store.NowDateTime().Add(-time.Hour)
+	expiredToken, _, err := st.CreateAPIToken("expired-token", store.TokenRoleAdmin, &past)
+	if err != nil {
+		t.Fatalf("create expired token: %v", err)
 	}
 
-	// Unauthorized request is rejected.
-	rec := call(`{"jsonrpc":"2.0","id":1,"method":"ping"}`, "")
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("unauthorized status = %d, want 401", rec.Code)
+	ping := `{"jsonrpc":"2.0","id":1,"method":"ping"}`
+	if rec := doRequest(h, http.MethodPost, "/mcp", ping, ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("missing token status = %d, want 401", rec.Code)
+	}
+	if rec := doRequest(h, http.MethodPost, "/mcp", ping, "izt_invalid"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("invalid token status = %d, want 401", rec.Code)
+	}
+	if rec := doRequest(h, http.MethodPost, "/mcp", ping, expiredToken); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expired token status = %d, want 401", rec.Code)
 	}
 
-	// Wrong token is rejected.
-	rec = call(`{"jsonrpc":"2.0","id":1,"method":"ping"}`, "wrong")
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("wrong token status = %d, want 401", rec.Code)
-	}
-
-	// Initialize negotiates the requested protocol version.
-	rec = call(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`, "test-token")
+	// Readonly token: initialize + filtered tools/list (21 read-only tools).
+	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`
+	rec := doRequest(h, http.MethodPost, "/mcp", initBody, readonlyToken)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("initialize status = %d, body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("initialize status = %d body=%s", rec.Code, rec.Body.String())
 	}
 	var initResp struct {
 		Result struct {
@@ -75,30 +91,35 @@ func TestMCPAuthInitializeListAndToolCall(t *testing.T) {
 		t.Fatalf("unexpected initialize result: %+v", initResp.Result)
 	}
 
+	countTools := func(token string) int {
+		rec := doRequest(h, http.MethodPost, "/mcp", `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`, token)
+		var resp struct {
+			Result struct {
+				Tools []struct {
+					Name string `json:"name"`
+				} `json:"tools"`
+			} `json:"result"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("decode tools/list: %v", err)
+		}
+		return len(resp.Result.Tools)
+	}
+	if n := countTools(readonlyToken); n != 21 {
+		t.Fatalf("readonly tools count = %d, want 21", n)
+	}
+	if n := countTools(adminToken); n != 48 {
+		t.Fatalf("admin tools count = %d, want 48", n)
+	}
+
 	// Notification returns 202 without body.
-	rec = call(`{"jsonrpc":"2.0","method":"notifications/initialized"}`, "test-token")
+	rec = doRequest(h, http.MethodPost, "/mcp", `{"jsonrpc":"2.0","method":"notifications/initialized"}`, readonlyToken)
 	if rec.Code != http.StatusAccepted {
 		t.Fatalf("notification status = %d, want 202", rec.Code)
 	}
 
-	// tools/list returns all tools.
-	rec = call(`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`, "test-token")
-	var listResp struct {
-		Result struct {
-			Tools []struct {
-				Name string `json:"name"`
-			} `json:"tools"`
-		} `json:"result"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &listResp); err != nil {
-		t.Fatalf("decode tools/list: %v", err)
-	}
-	if len(listResp.Result.Tools) != 48 {
-		t.Fatalf("tools count = %d, want 48", len(listResp.Result.Tools))
-	}
-
-	// Create a category via tools/call then delete it.
-	rec = call(`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"create_category","arguments":{"name":"MCP 测试分类","slug":"mcp-test-cat"}}}`, "test-token")
+	// Readonly token can call read-only tool but not write tool.
+	rec = doRequest(h, http.MethodPost, "/mcp", `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_categories","arguments":{}}}`, readonlyToken)
 	var callResp struct {
 		Result struct {
 			IsError bool `json:"isError"`
@@ -106,12 +127,22 @@ func TestMCPAuthInitializeListAndToolCall(t *testing.T) {
 				Text string `json:"text"`
 			} `json:"content"`
 		} `json:"result"`
+		Error *struct {
+			Code int `json:"code"`
+		} `json:"error"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &callResp); err != nil {
-		t.Fatalf("decode tools/call: %v", err)
+	if err := json.Unmarshal(rec.Body.Bytes(), &callResp); err != nil || callResp.Result.IsError || callResp.Error != nil {
+		t.Fatalf("readonly read tool failed: %s err=%v", rec.Body.String(), err)
 	}
-	if callResp.Result.IsError {
-		t.Fatalf("create_category failed: %+v", callResp.Result.Content)
+	rec = doRequest(h, http.MethodPost, "/mcp", `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"create_category","arguments":{"name":"blocked"}}}`, readonlyToken)
+	if err := json.Unmarshal(rec.Body.Bytes(), &callResp); err != nil || callResp.Error == nil || callResp.Error.Code != -32003 {
+		t.Fatalf("readonly write tool should return -32003, got: %s err=%v", rec.Body.String(), err)
+	}
+
+	// Admin token can call write tools.
+	rec = doRequest(h, http.MethodPost, "/mcp", `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"create_category","arguments":{"name":"MCP 测试分类","slug":"mcp-test-cat"}}}`, adminToken)
+	if err := json.Unmarshal(rec.Body.Bytes(), &callResp); err != nil || callResp.Result.IsError {
+		t.Fatalf("admin create_category failed: %s err=%v", rec.Body.String(), err)
 	}
 	var created struct {
 		ID int64 `json:"id"`
@@ -119,20 +150,82 @@ func TestMCPAuthInitializeListAndToolCall(t *testing.T) {
 	if err := json.Unmarshal([]byte(callResp.Result.Content[0].Text), &created); err != nil || created.ID <= 0 {
 		t.Fatalf("created category = %s, err=%v", callResp.Result.Content[0].Text, err)
 	}
-	rec = call(`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"delete_category","arguments":{"id":`+jsonInt(created.ID)+`}}}`, "test-token")
+	rec = doRequest(h, http.MethodPost, "/mcp", `{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"delete_category","arguments":{"id":`+jsonInt(created.ID)+`}}}`, adminToken)
 	if err := json.Unmarshal(rec.Body.Bytes(), &callResp); err != nil || callResp.Result.IsError {
-		t.Fatalf("delete_category failed: %s err=%v", rec.Body.String(), err)
+		t.Fatalf("admin delete_category failed: %s err=%v", rec.Body.String(), err)
+	}
+}
+
+func TestRESTAPITokenAuthAndTokenManagement(t *testing.T) {
+	st, _, h := setupTestServer(t)
+	adminToken, _, err := st.CreateAPIToken("admin-rest", store.TokenRoleAdmin, nil)
+	if err != nil {
+		t.Fatalf("create admin token: %v", err)
+	}
+	readonlyToken, _, err := st.CreateAPIToken("readonly-rest", store.TokenRoleReadonly, nil)
+	if err != nil {
+		t.Fatalf("create readonly token: %v", err)
 	}
 
-	// Unknown tool returns JSON-RPC error.
-	rec = call(`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"unknown_tool","arguments":{}}}`, "test-token")
-	var rpcErr struct {
-		Error *struct {
-			Code int `json:"code"`
-		} `json:"error"`
+	// Readonly token can read admin GET APIs.
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", readonlyToken); rec.Code != http.StatusOK {
+		t.Fatalf("readonly GET status = %d, want 200 body=%s", rec.Code, rec.Body.String())
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &rpcErr); err != nil || rpcErr.Error == nil || rpcErr.Error.Code != -32602 {
-		t.Fatalf("unexpected unknown tool response: %s err=%v", rec.Body.String(), err)
+	// Readonly token cannot create resources.
+	rec := doRequest(h, http.MethodPost, "/api/v1/admin/categories", `{"name":"token test"}`, readonlyToken)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("readonly POST status = %d, want 403", rec.Code)
+	}
+	// Readonly token can call non-mutating markdown preview.
+	rec = doRequest(h, http.MethodPost, "/api/v1/admin/markdown/preview", `{"body":"# hi"}`, readonlyToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("readonly preview status = %d, want 200", rec.Code)
+	}
+	// Readonly token cannot manage tokens.
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/tokens", "", readonlyToken); rec.Code != http.StatusForbidden {
+		t.Fatalf("readonly token list status = %d, want 403", rec.Code)
+	}
+
+	// Admin token can create and delete a category.
+	rec = doRequest(h, http.MethodPost, "/api/v1/admin/categories", `{"name":"token test","slug":"token-test"}`, adminToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin POST status = %d, want 200 body=%s", rec.Code, rec.Body.String())
+	}
+	var created struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil || created.ID <= 0 {
+		t.Fatalf("decode created category: %s err=%v", rec.Body.String(), err)
+	}
+	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/categories/"+jsonInt(created.ID), "", readonlyToken); rec.Code != http.StatusForbidden {
+		t.Fatalf("readonly DELETE status = %d, want 403", rec.Code)
+	}
+	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/categories/"+jsonInt(created.ID), "", adminToken); rec.Code != http.StatusOK {
+		t.Fatalf("admin DELETE status = %d, want 200", rec.Code)
+	}
+
+	// Admin token can manage tokens with custom expiry.
+	rec = doRequest(h, http.MethodPost, "/api/v1/admin/tokens", `{"name":"临时只读","role":"readonly","expires_in_days":7}`, adminToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("create token HTTP status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var tokenResp struct {
+		Token string         `json:"token"`
+		Item  store.APIToken `json:"item"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &tokenResp); err != nil || !strings.HasPrefix(tokenResp.Token, "izt_") || tokenResp.Item.ExpiresAt == nil {
+		t.Fatalf("unexpected create token response: %s err=%v", rec.Body.String(), err)
+	}
+	// New token works for readonly requests.
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", tokenResp.Token); rec.Code != http.StatusOK {
+		t.Fatalf("new token GET status = %d, want 200", rec.Code)
+	}
+	// Delete it and verify it stops working.
+	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/tokens/"+jsonInt(tokenResp.Item.ID), "", adminToken); rec.Code != http.StatusOK {
+		t.Fatalf("delete token HTTP status = %d, want 200", rec.Code)
+	}
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", tokenResp.Token); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("deleted token GET status = %d, want 401", rec.Code)
 	}
 }
 

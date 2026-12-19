@@ -23,6 +23,7 @@
 | `005_drop_subject_status.sql` | 移除 `subjects.status` 字段 |
 | `006_drop_carousels.sql` | 移除 `carousels` 表 |
 | `007_normalize_menu_link_icons.sql` | 规范化 `menu_links.icon`（去除历史 `fa-` 前缀） |
+| `008_api_tokens.sql` | 新增 API / MCP 访问令牌表 `api_tokens`（哈希、角色、过期时间、最近使用时间） |
 
 ---
 
@@ -189,7 +190,22 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 
 > 统计写入由后台 worker 按 500ms / 128 条事件批量聚合并单事务提交；日期与小时均为 Asia/Shanghai 时区。
 
-### 3.14 `articles_fts` 全文检索
+### 3.14 `api_tokens` 访问令牌
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| name | TEXT | NOT NULL | 令牌名称 |
+| token_hash | TEXT | NOT NULL UNIQUE | 令牌明文的 SHA-256 十六进制哈希（不保存明文） |
+| token_prefix | TEXT | NOT NULL | 令牌前缀（展示识别用） |
+| role | TEXT | NOT NULL DEFAULT 'readonly' CHECK (role IN ('readonly','admin')) | 角色：只读 / 管理 |
+| expires_at | TEXT | 可空 | 过期时间（Asia/Shanghai `YYYY-MM-DD HH:mm:ss`），空表示永不过期 |
+| created_at | TEXT | NOT NULL | 创建时间 |
+| last_used_at | TEXT | 可空 | 最近使用时间（按分钟节流更新） |
+
+索引：`idx_api_tokens_role(role)`；`token_hash` 唯一索引用于鉴权查询。
+
+### 3.15 `articles_fts` 全文检索
 
 ```sql
 CREATE VIRTUAL TABLE articles_fts USING fts5(

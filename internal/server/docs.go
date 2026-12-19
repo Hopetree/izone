@@ -17,6 +17,8 @@ type apiEndpointDoc struct {
 	Path        string        `json:"path"`
 	Summary     string        `json:"summary"`
 	Auth        string        `json:"auth"`
+	Permission  string        `json:"permission"`
+	MinRole     string        `json:"min_role"`
 	Description string        `json:"description,omitempty"`
 	Params      []apiParamDoc `json:"params,omitempty"`
 }
@@ -43,7 +45,6 @@ type mcpDocsResponse struct {
 	Method          string           `json:"method"`
 	Transport       string           `json:"transport"`
 	ProtocolVersion string           `json:"protocol_version"`
-	TokenConfigured bool             `json:"token_configured"`
 	AuthMethods     []string         `json:"auth_methods"`
 	Methods         []string         `json:"methods"`
 	TotalTools      int              `json:"total_tools"`
@@ -163,7 +164,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 			},
 		},
 		{
-			Key: "admin-auth", Name: "管理认证与总览", Description: "管理员登录、当前账号、内容统计与访问统计。",
+			Key: "admin-auth", Name: "管理认证与访问令牌", Description: "管理员登录、访问令牌管理、当前账号、内容统计与访问统计。",
 			Endpoints: []apiEndpointDoc{
 				{
 					Method: "POST", Path: "/admin/login", Summary: "管理员登录", Auth: publicAuth,
@@ -174,6 +175,18 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 				{Method: "GET", Path: "/admin/me", Summary: "获取当前管理员", Auth: adminAuth},
 				{Method: "GET", Path: "/admin/dashboard", Summary: "获取内容统计", Auth: adminAuth, Description: "返回文章、草稿、分类、标签、专题、专题主题、便签、友链数量。"},
 				{Method: "GET", Path: "/admin/stats/overview", Summary: "获取访问统计概览", Auth: adminAuth, Description: "返回今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、每日明细、页面分布、热门文章与小时分布。", Params: []apiParamDoc{apiParam("days", "integer", "统计天数 1-90，默认 14", false)}},
+				{Method: "GET", Path: "/admin/tokens", Summary: "获取访问令牌列表", Auth: adminAuth, Description: "返回已创建的访问令牌元数据（不含明文令牌），需要管理权限。"},
+				{
+					Method: "POST", Path: "/admin/tokens", Summary: "创建访问令牌", Auth: adminAuth,
+					Description: "创建访问令牌并仅在本次响应返回一次明文 token；可设置角色与过期时间。",
+					Params: []apiParamDoc{
+						apiParam("name", "string", "令牌名称", true),
+						apiParam("role", "string", "角色：readonly（只读）或 admin（管理）", true),
+						apiParam("expires_in_days", "integer", "有效天数 1-3650；0 或省略且不传 expires_at 表示永不过期", false),
+						apiParam("expires_at", "string", "自定义过期时间 YYYY-MM-DD HH:mm:ss（优先级高于 expires_in_days）", false),
+					},
+				},
+				{Method: "DELETE", Path: "/admin/tokens/{id}", Summary: "删除访问令牌", Auth: adminAuth, Description: "删除后使用该令牌的接口与 MCP 客户端立即失效。"},
 			},
 		},
 		{
@@ -238,6 +251,42 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 		},
 	}
 
+	for ci := range categories {
+		for ei := range categories[ci].Endpoints {
+			ep := &categories[ci].Endpoints[ei]
+			switch {
+			case ep.Path == "/admin/login" || ep.Path == "/admin/logout":
+				ep.Permission = "写入"
+				ep.MinRole = "无需令牌"
+			case ep.Path == "/admin/markdown/preview":
+				ep.Permission = "只读"
+				ep.MinRole = "只读"
+			case strings.HasPrefix(ep.Path, "/admin/tokens"):
+				if ep.Method == "GET" {
+					ep.Permission = "只读"
+				} else {
+					ep.Permission = "写入"
+				}
+				ep.MinRole = "管理"
+			case ep.Auth == publicAuth:
+				if ep.Method == "GET" {
+					ep.Permission = "只读"
+				} else {
+					ep.Permission = "写入"
+				}
+				ep.MinRole = "无需令牌"
+			default:
+				if ep.Method == "GET" {
+					ep.Permission = "只读"
+					ep.MinRole = "只读"
+				} else {
+					ep.Permission = "写入"
+					ep.MinRole = "管理"
+				}
+			}
+		}
+	}
+
 	total := 0
 	for _, cat := range categories {
 		total += len(cat.Endpoints)
@@ -245,7 +294,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 	return apiDocsResponse{
 		BaseURL:        siteURL + "/api/v1",
 		SiteURL:        siteURL,
-		Auth:           "管理接口通过 POST /api/v1/admin/login 登录后携带 HttpOnly Cookie izone_admin（30 天有效）；公开接口无需认证。",
+		Auth:           "管理接口支持管理员登录 Cookie（POST /api/v1/admin/login 后携带 HttpOnly Cookie izone_admin，30 天有效），或使用访问令牌：Authorization: Bearer <token>。访问令牌在管理后台「访问令牌」页面创建，支持设置过期时间；只读令牌仅可调用只读接口，管理令牌可调用全部接口。",
 		LoginEndpoint:  "/api/v1/admin/login",
 		CookieName:     adminCookieName,
 		TotalEndpoints: total,
@@ -276,8 +325,13 @@ func (s *Server) buildMCPDocs() mcpDocsResponse {
 			} else {
 				writeCount++
 			}
+			permission, minRole := "只读", "只读"
+			if !tool.ReadOnly {
+				permission, minRole = "写入", "管理"
+			}
 			doc.Tools = append(doc.Tools, mcpToolDoc{
 				Name: tool.Name, Title: tool.Title, Description: tool.Description,
+				Permission: permission, MinRole: minRole,
 				ReadOnly: tool.ReadOnly, InputSchema: tool.InputSchema,
 			})
 		}
@@ -288,10 +342,9 @@ func (s *Server) buildMCPDocs() mcpDocsResponse {
 		Method:          "POST",
 		Transport:       "HTTP JSON-RPC 2.0",
 		ProtocolVersion: mcpLatestProtocolVersion,
-		TokenConfigured: s.cfg.MCPToken != "",
 		AuthMethods: []string{
-			"Authorization: Bearer <IZONE_MCP_TOKEN>（服务端配置 IZONE_MCP_TOKEN 后可用）",
-			"Cookie: izone_admin=<管理员登录 Cookie>（与管理后台共用登录态）",
+			"Authorization: Bearer <访问令牌>（在管理后台「开发与对接 → 访问令牌」创建，支持过期时间；只读令牌仅可查询，管理令牌可执行写入）",
+			"Cookie: izone_admin=<管理员登录 Cookie>（管理后台登录态，等价于管理令牌）",
 		},
 		Methods:       []string{"initialize", "notifications/initialized", "ping", "tools/list", "tools/call"},
 		TotalTools:    len(mcpTools),

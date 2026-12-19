@@ -4,7 +4,7 @@
 > **版本**：Go + SQLite 重构版（v2.0）
 > **最后更新**：2026-12-19
 
-管理后台内也提供实时文档页面：`/admin/api-docs`（接口文档）与 `/admin/mcp-docs`（MCP 对接），数据分别来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，本文档与代码保持同步。
+管理后台内也提供实时文档页面：`/admin/api-docs`（接口文档，79 个接口能力）与 `/admin/mcp-docs`（MCP 对接，48 个工具能力），数据分别来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`。两个页面均以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示，本文档与代码保持同步。
 
 ---
 
@@ -14,8 +14,11 @@
 - **数据格式**：请求体与响应体均为 JSON（文件上传为 `multipart/form-data`）；错误响应统一为 `{ "error": "错误说明" }`。
 - **鉴权**：
   - 公开接口无需认证；
-  - 管理接口通过 `POST /api/v1/admin/login` 登录，服务端返回 `Set-Cookie: izone_admin=...; HttpOnly; SameSite=Lax`（30 天有效，HTTPS 站点自动带 `Secure`），后续请求携带该 Cookie；
-  - 未登录或签名失效返回 HTTP 401。
+  - 管理后台登录：`POST /api/v1/admin/login` 成功后服务端返回 `Set-Cookie: izone_admin=...; HttpOnly; SameSite=Lax`（30 天有效，HTTPS 站点自动带 `Secure`），后续请求携带该 Cookie；
+  - 访问令牌认证：在管理后台「开发与对接 → 访问令牌」创建令牌，调用时携带 `Authorization: Bearer <访问令牌>`（也兼容 `X-API-Token: <访问令牌>`）。令牌可设置过期时间，支持两种角色：
+    - `readonly` 只读：仅可调用标记为只读的接口与 MCP 工具（管理 API 中允许 GET 及非变更的 `POST /admin/markdown/preview`）；
+    - `admin` 管理：可调用全部接口与 MCP 工具，可执行写入与管理访问令牌；
+  - 令牌明文仅在创建时返回一次，数据库仅保存 SHA-256 哈希；过期或已删除令牌返回 HTTP 401，只读令牌调用写入接口返回 HTTP 403。
 - **分页响应**：`{ "items": [], "total": 0, "page": 1, "page_size": 10, "pages": 0 }`。
 
 ---
@@ -73,7 +76,9 @@
 
 ---
 
-## 3. 管理接口（管理员 Cookie）
+## 3. 管理接口（管理员 Cookie / 访问令牌）
+
+> 下表标注的「权限」「最低角色」与管理后台能力清单一致：公开接口最低角色为无需令牌；管理只读接口最低角色为只读；写入、上传与令牌管理最低角色为管理。
 
 ### 3.1 登录与总览
 
@@ -84,6 +89,9 @@
 | GET | `/admin/me` | 当前管理员信息 |
 | GET | `/admin/dashboard` | 内容统计：文章、草稿、分类、标签、专题、便签、友链 |
 | GET | `/admin/stats/overview?days=14` | 访问统计概览（`days` 1-90）：今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、文章阅读、页面浏览、每日明细、页面分布、热门文章、今日/昨日小时分布 |
+| GET | `/admin/tokens` | 获取访问令牌列表（仅元数据，不含明文；最低角色：管理） |
+| POST | `/admin/tokens` | 创建访问令牌（最低角色：管理）。请求体：`name`、`role`（`readonly` / `admin`）、`expires_in_days`（1-3650，0 或省略且不传 `expires_at` 表示永不过期）或 `expires_at`（`YYYY-MM-DD HH:mm:ss`，必须晚于当前时间）。响应 `{ token, item }`，`token` 明文仅本次返回 |
+| DELETE | `/admin/tokens/{id}` | 删除访问令牌（最低角色：管理），删除后使用该令牌的接口与 MCP 客户端立即失效 |
 
 ### 3.2 文档与内容工具
 
@@ -91,7 +99,7 @@
 |------|------|------|
 | GET | `/admin/docs/api` | 接口文档元数据（分类、端点、参数说明） |
 | GET | `/admin/docs/mcp` | MCP 文档元数据（连接信息、分类工具列表与输入 Schema） |
-| POST | `/admin/markdown/preview` | Markdown 渲染预览：`{ "body": "..." }` → `{ html, toc, has_mermaid }` |
+| POST | `/admin/markdown/preview` | Markdown 渲染预览：`{ "body": "..." }` → `{ html, toc, has_mermaid }`（非变更操作，只读令牌可调用） |
 | POST | `/admin/upload` | 上传图片（multipart 字段 `file` 或 `image`；png/jpg/jpeg/gif/webp/ico，≤20MB）→ `{ url, path }` |
 
 ### 3.3 文章管理
@@ -150,8 +158,9 @@
 
 - **端点**：`POST {站点地址}/mcp`（HTTP JSON-RPC 2.0，无 SSE；GET 返回 405）。
 - **认证**：
-  1. `Authorization: Bearer <IZONE_MCP_TOKEN>`（服务端设置 `IZONE_MCP_TOKEN` 环境变量后可用）；
-  2. `Cookie: izone_admin=<管理员登录 Cookie>`（与管理后台共享登录态）。
+  1. `Authorization: Bearer <访问令牌>`（在管理后台「开发与对接 → 访问令牌」创建，支持设置过期时间与只读 / 管理角色）；
+  2. `Cookie: izone_admin=<管理员登录 Cookie>`（管理后台登录态，等价于管理令牌）。
+- **角色过滤**：`tools/list` 会按当前令牌角色过滤——只读令牌仅返回 21 个只读工具，管理令牌返回全部 48 个工具；只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
 - **协议版本**：支持 `2024-11-05`、`2025-03-26`、`2025-06-18`，服务端在 `initialize` 中协商返回。
 - **支持方法**：`initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`。
 
@@ -163,7 +172,7 @@
     "izone": {
       "type": "http",
       "url": "https://your-domain/mcp",
-      "headers": { "Authorization": "Bearer <IZONE_MCP_TOKEN>" }
+      "headers": { "Authorization": "Bearer <YOUR_API_TOKEN>" }
     }
   }
 }
@@ -174,19 +183,19 @@
 ```bash
 # 初始化
 curl -X POST 'http://localhost:8000/mcp' \
-  -H 'Authorization: Bearer <IZONE_MCP_TOKEN>' \
+  -H 'Authorization: Bearer <YOUR_API_TOKEN>' \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"demo","version":"1.0.0"}}}'
 
-# 列出工具
+# 列出工具（只读令牌仅返回只读工具）
 curl -X POST 'http://localhost:8000/mcp' \
-  -H 'Authorization: Bearer <IZONE_MCP_TOKEN>' \
+  -H 'Authorization: Bearer <YOUR_API_TOKEN>' \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 
 # 调用工具
 curl -X POST 'http://localhost:8000/mcp' \
-  -H 'Authorization: Bearer <IZONE_MCP_TOKEN>' \
+  -H 'Authorization: Bearer <YOUR_API_TOKEN>' \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_articles","arguments":{"page":1,"page_size":10}}}'
 ```
@@ -207,4 +216,4 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 **系统与统计（4）**：`get_dashboard`、`get_stats_overview`、`markdown_preview`、`upload_image`。
 
-各工具完整输入参数与说明可在管理后台 `/admin/mcp-docs` 或 `GET /api/v1/admin/docs/mcp` 查看。
+各工具完整输入参数、权限与最低角色可在管理后台 `/admin/mcp-docs` 或 `GET /api/v1/admin/docs/mcp` 查看。管理后台能力清单会按分类侧栏过滤，并按「工具 / 分类 / 用途 / 权限 / 最低角色」展示。

@@ -6,7 +6,7 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 公�
 - 管理后台：独立 React 18 + Vite + Ant Design 5 + ProComponents（Ant Design Pro 风格）工程 `admin/`，构建产物 `admin/dist` 同样内嵌
 - 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL）+ FTS5 trigram 全文搜索，不再需要 MySQL / Redis / Celery
-- 接口：完整 REST API `/api/v1/...` + MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，48 个工具）
+- 接口：完整 REST API `/api/v1/...` + MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，48 个工具），统一使用可设置过期时间与只读 / 管理角色的访问令牌认证
 - 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），CSS 变量设计系统，亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机全端响应式；图标统一使用 Ant Design 图标体系
 - 封面图：文章封面统一按 **5:3** 比例设计输出（建议 1000×600），前后台封面容器均按 5:3 裁切展示
 
@@ -49,7 +49,6 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 | `IZONE_SECRET_KEY` | 管理员 Cookie 签名密钥（生产务必修改） | `izone-dev-secret-change-me` |
 | `IZONE_ADMIN_USER` | 首次启动创建的管理员用户名 | `admin` |
 | `IZONE_ADMIN_PASSWORD` | 首次启动创建的管理员密码 | `admin123` |
-| `IZONE_MCP_TOKEN` | MCP Bearer Token；留空时 `/mcp` 仅支持管理员 Cookie | 空 |
 | `IZONE_DEBUG` | 输出请求日志 | `false` |
 | `IZONE_LOGO_NAME` / `IZONE_SITE_END_TITLE` 等 | 站点默认配置（可被后台站点配置覆盖） | 见 `internal/config/config.go` |
 
@@ -71,7 +70,8 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 - 总览：内容统计、今日/昨日/区间访问统计、每日明细、小时分布、页面分布、热门文章排行
 - 文章管理（Markdown 编辑/预览、封面 5:3 预览）、分类、标签、专题、主题、便签、友链、个人外链
 - 关于页面与站点配置
-- 接口文档与 MCP 对接文档页面
+- 访问令牌管理：创建 / 删除访问令牌，支持设置过期时间与只读 / 管理角色，明文令牌仅在创建时显示一次
+- 接口文档与 MCP 对接文档页面（对接方式 + 按功能分类的能力清单）
 - 亮/暗/随系统主题（与公共前台共享 `izone_theme`），全端自适应
 
 ### 已移除的功能
@@ -87,11 +87,12 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 
 ## REST API 与 MCP
 
-- 所有 REST API 前缀为 `/api/v1`，管理接口通过 `POST /api/v1/admin/login` 登录后携带 Cookie
-- MCP 端点：`POST /mcp`，HTTP JSON-RPC 2.0（`initialize` / `notifications/*` / `ping` / `tools/list` / `tools/call`）
-- MCP 认证：`Authorization: Bearer <IZONE_MCP_TOKEN>`（配置环境变量后）或管理员 Cookie
-- MCP 工具共 48 个：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、站点设置(4)、系统与统计(4)
-- 实时分类文档见管理后台 `/admin/api-docs` 与 `/admin/mcp-docs`；静态说明见 `docs/design/04_API_接口文档.md`
+- 所有 REST API 前缀为 `/api/v1`，管理接口支持管理员登录 Cookie，或 `Authorization: Bearer <访问令牌>`（也兼容 `X-API-Token`）
+- 访问令牌在管理后台「开发与对接 → 访问令牌」页面创建，可设置过期时间（7/30/90/365 天、自定义时间或永不过期）与只读 / 管理两种角色；数据库仅保存 SHA-256 哈希，明文令牌只在创建时显示一次
+- 只读令牌仅可调用只读接口与只读 MCP 工具；管理令牌可调用全部接口、执行写入与管理令牌
+- MCP 端点：`POST /mcp`，HTTP JSON-RPC 2.0（`initialize` / `notifications/*` / `ping` / `tools/list` / `tools/call`）；`tools/list` 会按当前令牌角色过滤工具
+- MCP 工具共 48 个（只读 21 / 写入 27）：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、站点设置(4)、系统与统计(4)
+- 实时文档见管理后台 `/admin/api-docs`（79 个接口能力）与 `/admin/mcp-docs`（MCP 能力清单），按功能分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
 
 ## 数据迁移
 
@@ -111,7 +112,7 @@ docker build -t izone:latest .
 docker run -d -p 8000:8000 \
   -v izone-data:/app/data -v izone-media:/app/media \
   -e IZONE_SITE_URL=https://your-domain -e IZONE_SECRET_KEY=change-me \
-  -e IZONE_MCP_TOKEN=change-me izone:latest
+  izone:latest
 ```
 
 多阶段构建会依次完成公共前台与管理后台构建、Go 静态编译，并打包为 Alpine 运行镜像。

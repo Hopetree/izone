@@ -221,7 +221,7 @@ func (s *Server) trackArticleView(w http.ResponseWriter, r *http.Request, a *sto
 	if r.URL.Query().Get("track") != "1" {
 		return
 	}
-	if s.currentAdmin(r) != nil || s.isLikelyBot(r) {
+	if s.authenticateRequest(r) != nil || s.isLikelyBot(r) {
 		return
 	}
 	visitor := s.visitorID(w, r)
@@ -236,7 +236,8 @@ func (s *Server) trackArticleView(w http.ResponseWriter, r *http.Request, a *sto
 
 func (s *Server) handleArticleDetail(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
-	includeDraft := s.currentAdmin(r) != nil
+	p := s.authenticateRequest(r)
+	includeDraft := p != nil && p.IsAdmin()
 	detail, err := s.store.GetArticleBySlug(slug, includeDraft)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -683,7 +684,7 @@ func (s *Server) handleTrackPageView(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"recorded": false})
 		return
 	}
-	if s.currentAdmin(r) != nil || s.isLikelyBot(r) {
+	if s.authenticateRequest(r) != nil || s.isLikelyBot(r) {
 		writeJSON(w, http.StatusOK, map[string]any{"recorded": false})
 		return
 	}

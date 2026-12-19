@@ -37,7 +37,12 @@ func (s *Server) handleAdminLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAdminMe(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, s.currentAdmin(r))
+	p := s.currentPrincipal(r)
+	if p == nil {
+		writeError(w, http.StatusUnauthorized, "请先登录管理后台或使用有效的访问令牌")
+		return
+	}
+	writeJSON(w, http.StatusOK, p.User)
 }
 
 func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request) {

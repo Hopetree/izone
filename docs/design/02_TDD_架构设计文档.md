@@ -123,18 +123,21 @@ Dockerfile                      # 多阶段构建
 
 ## 7. 认证、MCP 与文档
 
-### 7.1 管理后台认证
+### 7.1 管理后台认证与访问令牌
 
-- 登录校验 bcrypt 密码，签发 `base64(payload).HMAC-SHA256(payload)` Cookie（`izone_admin`），payload 包含管理员 ID 与过期时间戳。
-- 管理接口 `requireAdmin` 解析并校验签名与过期时间；HTTPS 站点 Cookie 自动启用 `Secure`。
+- 管理员登录校验 bcrypt 密码，签发 `base64(payload).HMAC-SHA256(payload)` Cookie（`izone_admin`），payload 包含管理员 ID 与过期时间戳；HTTPS 站点 Cookie 自动启用 `Secure`。
+- 访问令牌保存在 `api_tokens` 表：仅存 SHA-256 哈希与展示前缀，支持设置过期时间（`expires_at` 可空表示永不过期）与 `readonly`（只读）/ `admin`（管理）角色；明文 `izt_...` 仅在创建接口响应返回一次。
+- 认证入口 `authenticateRequest` 同时支持管理员 Cookie 与 `Authorization: Bearer <token>`（兼容 `X-API-Token`），拒绝已过期/已删除令牌，并按分钟节流更新 `last_used_at`。
+- 权限规则：管理 API 中只读令牌仅允许 GET 只读请求（`POST /api/v1/admin/markdown/preview` 作为非变更操作特例放行），写入请求需要管理角色并返回 403；令牌管理接口 `/api/v1/admin/tokens` 需要管理角色；管理员 Cookie 等价于管理角色。
 
 ### 7.2 MCP 服务
 
 - 端点：`POST /mcp`，HTTP JSON-RPC 2.0；无 SSE 长连接。支持 `initialize`（协议版本协商 2024-11-05 / 2025-03-26 / 2025-06-18）、`notifications/*`、`ping`、`tools/list`、`tools/call`。
-- 鉴权：管理员 Cookie，或服务端配置 `IZONE_MCP_TOKEN` 后使用 `Authorization: Bearer <token>`。
+- 鉴权：访问令牌 `Authorization: Bearer <token>`（推荐）或管理后台 Cookie；访问令牌与管理 API 共用，支持只读/管理角色与过期时间。
+- 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（21 个），管理令牌返回全部 48 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
 - 工具覆盖：文章（5）、分类与标签（10）、专题与主题（10）、便签/友链/外链（15）、关于与站点配置（4）、系统与统计（4），共 48 个；直接调用 `internal/store`，不经过内部 HTTP 自调用。
 - 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回。
-- 管理后台 `/admin/api-docs` 与 `/admin/mcp-docs` 页面通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据；MCP 工具列表与文档同源生成，避免文档漂移。
+- 管理后台 `/admin/tokens` 管理访问令牌；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单；MCP 工具列表与文档同源生成，避免文档漂移。
 
 ### 7.3 上传与安全
 
@@ -153,7 +156,6 @@ Dockerfile                      # 多阶段构建
 | `IZONE_SITE_URL` | 站点完整地址（RSS/Sitemap/绝对链接/Cookie Secure 判断） | `http://localhost:8000` |
 | `IZONE_SECRET_KEY` | Cookie 签名密钥 | 开发默认值（生产必须修改） |
 | `IZONE_ADMIN_USER` / `IZONE_ADMIN_PASSWORD` | 首次启动初始化管理员 | `admin` / `admin123` |
-| `IZONE_MCP_TOKEN` | MCP Bearer Token；留空则仅 Cookie 鉴权 | 空 |
 | `IZONE_DEBUG` | 输出请求日志 | `false` |
 | `IZONE_LOGO_NAME` / `IZONE_SITE_END_TITLE` 等 | 站点默认配置（可被 `site_config` 表覆盖） | 见 `internal/config/config.go` |
 

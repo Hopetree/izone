@@ -17,16 +17,18 @@ import (
 )
 
 type Server struct {
-	cfg       config.Config
-	store     *store.Store
-	webFS     fs.FS
-	adminFS   fs.FS
-	assetsFS  fs.FS
-	mdMu      sync.Mutex
-	viewMu    sync.Mutex
-	mdCache   map[string]mdCacheEntry
-	viewSeen  map[string]time.Time
-	analytics *analyticsRecorder
+	cfg          config.Config
+	store        *store.Store
+	webFS        fs.FS
+	adminFS      fs.FS
+	assetsFS     fs.FS
+	mdMu         sync.Mutex
+	viewMu       sync.Mutex
+	mdCache      map[string]mdCacheEntry
+	viewSeen     map[string]time.Time
+	analytics    *analyticsRecorder
+	tokenMu      sync.Mutex
+	tokenTouched map[int64]time.Time
 }
 
 type mdCacheEntry struct {
@@ -38,14 +40,15 @@ type mdCacheEntry struct {
 func New(cfg config.Config, st *store.Store, webFS, adminFS fs.FS) *Server {
 	assetsFS, _ := fs.Sub(webFS, "assets")
 	return &Server{
-		cfg:       cfg,
-		store:     st,
-		webFS:     webFS,
-		adminFS:   adminFS,
-		assetsFS:  assetsFS,
-		mdCache:   make(map[string]mdCacheEntry),
-		viewSeen:  make(map[string]time.Time),
-		analytics: newAnalyticsRecorder(st),
+		cfg:          cfg,
+		store:        st,
+		webFS:        webFS,
+		adminFS:      adminFS,
+		assetsFS:     assetsFS,
+		mdCache:      make(map[string]mdCacheEntry),
+		viewSeen:     make(map[string]time.Time),
+		analytics:    newAnalyticsRecorder(st),
+		tokenTouched: make(map[int64]time.Time),
 	}
 }
 
@@ -115,7 +118,7 @@ func (s *Server) Handler() http.Handler {
 		api.GET("/admin/me", a(s.requireAdmin(s.handleAdminMe)))
 		api.GET("/admin/dashboard", a(s.requireAdmin(s.handleAdminDashboard)))
 		api.GET("/admin/stats/overview", a(s.requireAdmin(s.handleAdminStatsOverview)))
-		api.POST("/admin/markdown/preview", a(s.requireAdmin(s.handleAdminMarkdownPreview)))
+		api.POST("/admin/markdown/preview", a(s.requireReadable(s.handleAdminMarkdownPreview)))
 		api.POST("/admin/upload", a(s.requireAdmin(s.handleAdminUpload)))
 
 		api.GET("/admin/articles", a(s.requireAdmin(s.handleAdminListArticles)))
@@ -172,6 +175,9 @@ func (s *Server) Handler() http.Handler {
 		api.PUT("/admin/site-config", a(s.requireAdmin(s.handleAdminUpdateSiteConfig)))
 		api.GET("/admin/docs/api", a(s.requireAdmin(s.handleAdminAPIDocs)))
 		api.GET("/admin/docs/mcp", a(s.requireAdmin(s.handleAdminMCPDocs)))
+		api.GET("/admin/tokens", a(s.requireAdminOnly(s.handleAdminListTokens)))
+		api.POST("/admin/tokens", a(s.requireAdminOnly(s.handleAdminCreateToken)))
+		api.DELETE("/admin/tokens/:id", a(s.requireAdminOnly(s.handleAdminDeleteToken)))
 	}
 
 	// ---------- MCP (JSON-RPC 2.0 over HTTP) ----------

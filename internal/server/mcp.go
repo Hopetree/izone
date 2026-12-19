@@ -2,7 +2,6 @@ package server
 
 import (
 	"bytes"
-	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -39,6 +38,8 @@ type mcpToolDoc struct {
 	Name        string         `json:"name"`
 	Title       string         `json:"title"`
 	Description string         `json:"description"`
+	Permission  string         `json:"permission"`
+	MinRole     string         `json:"min_role"`
 	ReadOnly    bool           `json:"read_only"`
 	InputSchema map[string]any `json:"input_schema"`
 }
@@ -1826,28 +1827,6 @@ func mcpRPCResultResponse(id json.RawMessage, result any) map[string]any {
 	}
 }
 
-func (s *Server) mcpAuthorizedUser(r *http.Request) *store.User {
-	if u := s.currentAdmin(r); u != nil {
-		return u
-	}
-	if s.cfg.MCPToken == "" {
-		return nil
-	}
-	auth := strings.TrimSpace(r.Header.Get("Authorization"))
-	const prefix = "Bearer "
-	if len(auth) <= len(prefix) || !strings.EqualFold(auth[:len(prefix)], prefix) {
-		return nil
-	}
-	token := strings.TrimSpace(auth[len(prefix):])
-	if token == "" || subtle.ConstantTimeCompare([]byte(token), []byte(s.cfg.MCPToken)) != 1 {
-		return nil
-	}
-	if u, err := s.store.GetUserByUsername(s.cfg.AdminUser); err == nil && u != nil {
-		return u
-	}
-	return &store.User{ID: 1, Username: "mcp", IsSuperuser: true}
-}
-
 func (s *Server) handleMCPGet(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Allow", "POST")
 	writeJSON(w, http.StatusMethodNotAllowed, map[string]any{
@@ -1857,9 +1836,9 @@ func (s *Server) handleMCPGet(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	user := s.mcpAuthorizedUser(r)
-	if user == nil {
-		writeJSON(w, http.StatusUnauthorized, mcpRPCErrorResponse(nil, -32001, "未授权：请携带管理后台登录 Cookie，或在服务端配置 IZONE_MCP_TOKEN 后使用 Authorization: Bearer <token>"))
+	principal := s.authenticateRequest(r)
+	if principal == nil {
+		writeJSON(w, http.StatusUnauthorized, mcpRPCErrorResponse(nil, -32001, "未授权：请使用 Authorization: Bearer <访问令牌>（在管理后台「访问令牌」页面创建，支持过期时间与只读/管理角色），或携带管理后台登录 Cookie"))
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
@@ -1914,7 +1893,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 				"name":    mcpServerName,
 				"version": mcpServerVersion,
 			},
-			"instructions": "izone 个人博客管理 MCP 服务：提供文章、分类、标签、专题、主题、便签、友链、外链、关于页面、站点配置、统计查询、Markdown 预览与图片上传等工具。",
+			"instructions": "izone 个人博客管理 MCP 服务：提供文章、分类、标签、专题、主题、便签、友链、外链、关于页面、站点配置、统计查询、Markdown 预览与图片上传等工具。工具列表与调用权限会按访问令牌角色过滤：只读令牌仅可查询，管理令牌可执行写入操作。",
 		}
 		writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, result))
 	case "ping":
@@ -1922,6 +1901,9 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	case "tools/list":
 		tools := make([]map[string]any, 0, len(mcpTools))
 		for _, tool := range mcpTools {
+			if !principal.IsAdmin() && !tool.ReadOnly {
+				continue
+			}
 			item := map[string]any{
 				"name":        tool.Name,
 				"title":       tool.Title,
@@ -1946,6 +1928,10 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 		tool, ok := mcpToolIndex[params.Name]
 		if !ok {
 			writeJSON(w, http.StatusOK, mcpRPCErrorResponse(req.ID, -32602, "未知工具："+params.Name))
+			return
+		}
+		if !principal.IsAdmin() && !tool.ReadOnly {
+			writeJSON(w, http.StatusOK, mcpRPCErrorResponse(req.ID, -32003, "权限不足：只读访问令牌无权调用写入工具 "+params.Name))
 			return
 		}
 		if params.Arguments == nil {
