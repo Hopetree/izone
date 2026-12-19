@@ -12,6 +12,20 @@ TendCode 个人博客：**Go 单进程 + SQLite + Vue 3 公共前台 + React 管
 - **开放接口**：访问令牌（只读 / 管理，支持过期、轮换、吊销）、REST API `/api/v1`、OpenAPI `/openapi.json`、MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，54 个工具）
 - **体验**：亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机响应式，统一 Ant Design 图标体系；支持 RSS `/feed/`、Sitemap、robots.txt
 
+## 页面预览
+
+| 文章详情 | 专题文章 |
+| --- | --- |
+| ![文章详情](docs/screenshots/article-detail.jpg) | ![专题文章](docs/screenshots/subject-article.jpg) |
+
+| 专题专栏 | 模型进化史 |
+| --- | --- |
+| ![专题专栏](docs/screenshots/subjects.jpg) | ![模型进化史](docs/screenshots/evolution.jpg) |
+
+| 博客归档 | 管理后台登录 |
+| --- | --- |
+| ![博客归档](docs/screenshots/archive.jpg) | ![管理后台登录](docs/screenshots/admin-login.jpg) |
+
 ## 部署
 
 ### Docker Hub 镜像
