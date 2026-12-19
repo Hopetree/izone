@@ -718,12 +718,15 @@ html[data-theme="dark"] .cap-note {
 }
 .token-total { color: var(--adm-text-3); font-size: 12.5px; white-space: nowrap; }
 .token-prefix {
+  display: inline-block;
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--adm-bg-soft);
   color: var(--adm-text);
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap;
+  word-break: keep-all;
 }
 .token-never { color: var(--adm-text-3); font-size: 12.5px; }
 .token-role-hint { margin: -8px 0 16px; color: var(--adm-text-3); font-size: 12px; line-height: 1.6; }

@@ -118,7 +118,7 @@ export default function Tokens() {
   }
 
   const columns = [
-    { title: '名称', dataIndex: 'name', width: 170, ellipsis: true },
+    { title: '名称', dataIndex: 'name', width: 165, ellipsis: true },
     {
       title: '角色',
       dataIndex: 'role',
@@ -128,19 +128,19 @@ export default function Tokens() {
     {
       title: '令牌前缀',
       dataIndex: 'token_prefix',
-      width: 160,
+      width: 225,
       render: (v) => <code className="token-prefix">{v}••••••••</code>,
     },
     {
       title: '过期时间',
       dataIndex: 'expires_at',
-      width: 160,
+      width: 155,
       render: (v) => (v ? formatDateTime(v) : <span className="token-never">永不过期</span>),
     },
     {
       title: '状态',
       key: 'status',
-      width: 80,
+      width: 78,
       render: (_, record) => {
         const expired = tokenExpired(record)
         return <Tag color={expired ? 'red' : 'green'}>{expired ? '已过期' : '有效'}</Tag>
@@ -149,19 +149,19 @@ export default function Tokens() {
     {
       title: '创建时间',
       dataIndex: 'created_at',
-      width: 150,
+      width: 155,
       render: (v) => formatDateTime(v),
     },
     {
       title: '最近使用',
       dataIndex: 'last_used_at',
-      width: 150,
+      width: 145,
       render: (v) => (v ? formatDateTime(v) : <span className="token-never">从未使用</span>),
     },
     {
       title: '操作',
       key: 'action',
-      width: 70,
+      width: 66,
       fixed: 'right',
       render: (_, record) => (
         <Popconfirm
@@ -233,7 +233,7 @@ export default function Tokens() {
           columns={columns}
           dataSource={filteredTokens}
           pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
-          scroll={{ x: 1020 }}
+          scroll={{ x: 1070 }}
         />
       </Card>
 
