@@ -92,7 +92,7 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 - 只读令牌仅可调用只读接口与只读 MCP 工具；管理令牌可调用全部接口、执行写入与管理令牌
 - MCP 端点：`POST /mcp`，HTTP JSON-RPC 2.0（`initialize` / `notifications/*` / `ping` / `tools/list` / `tools/call`）；`tools/list` 会按当前令牌角色过滤工具
 - MCP 工具共 48 个（只读 21 / 写入 27）：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、站点设置(4)、系统与统计(4)
-- 实时文档见管理后台 `/admin/api-docs`（81 个接口能力）与 `/admin/mcp-docs`（MCP 能力清单），按功能分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
+- 实时文档见管理后台 `/admin/api-docs`（81 个接口能力 / 14 个分类）与 `/admin/mcp-docs`（MCP 48 个工具 / 11 个分类），按资源维度分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
 
 ## 数据迁移
 

@@ -104,7 +104,7 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- articles ----------
 	add(&mcpTool{
-		Name: "list_articles", Title: "获取文章列表", Category: "articles", CategoryLabel: "文章内容", ReadOnly: true,
+		Name: "list_articles", Title: "获取文章列表", Category: "articles", CategoryLabel: "文章", ReadOnly: true,
 		Description: "分页查询文章，可按关键词、分类、标签、专题、主题筛选，并按时间、置顶、阅读量排序。默认包含草稿。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"page":          mcpIntProp("页码，从 1 开始，默认 1"),
@@ -120,7 +120,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolListArticles,
 	})
 	add(&mcpTool{
-		Name: "get_article", Title: "获取文章详情", Category: "articles", CategoryLabel: "文章内容", ReadOnly: true,
+		Name: "get_article", Title: "获取文章详情", Category: "articles", CategoryLabel: "文章", ReadOnly: true,
 		Description: "按文章 ID 获取完整后台文章字段（含 Markdown 正文、标签 ID、专题字段等）。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id": mcpIntProp("文章 ID"),
@@ -128,7 +128,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolGetArticle,
 	})
 	add(&mcpTool{
-		Name: "create_article", Title: "创建文章", Category: "articles", CategoryLabel: "文章内容",
+		Name: "create_article", Title: "创建文章", Category: "articles", CategoryLabel: "文章",
 		Description: "创建文章，支持 Markdown 正文、分类、标签、专题、置顶与发布状态；slug 留空时自动生成，摘要留空时自动提取。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"title":             mcpStringProp("文章标题"),
@@ -147,7 +147,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateArticle,
 	})
 	add(&mcpTool{
-		Name: "update_article", Title: "更新文章", Category: "articles", CategoryLabel: "文章内容",
+		Name: "update_article", Title: "更新文章", Category: "articles", CategoryLabel: "文章",
 		Description: "按文章 ID 更新文章，只需传入需要修改的字段。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":                mcpIntProp("文章 ID"),
@@ -167,7 +167,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateArticle,
 	})
 	add(&mcpTool{
-		Name: "delete_article", Title: "删除文章", Category: "articles", CategoryLabel: "文章内容",
+		Name: "delete_article", Title: "删除文章", Category: "articles", CategoryLabel: "文章",
 		Description: "按文章 ID 删除文章，操作不可恢复。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id": mcpIntProp("文章 ID"),
@@ -177,7 +177,7 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- categories ----------
 	add(&mcpTool{
-		Name: "list_categories", Title: "获取分类列表", Category: "taxonomy", CategoryLabel: "分类与标签", ReadOnly: true,
+		Name: "list_categories", Title: "获取分类列表", Category: "categories", CategoryLabel: "分类", ReadOnly: true,
 		Description: "获取全部分类，可选返回每个分类下已发布文章数量。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"with_counts": mcpBoolProp("是否统计文章数量，默认 true"),
@@ -185,13 +185,13 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolListCategories,
 	})
 	add(&mcpTool{
-		Name: "get_category", Title: "获取分类详情", Category: "taxonomy", CategoryLabel: "分类与标签", ReadOnly: true,
+		Name: "get_category", Title: "获取分类详情", Category: "categories", CategoryLabel: "分类", ReadOnly: true,
 		Description: "按分类 ID 获取分类信息。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("分类 ID")}, "id"),
 		Run:         mcpToolGetCategory,
 	})
 	add(&mcpTool{
-		Name: "create_category", Title: "创建分类", Category: "taxonomy", CategoryLabel: "分类与标签",
+		Name: "create_category", Title: "创建分类", Category: "categories", CategoryLabel: "分类",
 		Description: "创建文章分类，slug 留空时自动生成。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"name":        mcpStringProp("分类名称"),
@@ -201,7 +201,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateCategory,
 	})
 	add(&mcpTool{
-		Name: "update_category", Title: "更新分类", Category: "taxonomy", CategoryLabel: "分类与标签",
+		Name: "update_category", Title: "更新分类", Category: "categories", CategoryLabel: "分类",
 		Description: "按分类 ID 更新名称、slug 或描述。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":          mcpIntProp("分类 ID"),
@@ -212,7 +212,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateCategory,
 	})
 	add(&mcpTool{
-		Name: "delete_category", Title: "删除分类", Category: "taxonomy", CategoryLabel: "分类与标签",
+		Name: "delete_category", Title: "删除分类", Category: "categories", CategoryLabel: "分类",
 		Description: "按分类 ID 删除分类；分类下仍有文章时会被拒绝。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("分类 ID")}, "id"),
 		Run:         mcpToolDeleteCategory,
@@ -220,7 +220,7 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- tags ----------
 	add(&mcpTool{
-		Name: "list_tags", Title: "获取标签列表", Category: "taxonomy", CategoryLabel: "分类与标签", ReadOnly: true,
+		Name: "list_tags", Title: "获取标签列表", Category: "tags", CategoryLabel: "标签", ReadOnly: true,
 		Description: "获取全部标签，可选返回每个标签下已发布文章数量。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"with_counts": mcpBoolProp("是否统计文章数量，默认 true"),
@@ -228,13 +228,13 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolListTags,
 	})
 	add(&mcpTool{
-		Name: "get_tag", Title: "获取标签详情", Category: "taxonomy", CategoryLabel: "分类与标签", ReadOnly: true,
+		Name: "get_tag", Title: "获取标签详情", Category: "tags", CategoryLabel: "标签", ReadOnly: true,
 		Description: "按标签 ID 获取标签信息。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("标签 ID")}, "id"),
 		Run:         mcpToolGetTag,
 	})
 	add(&mcpTool{
-		Name: "create_tag", Title: "创建标签", Category: "taxonomy", CategoryLabel: "分类与标签",
+		Name: "create_tag", Title: "创建标签", Category: "tags", CategoryLabel: "标签",
 		Description: "创建文章标签，slug 留空时自动生成。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"name":        mcpStringProp("标签名称"),
@@ -244,7 +244,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateTag,
 	})
 	add(&mcpTool{
-		Name: "update_tag", Title: "更新标签", Category: "taxonomy", CategoryLabel: "分类与标签",
+		Name: "update_tag", Title: "更新标签", Category: "tags", CategoryLabel: "标签",
 		Description: "按标签 ID 更新名称、slug 或描述。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":          mcpIntProp("标签 ID"),
@@ -255,7 +255,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateTag,
 	})
 	add(&mcpTool{
-		Name: "delete_tag", Title: "删除标签", Category: "taxonomy", CategoryLabel: "分类与标签",
+		Name: "delete_tag", Title: "删除标签", Category: "tags", CategoryLabel: "标签",
 		Description: "按标签 ID 删除标签。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("标签 ID")}, "id"),
 		Run:         mcpToolDeleteTag,
@@ -263,7 +263,7 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- subjects ----------
 	add(&mcpTool{
-		Name: "list_subjects", Title: "获取专题列表", Category: "subjects", CategoryLabel: "专题与主题", ReadOnly: true,
+		Name: "list_subjects", Title: "获取专题列表", Category: "subjects", CategoryLabel: "专题", ReadOnly: true,
 		Description: "获取全部专题，可选统计每个专题下已发布文章数量。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"with_count": mcpBoolProp("是否统计文章数量，默认 true"),
@@ -271,13 +271,13 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolListSubjects,
 	})
 	add(&mcpTool{
-		Name: "get_subject", Title: "获取专题详情", Category: "subjects", CategoryLabel: "专题与主题", ReadOnly: true,
+		Name: "get_subject", Title: "获取专题详情", Category: "subjects", CategoryLabel: "专题", ReadOnly: true,
 		Description: "按专题 ID 获取专题信息。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("专题 ID")}, "id"),
 		Run:         mcpToolGetSubject,
 	})
 	add(&mcpTool{
-		Name: "create_subject", Title: "创建专题", Category: "subjects", CategoryLabel: "专题与主题",
+		Name: "create_subject", Title: "创建专题", Category: "subjects", CategoryLabel: "专题",
 		Description: "创建专题，可设置排序、封面图和简介。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"name":        mcpStringProp("专题名称"),
@@ -288,7 +288,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateSubject,
 	})
 	add(&mcpTool{
-		Name: "update_subject", Title: "更新专题", Category: "subjects", CategoryLabel: "专题与主题",
+		Name: "update_subject", Title: "更新专题", Category: "subjects", CategoryLabel: "专题",
 		Description: "按专题 ID 更新专题信息，只需传入需要修改的字段。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":          mcpIntProp("专题 ID"),
@@ -300,7 +300,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateSubject,
 	})
 	add(&mcpTool{
-		Name: "delete_subject", Title: "删除专题", Category: "subjects", CategoryLabel: "专题与主题",
+		Name: "delete_subject", Title: "删除专题", Category: "subjects", CategoryLabel: "专题",
 		Description: "按专题 ID 删除专题；专题下仍有主题时会被拒绝。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("专题 ID")}, "id"),
 		Run:         mcpToolDeleteSubject,
@@ -308,7 +308,7 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- topics ----------
 	add(&mcpTool{
-		Name: "list_topics", Title: "获取主题列表", Category: "subjects", CategoryLabel: "专题与主题", ReadOnly: true,
+		Name: "list_topics", Title: "获取主题列表", Category: "topics", CategoryLabel: "主题", ReadOnly: true,
 		Description: "获取专题下的主题列表，可按专题 ID 筛选。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"subject_id": mcpIntProp("专题 ID，不传则返回全部主题"),
@@ -316,13 +316,13 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolListTopics,
 	})
 	add(&mcpTool{
-		Name: "get_topic", Title: "获取主题详情", Category: "subjects", CategoryLabel: "专题与主题", ReadOnly: true,
+		Name: "get_topic", Title: "获取主题详情", Category: "topics", CategoryLabel: "主题", ReadOnly: true,
 		Description: "按主题 ID 获取主题信息。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("主题 ID")}, "id"),
 		Run:         mcpToolGetTopic,
 	})
 	add(&mcpTool{
-		Name: "create_topic", Title: "创建主题", Category: "subjects", CategoryLabel: "专题与主题",
+		Name: "create_topic", Title: "创建主题", Category: "topics", CategoryLabel: "主题",
 		Description: "在指定专题下创建主题。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"name":       mcpStringProp("主题名称"),
@@ -332,7 +332,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateTopic,
 	})
 	add(&mcpTool{
-		Name: "update_topic", Title: "更新主题", Category: "subjects", CategoryLabel: "专题与主题",
+		Name: "update_topic", Title: "更新主题", Category: "topics", CategoryLabel: "主题",
 		Description: "按主题 ID 更新主题信息，只需传入需要修改的字段。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":         mcpIntProp("主题 ID"),
@@ -343,7 +343,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateTopic,
 	})
 	add(&mcpTool{
-		Name: "delete_topic", Title: "删除主题", Category: "subjects", CategoryLabel: "专题与主题",
+		Name: "delete_topic", Title: "删除主题", Category: "topics", CategoryLabel: "主题",
 		Description: "按主题 ID 删除主题；主题下仍有文章时会被拒绝。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("主题 ID")}, "id"),
 		Run:         mcpToolDeleteTopic,
@@ -351,7 +351,7 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- notes ----------
 	add(&mcpTool{
-		Name: "list_notes", Title: "获取便签列表", Category: "content", CategoryLabel: "便签与链接", ReadOnly: true,
+		Name: "list_notes", Title: "获取便签列表", Category: "notes", CategoryLabel: "便签", ReadOnly: true,
 		Description: "获取便签笔记列表，默认包含草稿。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"include_draft": mcpBoolProp("是否包含草稿，默认 true"),
@@ -359,13 +359,13 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolListNotes,
 	})
 	add(&mcpTool{
-		Name: "get_note", Title: "获取便签详情", Category: "content", CategoryLabel: "便签与链接", ReadOnly: true,
+		Name: "get_note", Title: "获取便签详情", Category: "notes", CategoryLabel: "便签", ReadOnly: true,
 		Description: "按便签 ID 获取便签内容。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("便签 ID")}, "id"),
 		Run:         mcpToolGetNote,
 	})
 	add(&mcpTool{
-		Name: "create_note", Title: "创建便签", Category: "content", CategoryLabel: "便签与链接",
+		Name: "create_note", Title: "创建便签", Category: "notes", CategoryLabel: "便签",
 		Description: "创建便签笔记，tags 使用英文逗号分隔。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"title":      mcpStringProp("便签标题"),
@@ -376,7 +376,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateNote,
 	})
 	add(&mcpTool{
-		Name: "update_note", Title: "更新便签", Category: "content", CategoryLabel: "便签与链接",
+		Name: "update_note", Title: "更新便签", Category: "notes", CategoryLabel: "便签",
 		Description: "按便签 ID 更新内容，只需传入需要修改的字段。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":         mcpIntProp("便签 ID"),
@@ -388,7 +388,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateNote,
 	})
 	add(&mcpTool{
-		Name: "delete_note", Title: "删除便签", Category: "content", CategoryLabel: "便签与链接",
+		Name: "delete_note", Title: "删除便签", Category: "notes", CategoryLabel: "便签",
 		Description: "按便签 ID 删除便签笔记。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("便签 ID")}, "id"),
 		Run:         mcpToolDeleteNote,
@@ -396,19 +396,19 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- friend links ----------
 	add(&mcpTool{
-		Name: "list_friend_links", Title: "获取友链列表", Category: "content", CategoryLabel: "便签与链接", ReadOnly: true,
+		Name: "list_friend_links", Title: "获取友链列表", Category: "friend_links", CategoryLabel: "友链", ReadOnly: true,
 		Description: "获取全部友情链接（含未启用、隐藏与待审核记录）。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolListFriendLinks,
 	})
 	add(&mcpTool{
-		Name: "get_friend_link", Title: "获取友链详情", Category: "content", CategoryLabel: "便签与链接", ReadOnly: true,
+		Name: "get_friend_link", Title: "获取友链详情", Category: "friend_links", CategoryLabel: "友链", ReadOnly: true,
 		Description: "按友链 ID 获取友链信息。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("友链 ID")}, "id"),
 		Run:         mcpToolGetFriendLink,
 	})
 	add(&mcpTool{
-		Name: "create_friend_link", Title: "创建友链", Category: "content", CategoryLabel: "便签与链接",
+		Name: "create_friend_link", Title: "创建友链", Category: "friend_links", CategoryLabel: "友链",
 		Description: "创建友情链接，链接必须以 http:// 或 https:// 开头。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"name":            mcpStringProp("站点名称"),
@@ -422,7 +422,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateFriendLink,
 	})
 	add(&mcpTool{
-		Name: "update_friend_link", Title: "更新友链", Category: "content", CategoryLabel: "便签与链接",
+		Name: "update_friend_link", Title: "更新友链", Category: "friend_links", CategoryLabel: "友链",
 		Description: "按友链 ID 更新友链信息，只需传入需要修改的字段。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":              mcpIntProp("友链 ID"),
@@ -437,7 +437,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateFriendLink,
 	})
 	add(&mcpTool{
-		Name: "delete_friend_link", Title: "删除友链", Category: "content", CategoryLabel: "便签与链接",
+		Name: "delete_friend_link", Title: "删除友链", Category: "friend_links", CategoryLabel: "友链",
 		Description: "按友链 ID 删除友链。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("友链 ID")}, "id"),
 		Run:         mcpToolDeleteFriendLink,
@@ -445,19 +445,19 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- menu links ----------
 	add(&mcpTool{
-		Name: "list_menu_links", Title: "获取个人外链列表", Category: "content", CategoryLabel: "便签与链接", ReadOnly: true,
+		Name: "list_menu_links", Title: "获取个人外链列表", Category: "menu_links", CategoryLabel: "个人外链", ReadOnly: true,
 		Description: "获取全部导航个人外链（含停用项）。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolListMenuLinks,
 	})
 	add(&mcpTool{
-		Name: "get_menu_link", Title: "获取个人外链详情", Category: "content", CategoryLabel: "便签与链接", ReadOnly: true,
+		Name: "get_menu_link", Title: "获取个人外链详情", Category: "menu_links", CategoryLabel: "个人外链", ReadOnly: true,
 		Description: "按外链 ID 获取个人外链信息。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("外链 ID")}, "id"),
 		Run:         mcpToolGetMenuLink,
 	})
 	add(&mcpTool{
-		Name: "create_menu_link", Title: "创建个人外链", Category: "content", CategoryLabel: "便签与链接",
+		Name: "create_menu_link", Title: "创建个人外链", Category: "menu_links", CategoryLabel: "个人外链",
 		Description: "创建导航个人外链。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"name":       mcpStringProp("名称"),
@@ -470,7 +470,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolCreateMenuLink,
 	})
 	add(&mcpTool{
-		Name: "update_menu_link", Title: "更新个人外链", Category: "content", CategoryLabel: "便签与链接",
+		Name: "update_menu_link", Title: "更新个人外链", Category: "menu_links", CategoryLabel: "个人外链",
 		Description: "按外链 ID 更新个人外链，只需传入需要修改的字段。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":         mcpIntProp("外链 ID"),
@@ -484,7 +484,7 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateMenuLink,
 	})
 	add(&mcpTool{
-		Name: "delete_menu_link", Title: "删除个人外链", Category: "content", CategoryLabel: "便签与链接",
+		Name: "delete_menu_link", Title: "删除个人外链", Category: "menu_links", CategoryLabel: "个人外链",
 		Description: "按外链 ID 删除个人外链。",
 		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("外链 ID")}, "id"),
 		Run:         mcpToolDeleteMenuLink,
@@ -492,13 +492,13 @@ func buildMCPTools() []*mcpTool {
 
 	// ---------- about / site config ----------
 	add(&mcpTool{
-		Name: "get_about", Title: "获取关于页面", Category: "site", CategoryLabel: "站点设置", ReadOnly: true,
+		Name: "get_about", Title: "获取关于页面", Category: "about", CategoryLabel: "关于页面", ReadOnly: true,
 		Description: "获取关于页面的 Markdown 原文与更新时间。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolGetAbout,
 	})
 	add(&mcpTool{
-		Name: "update_about", Title: "更新关于页面", Category: "site", CategoryLabel: "站点设置",
+		Name: "update_about", Title: "更新关于页面", Category: "about", CategoryLabel: "关于页面",
 		Description: "更新关于页面的 Markdown 内容。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"body": mcpStringProp("关于页面 Markdown 内容"),
@@ -506,13 +506,13 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateAbout,
 	})
 	add(&mcpTool{
-		Name: "get_site_config", Title: "获取站点配置", Category: "site", CategoryLabel: "站点设置", ReadOnly: true,
+		Name: "get_site_config", Title: "获取站点配置", Category: "site_config", CategoryLabel: "站点配置", ReadOnly: true,
 		Description: "获取合并默认值后的站点配置。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolGetSiteConfig,
 	})
 	add(&mcpTool{
-		Name: "update_site_config", Title: "更新站点配置", Category: "site", CategoryLabel: "站点设置",
+		Name: "update_site_config", Title: "更新站点配置", Category: "site_config", CategoryLabel: "站点配置",
 		Description: "更新站点配置字段，只需传入需要修改的字段；计算字段（站点地址、建站天数等）会被忽略。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"site_logo_name":     mcpStringProp("站点名称"),

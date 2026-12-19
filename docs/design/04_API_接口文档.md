@@ -4,7 +4,7 @@
 > **版本**：Go + SQLite 重构版（v2.0）
 > **最后更新**：2026-12-19
 
-管理后台内也提供实时文档页面：`/admin/api-docs`（接口文档，81 个接口能力）与 `/admin/mcp-docs`（MCP 对接，48 个工具能力），数据分别来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`。两个页面均以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示，本文档与代码保持同步。
+管理后台内也提供实时文档页面：`/admin/api-docs`（接口文档，81 个接口能力 / 14 个分类）与 `/admin/mcp-docs`（MCP 对接，48 个工具能力），数据分别来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`。两个页面均以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示，本文档与代码保持同步。
 
 ---
 
@@ -79,6 +79,8 @@
 ## 3. 管理接口（管理员 Cookie / 访问令牌）
 
 > 下表标注的「权限」「最低角色」与管理后台能力清单一致：公开接口最低角色为无需令牌；管理只读接口最低角色为只读；写入、上传与令牌管理最低角色为管理。
+>
+> 能力清单按资源维度拆分分类：文章、分类、标签、专题、主题、便签、友链、个人外链各自独立成类，每个资源均包含公开查询与后台权限对应的接口；后台分类/标签/文章/专题/主题/便签/友链/个人外链均具备列表、详情、创建、更新、删除（至少 5 个管理接口），并叠加公开列表/详情等接口。
 
 ### 3.1 登录与总览
 
@@ -204,17 +206,29 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 `tools/call` 成功返回 `result.content[0].text` 为工具结果的 JSON 字符串；工具业务错误返回 `isError: true` 与错误说明文本。
 
-### 4.2 工具列表（共 48 个：只读 21 / 写入 27）
+### 4.2 工具列表（按资源分类，共 48 个：只读 21 / 写入 27）
 
-**文章内容（5）**：`list_articles` 获取文章列表、`get_article` 获取文章详情、`create_article` 创建文章、`update_article` 更新文章、`delete_article` 删除文章。
+能力清单按资源独立分类，每个工具在表格中展示名称、分类、用途、权限（只读/写入）与最低角色（只读/管理）：
 
-**分类与标签（10）**：`list_categories`、`get_category`、`create_category`、`update_category`、`delete_category`、`list_tags`、`get_tag`、`create_tag`、`update_tag`、`delete_tag`。
+**文章（5）**：`list_articles` 获取文章列表、`get_article` 获取文章详情、`create_article` 创建文章、`update_article` 更新文章、`delete_article` 删除文章。
 
-**专题与主题（10）**：`list_subjects`、`get_subject`、`create_subject`、`update_subject`、`delete_subject`、`list_topics`、`get_topic`、`create_topic`、`update_topic`、`delete_topic`。
+**分类（5）**：`list_categories`、`get_category`、`create_category`、`update_category`、`delete_category`。
 
-**便签与链接（15）**：`list_notes`、`get_note`、`create_note`、`update_note`、`delete_note`、`list_friend_links`、`get_friend_link`、`create_friend_link`、`update_friend_link`、`delete_friend_link`、`list_menu_links`、`get_menu_link`、`create_menu_link`、`update_menu_link`、`delete_menu_link`。
+**标签（5）**：`list_tags`、`get_tag`、`create_tag`、`update_tag`、`delete_tag`。
 
-**站点设置（4）**：`get_about`、`update_about`、`get_site_config`、`update_site_config`。
+**专题（5）**：`list_subjects`、`get_subject`、`create_subject`、`update_subject`、`delete_subject`。
+
+**主题（5）**：`list_topics`、`get_topic`、`create_topic`、`update_topic`、`delete_topic`。
+
+**便签（5）**：`list_notes`、`get_note`、`create_note`、`update_note`、`delete_note`。
+
+**友链（5）**：`list_friend_links`、`get_friend_link`、`create_friend_link`、`update_friend_link`、`delete_friend_link`。
+
+**个人外链（5）**：`list_menu_links`、`get_menu_link`、`create_menu_link`、`update_menu_link`、`delete_menu_link`。
+
+**关于页面（2）**：`get_about`、`update_about`。
+
+**站点配置（2）**：`get_site_config`、`update_site_config`。
 
 **系统与统计（4）**：`get_dashboard`、`get_stats_overview`、`markdown_preview`、`upload_image`。
 

@@ -289,6 +289,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 		}
 	}
 
+	categories = regroupAPIDocsByResource(categories)
 	total := 0
 	for _, cat := range categories {
 		total += len(cat.Endpoints)
@@ -304,14 +305,115 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 	}
 }
 
+func apiResourceKey(path string) string {
+	switch path {
+	case "/site/config", "/site/sidebar", "/admin/site-config":
+		return "site_config"
+	case "/about", "/admin/about":
+		return "about"
+	case "/articles", "/articles/{slug}", "/archive", "/search":
+		return "articles"
+	case "/categories", "/categories/{slug}":
+		return "categories"
+	case "/tags", "/tags/{slug}":
+		return "tags"
+	case "/subjects", "/subjects/{id}":
+		return "subjects"
+	case "/topics":
+		return "topics"
+	case "/notes":
+		return "notes"
+	case "/friend-links", "/friend-links/apply":
+		return "friend_links"
+	case "/menu-links":
+		return "menu_links"
+	case "/admin/login", "/admin/logout", "/admin/me":
+		return "auth_tokens"
+	case "/admin/dashboard", "/admin/stats/overview", "/stats/pageview":
+		return "stats"
+	case "/admin/docs/api", "/admin/docs/mcp", "/admin/markdown/preview", "/admin/upload":
+		return "docs_tools"
+	case "/feed/", "/sitemap.xml", "/robots.txt", "/evolution/{slug}/":
+		return "seo_static"
+	}
+	switch {
+	case strings.HasPrefix(path, "/admin/tokens"):
+		return "auth_tokens"
+	case strings.HasPrefix(path, "/admin/articles"):
+		return "articles"
+	case strings.HasPrefix(path, "/admin/categories"):
+		return "categories"
+	case strings.HasPrefix(path, "/admin/tags"):
+		return "tags"
+	case strings.HasPrefix(path, "/admin/subjects"):
+		return "subjects"
+	case strings.HasPrefix(path, "/admin/topics"):
+		return "topics"
+	case strings.HasPrefix(path, "/admin/notes"):
+		return "notes"
+	case strings.HasPrefix(path, "/admin/friend-links"):
+		return "friend_links"
+	case strings.HasPrefix(path, "/admin/menu-links"):
+		return "menu_links"
+	}
+	return ""
+}
+
+// regroupAPIDocsByResource flattens public + admin endpoints into resource-level
+// categories so every resource (articles/categories/tags/subjects/topics/
+// notes/friend links/menu links) appears as its own category in the capability
+// list.
+func regroupAPIDocsByResource(categories []apiCategoryDoc) []apiCategoryDoc {
+	grouped := []apiCategoryDoc{
+		{Key: "articles", Name: "文章", Description: "文章公开列表、详情、归档、搜索，以及后台文章分页筛选与增删改查。"},
+		{Key: "categories", Name: "分类", Description: "分类公开列表/详情，以及后台分类增删改查。"},
+		{Key: "tags", Name: "标签", Description: "标签公开分页列表/详情，以及后台标签增删改查。"},
+		{Key: "subjects", Name: "专题", Description: "专题公开列表/详情（含主题目录树），以及后台专题增删改查。"},
+		{Key: "topics", Name: "主题", Description: "主题公开列表与后台主题增删改查。"},
+		{Key: "notes", Name: "便签", Description: "便签公开列表与后台便签增删改查。"},
+		{Key: "friend_links", Name: "友链", Description: "友链公开展示、在线申请与后台友链增删改查。"},
+		{Key: "menu_links", Name: "个人外链", Description: "个人外链公开查询与后台增删改查。"},
+		{Key: "about", Name: "关于页面", Description: "关于页面公开渲染读取与后台原文读写。"},
+		{Key: "site_config", Name: "站点配置", Description: "站点配置、侧边栏聚合数据与后台站点配置读写。"},
+		{Key: "auth_tokens", Name: "认证与访问令牌", Description: "管理员登录/退出/当前账号与访问令牌创建、列表、轮换、吊销、删除。"},
+		{Key: "stats", Name: "访问统计与总览", Description: "页面访问上报、后台内容统计与访问统计概览。"},
+		{Key: "docs_tools", Name: "文档与内容工具", Description: "接口文档、MCP 文档元数据、Markdown 渲染预览与图片上传。"},
+		{Key: "seo_static", Name: "订阅与静态资源", Description: "RSS 订阅、Sitemap、robots.txt 与模型进化史单文件作品访问。"},
+	}
+	index := make(map[string]int, len(grouped))
+	for i := range grouped {
+		grouped[i].Endpoints = []apiEndpointDoc{}
+		index[grouped[i].Key] = i
+	}
+	for _, cat := range categories {
+		for _, ep := range cat.Endpoints {
+			if idx, ok := index[apiResourceKey(ep.Path)]; ok {
+				grouped[idx].Endpoints = append(grouped[idx].Endpoints, ep)
+			}
+		}
+	}
+	out := make([]apiCategoryDoc, 0, len(grouped))
+	for _, cat := range grouped {
+		if len(cat.Endpoints) > 0 {
+			out = append(out, cat)
+		}
+	}
+	return out
+}
+
 func (s *Server) buildMCPDocs() mcpDocsResponse {
 	siteURL := strings.TrimRight(s.cfg.SiteURL, "/")
 	categoryOrder := []struct{ Key, Name string }{
-		{"articles", "文章内容"},
-		{"taxonomy", "分类与标签"},
-		{"subjects", "专题与主题"},
-		{"content", "便签与链接"},
-		{"site", "站点设置"},
+		{"articles", "文章"},
+		{"categories", "分类"},
+		{"tags", "标签"},
+		{"subjects", "专题"},
+		{"topics", "主题"},
+		{"notes", "便签"},
+		{"friend_links", "友链"},
+		{"menu_links", "个人外链"},
+		{"about", "关于页面"},
+		{"site_config", "站点配置"},
 		{"system", "系统与统计"},
 	}
 	categories := make([]mcpCategoryDoc, 0, len(categoryOrder))

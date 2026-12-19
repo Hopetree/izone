@@ -135,9 +135,9 @@ Dockerfile                      # 多阶段构建
 - 端点：`POST /mcp`，HTTP JSON-RPC 2.0；无 SSE 长连接。支持 `initialize`（协议版本协商 2024-11-05 / 2025-03-26 / 2025-06-18）、`notifications/*`、`ping`、`tools/list`、`tools/call`。
 - 鉴权：访问令牌 `Authorization: Bearer <token>`（推荐）或管理后台 Cookie；访问令牌与管理 API 共用，支持只读/管理角色与过期时间。
 - 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（21 个），管理令牌返回全部 48 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
-- 工具覆盖：文章（5）、分类与标签（10）、专题与主题（10）、便签/友链/外链（15）、关于与站点配置（4）、系统与统计（4），共 48 个；直接调用 `internal/store`，不经过内部 HTTP 自调用。
+- 工具按资源维度覆盖：文章（5）、分类（5）、标签（5）、专题（5）、主题（5）、便签（5）、友链（5）、个人外链（5）、关于页面（2）、站点配置（2）、系统与统计（4），共 48 个；直接调用 `internal/store`，不经过内部 HTTP 自调用。
 - 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回。
-- 管理后台 `/admin/tokens` 管理访问令牌（创建 / 轮换 / 吊销 / 删除，支持按角色、状态筛选）；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单；MCP 工具列表与文档同源生成，避免文档漂移。
+- 管理后台 `/admin/tokens` 管理访问令牌（创建 / 轮换 / 吊销 / 删除，支持按角色、状态筛选）；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按资源维度分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等各自独立成类）；MCP 工具列表与文档同源生成，避免文档漂移。
 
 ### 7.3 上传与安全
 
