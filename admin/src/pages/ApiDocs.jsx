@@ -57,6 +57,11 @@ export default function ApiDocs() {
                   <span className="docs-info-label">接口 Base URL</span>
                   <Typography.Text code copyable={{ text: data.base_url }}>{data.base_url}</Typography.Text>
                 </div>
+                <div className="docs-info-item docs-info-item--wide">
+                  <span className="docs-info-label">AI Agent 读取入口（OpenAPI 3.0 JSON）</span>
+                  <Typography.Text code copyable={{ text: data.openapi_spec_url }}>GET {data.openapi_spec_url}</Typography.Text>
+                  <span className="docs-info-hint">面向 AI Agent 的机器可读接口描述，包含全部接口的请求参数、请求体字段、响应结构与字段说明</span>
+                </div>
                 <div className="docs-info-item">
                   <span className="docs-info-label">登录接口</span>
                   <Typography.Text code copyable={{ text: `${data.base_url}/admin/login` }}>POST {data.base_url}/admin/login</Typography.Text>

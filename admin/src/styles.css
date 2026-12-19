@@ -705,6 +705,7 @@ html[data-theme="dark"] .cap-note {
   word-break: break-all;
 }
 .cap-name__sub { color: var(--adm-text-3); font-size: 12px; line-height: 1.5; }
+.cap-usage { display: block; color: var(--adm-text); line-height: 1.65; white-space: normal; word-break: break-word; }
 .cap-min-role { color: var(--adm-text-2); font-size: 12.5px; }
 
 /* ---------- Access tokens ---------- */

@@ -66,6 +66,7 @@ izone 是一个面向个人博主的技术博客系统，现已重构为 **Go �
 - REST API：前缀 `/api/v1`，覆盖全部公开查询与后台管理 CRUD；统一 JSON 响应，错误格式 `{ "error": "..." }`。
 - MCP：`POST /mcp` 提供 HTTP JSON-RPC 2.0 协议（`initialize`、`tools/list`、`tools/call` 等），工具覆盖文章、分类、标签、专题、主题、便签、友链、外链、关于页面、站点配置、统计查询、Markdown 预览与图片上传。
 - 鉴权：管理后台使用登录 Cookie；REST 管理接口与 MCP 支持访问令牌 `Authorization: Bearer <token>`。访问令牌由管理后台创建，支持设置过期时间及两种角色：只读（仅查询只读接口/工具）、管理（全部接口/工具及令牌管理）；MCP `tools/list` 按令牌角色过滤。
+- 文档分层：管理后台文档页面向人类展示能力清单与对接方式；面向 AI Agent 的 REST API 提供 `GET /openapi.json`（OpenAPI 3.0.3 JSON，包含请求参数、请求体字段、响应结构与说明），MCP 通过 `tools/list` 返回包含字段说明的工具 Schema。
 
 ### 3.5 访问统计
 

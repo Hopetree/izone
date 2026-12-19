@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Card, Empty, Input, Table, Tag, Tooltip } from 'antd'
+import { Card, Empty, Input, Table, Tag } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 
 const PERMISSION_COLORS = { 只读: 'blue', 写入: 'orange' }
@@ -34,7 +34,7 @@ export default function CapabilityList({ title = '能力清单', note, nameLabel
     {
       title: nameLabel,
       dataIndex: 'name',
-      width: 260,
+      width: 240,
       render: (_, item) => (
         <div className="cap-name">
           <div className="cap-name__top">
@@ -48,28 +48,23 @@ export default function CapabilityList({ title = '能力清单', note, nameLabel
     {
       title: '分类',
       dataIndex: 'categoryName',
-      width: 120,
+      width: 100,
     },
     {
       title: '用途',
       dataIndex: 'usage',
-      ellipsis: true,
-      render: (v) => (
-        <Tooltip placement="topLeft" title={v}>
-          <span>{v}</span>
-        </Tooltip>
-      ),
+      render: (v) => <span className="cap-usage">{v}</span>,
     },
     {
       title: '权限',
       dataIndex: 'permission',
-      width: 86,
+      width: 78,
       render: (v) => <Tag color={PERMISSION_COLORS[v] || 'default'}>{v}</Tag>,
     },
     {
       title: '最低角色',
       dataIndex: 'minRole',
-      width: 92,
+      width: 84,
       render: (v) => <span className="cap-min-role">{v}</span>,
     },
   ]

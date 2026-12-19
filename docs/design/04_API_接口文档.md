@@ -4,7 +4,10 @@
 > **版本**：Go + SQLite 重构版（v2.0）
 > **最后更新**：2026-12-19
 
-管理后台内也提供实时文档页面：`/admin/api-docs`（接口文档，81 个接口能力 / 14 个分类）与 `/admin/mcp-docs`（MCP 对接，48 个工具能力），数据分别来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`。两个页面均以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示，本文档与代码保持同步。
+文档分为面向人类与面向 AI Agent 两层：
+
+- **人读文档**：管理后台 `/admin/api-docs`（接口文档，81 个接口能力 / 14 个分类）与 `/admin/mcp-docs`（MCP 对接，48 个工具能力 / 11 个分类），数据来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示。
+- **Agent 文档**：REST API 提供 `GET /openapi.json`（OpenAPI 3.0.3 JSON，也支持 `/api/v1/openapi.json`），包含每个接口的请求参数、请求体字段、响应结构与说明；MCP 通过 `POST /mcp` 的 `tools/list` 返回含字段说明的输入 Schema 工具清单。详见第 5 节。
 
 ---
 
@@ -20,6 +23,7 @@
     - `admin` 管理：可调用全部接口与 MCP 工具，可执行写入与管理访问令牌；
   - 令牌明文仅在创建时返回一次，数据库仅保存 SHA-256 哈希；令牌支持轮换与吊销：轮换后旧令牌立即失效并返回新的明文令牌；吊销后令牌立即失效但保留记录。已过期、已吊销或已删除令牌返回 HTTP 401，只读令牌调用写入接口返回 HTTP 403。
 - **分页响应**：`{ "items": [], "total": 0, "page": 1, "page_size": 10, "pages": 0 }`。
+- **Agent 读取入口**：`GET /openapi.json`（公开只读 JSON，无需认证），机器可读地描述全部接口的请求参数、请求体与响应结构。
 
 ---
 
@@ -233,3 +237,50 @@ curl -X POST 'http://localhost:8000/mcp' \
 **系统与统计（4）**：`get_dashboard`、`get_stats_overview`、`markdown_preview`、`upload_image`。
 
 各工具完整输入参数、权限与最低角色可在管理后台 `/admin/mcp-docs` 或 `GET /api/v1/admin/docs/mcp` 查看。管理后台能力清单会按分类侧栏过滤，并按「工具 / 分类 / 用途 / 权限 / 最低角色」展示。
+
+
+---
+
+## 5. 面向 AI Agent 的 OpenAPI JSON
+
+### 5.1 入口
+
+- `GET /openapi.json`（推荐，位于站点根路径）
+- `GET /api/v1/openapi.json`（等价的别名路径）
+- 响应类型：`application/json; charset=utf-8`，`Cache-Control: no-store`，无需认证；管理后台接口文档页的「AI Agent 读取入口」也展示了该地址。
+
+### 5.2 内容结构
+
+该 JSON 遵循 **OpenAPI 3.0.3**，由 `internal/server/openapi.go` 从接口文档同一份端点清单生成，包含：
+
+- `info`：标题、版本与面向 Agent 的使用说明。
+- `servers`：站点完整地址（`IZONE_SITE_URL`）。
+- `tags`：按资源维度划分的分类（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置、认证与访问令牌等）。
+- `paths`：54 个路径、81 个操作（`get/post/put/delete`），每个操作包含：
+  - `summary` / `description` / `operationId` / `tags`
+  - `parameters`：查询参数与路径参数（类型、必填、默认值、枚举、说明）
+  - `requestBody`：JSON 请求体或 `multipart/form-data` 上传表单的字段 Schema 与必填项说明
+  - `responses`：至少包含 `200` 及相应 JSON Schema；并标注 `400/401/403/404` 等错误响应说明
+  - `security`：公开接口为空数组；管理接口支持 `AdminCookie`（Cookie `izone_admin`）或 `BearerToken`（`Authorization: Bearer <访问令牌>`）
+  - `x-permission`（只读 / 写入）与 `x-min-role`（无需令牌 / 只读 / 管理），与人类文档能力清单的「权限」「最低角色」一致
+- `components.securitySchemes`：`AdminCookie` 与 `BearerToken` 两种认证方案。
+- `components.schemas`：62 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`TokenCreateRequest`、`APIToken`、`StatsOverview` 等）。
+
+### 5.3 Agent 调用方式示例
+
+```bash
+# 1. 读取 OpenAPI 描述，了解接口路径、参数与响应结构
+curl -s http://localhost:8000/openapi.json | jq '.paths["/api/v1/admin/articles"].post'
+
+# 2. 使用访问令牌调用管理接口（结构见 requestBody / parameters）
+curl -X POST 'http://localhost:8000/api/v1/admin/articles' \
+  -H 'Authorization: Bearer <访问令牌>' \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"示例文章","body":"# 正文","category_id":1,"is_publish":true}'
+
+# 3. 读取 MCP 工具清单与字段说明（tools/list 按令牌角色过滤）
+curl -X POST 'http://localhost:8000/mcp' \
+  -H 'Authorization: Bearer <访问令牌>' \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```

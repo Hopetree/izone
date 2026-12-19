@@ -139,7 +139,13 @@ Dockerfile                      # 多阶段构建
 - 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回。
 - 管理后台 `/admin/tokens` 管理访问令牌（创建 / 轮换 / 吊销 / 删除，支持按角色、状态筛选）；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按资源维度分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等各自独立成类）；MCP 工具列表与文档同源生成，避免文档漂移。
 
-### 7.3 上传与安全
+### 7.3 文档分层与 OpenAPI
+
+- 人读文档：管理后台 `/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取分类与能力元数据，使用 `CapabilityList` 按资源分类展示能力表格（名称 / 分类 / 用途 / 权限 / 最低角色），用途列完整换行展示，不省略。
+- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 81 个操作的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（AdminCookie / BearerToken）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 62 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
+- 新增或修改接口时需同步维护 `openAPIOperationDetails` / `oaSchemas()` 和文档元数据，`internal/server/openapi_test.go` 会校验操作数量、200 响应说明、请求/响应 Schema 与 `$ref` 可解析。
+
+### 7.4 上传与安全
 
 - 图片上传：multipart 或 MCP Base64（最大 20MB），仅允许 png/jpg/jpeg/gif/webp/ico，随机文件名写入 `media/upload/YYYY/MM/DD/`。
 - 模型进化史作品：Go 直接读取内嵌单文件 HTML，响应带 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer` 与文件名路径穿越校验。
@@ -165,4 +171,4 @@ Dockerfile                      # 多阶段构建
 
 - Go 单元测试：Markdown 扩展渲染（`internal/markdown`）、统计批量写入与 UV 口径（`internal/store`）。
 - 前端构建：`npm run build`（web/admin），Vite 拆包后所有 chunk 均在合理体积范围。
-- 端到端：使用无头 Chrome 在 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 390×844 等视口遍历全部公开页面检查横向溢出与运行时报错；验证后台登录、各资源管理、接口文档与 MCP 对接页面。
+- 端到端：使用无头 Chrome 在 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 390×844 等视口遍历全部公开页面检查横向溢出与运行时报错；验证后台登录、各资源管理、访问令牌创建/轮换/吊销、接口文档、OpenAPI JSON 与 MCP 对接页面。

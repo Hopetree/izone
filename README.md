@@ -93,6 +93,8 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 - MCP 端点：`POST /mcp`，HTTP JSON-RPC 2.0（`initialize` / `notifications/*` / `ping` / `tools/list` / `tools/call`）；`tools/list` 会按当前令牌角色过滤工具
 - MCP 工具共 48 个（只读 21 / 写入 27）：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、站点设置(4)、系统与统计(4)
 - 实时文档见管理后台 `/admin/api-docs`（81 个接口能力 / 14 个分类）与 `/admin/mcp-docs`（MCP 48 个工具 / 11 个分类），按资源维度分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
+- 面向 AI Agent 的 REST API JSON：`GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 81 个操作的路径、查询/路径参数、请求体字段、响应结构、安全认证方案与字段说明；MCP 侧通过 `POST /mcp` 的 `tools/list` 读取工具清单与输入 Schema
+- 文档分工：管理后台文档页面向人类了解平台能力与对接方式；`/openapi.json` 与 MCP `tools/list` 面向 Agent 读取字段级参数、请求与响应说明
 
 ## 数据迁移
 

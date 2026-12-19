@@ -36,6 +36,7 @@ type apiDocsResponse struct {
 	Auth           string           `json:"auth"`
 	LoginEndpoint  string           `json:"login_endpoint"`
 	CookieName     string           `json:"cookie_name"`
+	OpenAPISpecURL string           `json:"openapi_spec_url"`
 	TotalEndpoints int              `json:"total_endpoints"`
 	Categories     []apiCategoryDoc `json:"categories"`
 }
@@ -78,7 +79,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 			Key: "site", Name: "站点信息", Description: "站点配置、侧边栏聚合数据、导航外链与关于页面。",
 			Endpoints: []apiEndpointDoc{
 				{Method: "GET", Path: "/site/config", Summary: "获取站点配置", Auth: publicAuth, Description: "包含站点名称、标题、SEO、备案、建站天数等合并默认值后的配置。"},
-				{Method: "GET", Path: "/site/sidebar", Summary: "获取侧边栏数据", Auth: publicAuth, Description: "返回内容统计、分类、标签与昨日热榜文章。", Params: []apiParamDoc{apiParam("limit", "integer", "热榜数量，默认 10", false)}},
+				{Method: "GET", Path: "/site/sidebar", Summary: "获取侧边栏数据", Auth: publicAuth, Description: "返回内容统计、分类、标签与昨日热榜文章。"},
 				{Method: "GET", Path: "/menu-links", Summary: "获取个人外链", Auth: publicAuth, Description: "仅返回启用状态的外链，按 sort_order 排序。"},
 				{Method: "GET", Path: "/about", Summary: "获取关于页面", Auth: publicAuth, Description: "返回渲染后的 HTML 与更新时间。"},
 			},
@@ -300,6 +301,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 		Auth:           "管理接口支持管理员登录 Cookie（POST /api/v1/admin/login 后携带 HttpOnly Cookie izone_admin，30 天有效），或使用访问令牌：Authorization: Bearer <token>。访问令牌在管理后台「访问令牌」页面创建，支持设置过期时间；只读令牌仅可调用只读接口，管理令牌可调用全部接口。",
 		LoginEndpoint:  "/api/v1/admin/login",
 		CookieName:     adminCookieName,
+		OpenAPISpecURL: siteURL + "/openapi.json",
 		TotalEndpoints: total,
 		Categories:     categories,
 	}

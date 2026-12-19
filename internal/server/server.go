@@ -191,6 +191,8 @@ func (s *Server) Handler() http.Handler {
 	r.GET("/sitemap.xml", a(s.handleSitemap))
 	r.GET("/robots.txt", a(s.handleRobots))
 	r.GET("/favicon.ico", a(s.handleFavicon))
+	r.GET("/openapi.json", a(s.handleOpenAPI))
+	r.GET("/api/v1/openapi.json", a(s.handleOpenAPI))
 	r.GET("/evolution/:slug", a(s.handleEvolutionDetail))
 	r.GET("/evolution/:slug/", a(s.handleEvolutionDetail))
 	r.HEAD("/evolution/:slug", a(s.handleEvolutionDetail))

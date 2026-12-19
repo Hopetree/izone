@@ -1,0 +1,1094 @@
+package server
+
+import (
+	"net/http"
+	"regexp"
+	"strings"
+)
+
+// ---------- schema helpers ----------
+
+func oaObj(desc string, props map[string]any, required ...string) map[string]any {
+	m := map[string]any{"type": "object", "properties": props}
+	if desc != "" {
+		m["description"] = desc
+	}
+	if len(required) > 0 {
+		m["required"] = required
+	}
+	return m
+}
+
+func oaStr(desc string) map[string]any {
+	return map[string]any{"type": "string", "description": desc}
+}
+
+func oaInt(desc string) map[string]any {
+	return map[string]any{"type": "integer", "description": desc}
+}
+
+func oaBool(desc string) map[string]any {
+	return map[string]any{"type": "boolean", "description": desc}
+}
+
+func oaNullableStr(desc string) map[string]any {
+	return map[string]any{"type": "string", "nullable": true, "description": desc}
+}
+
+func oaNullableInt(desc string) map[string]any {
+	return map[string]any{"type": "integer", "nullable": true, "description": desc}
+}
+
+func oaNullableObj(desc string, props map[string]any) map[string]any {
+	m := oaObj(desc, props)
+	m["nullable"] = true
+	return m
+}
+
+func oaRef(name string) map[string]any {
+	return map[string]any{"$ref": "#/components/schemas/" + name}
+}
+
+func oaArray(items map[string]any, desc string) map[string]any {
+	m := map[string]any{"type": "array", "items": items}
+	if desc != "" {
+		m["description"] = desc
+	}
+	return m
+}
+
+func oaArrayRef(name, desc string) map[string]any {
+	return oaArray(oaRef(name), desc)
+}
+
+func oaPageSchema(itemRef, desc string) map[string]any {
+	return oaObj(desc, map[string]any{
+		"items":     oaArrayRef(itemRef, "当前页数据"),
+		"total":     oaInt("总记录数"),
+		"page":      oaInt("当前页码"),
+		"page_size": oaInt("每页数量"),
+		"pages":     oaInt("总页数"),
+	}, "items", "total", "page", "page_size", "pages")
+}
+
+func oaJSONBody(schema map[string]any) map[string]any {
+	return map[string]any{
+		"required": true,
+		"content": map[string]any{
+			"application/json": map[string]any{"schema": schema},
+		},
+	}
+}
+
+func oaJSONResp(desc string, schema map[string]any) map[string]any {
+	r := map[string]any{"description": desc}
+	if schema != nil {
+		r["content"] = map[string]any{
+			"application/json": map[string]any{"schema": schema},
+		}
+	}
+	return r
+}
+
+func oaRawResp(desc, mediaType string, schema map[string]any) map[string]any {
+	r := map[string]any{"description": desc}
+	if schema != nil {
+		r["content"] = map[string]any{
+			mediaType: map[string]any{"schema": schema},
+		}
+	}
+	return r
+}
+
+func oaErrorResp(desc string) map[string]any {
+	return oaJSONResp(desc, oaRef("ErrorResponse"))
+}
+
+// ---------- components.schemas ----------
+
+func oaSchemas() map[string]any {
+	schemas := map[string]any{}
+	set := func(name string, schema map[string]any) { schemas[name] = schema }
+
+	set("ErrorResponse", oaObj("统一错误响应", map[string]any{
+		"error": oaStr("错误说明"),
+	}, "error"))
+
+	set("User", oaObj("管理员账号信息", map[string]any{
+		"id":           oaInt("管理员 ID"),
+		"username":     oaStr("用户名"),
+		"is_superuser": oaBool("是否超级管理员"),
+		"created_at":   oaStr("创建时间（Asia/Shanghai，格式 YYYY-MM-DD HH:mm:ss）"),
+	}, "id", "username"))
+
+	set("Category", oaObj("文章分类", map[string]any{
+		"id":          oaInt("分类 ID"),
+		"name":        oaStr("分类名称"),
+		"slug":        oaStr("分类 URL slug"),
+		"description": oaStr("分类描述"),
+		"total_num":   oaInt("该分类下已发布文章数量（部分接口返回）"),
+		"created_at":  oaStr("创建时间"),
+		"updated_at":  oaStr("更新时间"),
+	}, "id", "name", "slug"))
+
+	set("Tag", oaObj("文章标签", map[string]any{
+		"id":          oaInt("标签 ID"),
+		"name":        oaStr("标签名称"),
+		"slug":        oaStr("标签 URL slug"),
+		"description": oaStr("标签描述"),
+		"total_num":   oaInt("该标签下已发布文章数量（部分接口返回）"),
+		"created_at":  oaStr("创建时间"),
+		"updated_at":  oaStr("更新时间"),
+	}, "id", "name", "slug"))
+
+	set("CategoryRef", oaObj("文章所属分类摘要", map[string]any{
+		"id":   oaInt("分类 ID"),
+		"name": oaStr("分类名称"),
+		"slug": oaStr("分类 slug"),
+	}, "id", "name", "slug"))
+
+	set("Subject", oaObj("专题", map[string]any{
+		"id":            oaInt("专题 ID（前台路径 /subject/{id}/）"),
+		"name":          oaStr("专题名称"),
+		"description":   oaStr("专题简介"),
+		"sort_order":    oaInt("排序值，越小越靠前"),
+		"cover_image":   oaStr("专题封面图路径"),
+		"article_count": oaInt("专题下已发布文章数量"),
+		"created_at":    oaStr("创建时间"),
+		"updated_at":    oaStr("更新时间"),
+	}, "id", "name"))
+
+	set("ArticleCard", oaObj("文章卡片信息", map[string]any{
+		"id":                oaInt("文章 ID"),
+		"title":             oaStr("文章标题"),
+		"summary":           oaStr("文章摘要"),
+		"slug":              oaStr("文章 URL slug"),
+		"img_link":          oaStr("封面图路径或 URL（约定 5:3 比例）"),
+		"created_at":        oaStr("创建/首次发布时间"),
+		"updated_at":        oaStr("更新时间"),
+		"views":             oaInt("累计阅读量"),
+		"is_top":            oaBool("是否置顶"),
+		"is_publish":        oaBool("是否已发布"),
+		"category":          oaRef("CategoryRef"),
+		"tags":              oaArrayRef("Tag", "文章标签"),
+		"url":               oaStr("文章前台路径（/article/{slug}/ 或 /subject/article/{slug}/）"),
+		"topic_id":          oaNullableInt("所属主题 ID，非专题文章为空"),
+		"topic_name":        oaStr("所属主题名称"),
+		"topic_short_title": oaStr("专题内短标题"),
+		"subject_id":        oaNullableInt("所属专题 ID"),
+		"subject_name":      oaStr("所属专题名称"),
+		"author_name":       oaStr("作者名称"),
+	}, "id", "title", "slug", "category", "tags"))
+
+	set("Topic", oaObj("专题主题", map[string]any{
+		"id":           oaInt("主题 ID"),
+		"name":         oaStr("主题名称"),
+		"subject_id":   oaInt("所属专题 ID"),
+		"subject_name": oaStr("所属专题名称"),
+		"sort_order":   oaInt("排序值"),
+		"created_at":   oaStr("创建时间"),
+		"updated_at":   oaStr("更新时间"),
+		"articles":     oaArrayRef("ArticleCard", "该主题下已发布文章（专题详情/主题含文章时返回）"),
+	}, "id", "name", "subject_id"))
+
+	navSchema := func(desc string) map[string]any {
+		return oaNullableObj(desc, map[string]any{
+			"id":    oaInt("文章 ID"),
+			"title": oaStr("文章标题"),
+			"slug":  oaStr("文章 slug"),
+			"url":   oaStr("文章前台路径"),
+		})
+	}
+	set("ArticleDetail", map[string]any{
+		"description": "文章详情（含渲染后的 HTML、目录、上下篇与专题目录树）",
+		"allOf": []any{
+			oaRef("ArticleCard"),
+			oaObj("", map[string]any{
+				"body_html":    oaStr("渲染后的文章 HTML"),
+				"toc":          oaStr("文章目录 HTML 片段"),
+				"has_mermaid":  oaBool("正文是否包含 Mermaid 图表"),
+				"prev":         navSchema("上一篇"),
+				"next":         navSchema("下一篇"),
+				"subject_tree": oaArrayRef("Topic", "专题目录树（仅专题文章返回）"),
+			}),
+		},
+	})
+
+	set("AdminArticleListItem", oaObj("后台文章列表项", map[string]any{
+		"id":          oaInt("文章 ID"),
+		"title":       oaStr("标题"),
+		"slug":        oaStr("slug"),
+		"category":    oaStr("分类名称"),
+		"category_id": oaInt("分类 ID"),
+		"is_top":      oaBool("是否置顶"),
+		"is_publish":  oaBool("是否发布"),
+		"views":       oaInt("阅读量"),
+		"topic_name":  oaStr("所属主题名称"),
+		"topic_id":    oaNullableInt("所属主题 ID"),
+		"updated_at":  oaStr("更新时间"),
+		"created_at":  oaStr("创建时间"),
+	}, "id", "title", "slug", "category_id"))
+
+	set("AdminArticle", oaObj("后台文章完整字段", map[string]any{
+		"id":                oaInt("文章 ID"),
+		"title":             oaStr("标题"),
+		"summary":           oaStr("摘要"),
+		"body":              oaStr("Markdown 正文原文"),
+		"slug":              oaStr("URL slug"),
+		"img_link":          oaStr("封面图路径或 URL（约定 5:3）"),
+		"is_top":            oaBool("是否置顶"),
+		"is_publish":        oaBool("是否发布"),
+		"category_id":       oaInt("分类 ID"),
+		"topic_id":          oaNullableInt("所属主题 ID"),
+		"topic_order":       oaNullableInt("专题内排序"),
+		"topic_short_title": oaNullableStr("专题内短标题"),
+		"views":             oaInt("累计阅读量"),
+		"created_at":        oaStr("创建时间"),
+		"updated_at":        oaStr("更新时间"),
+		"tag_ids":           oaArray(oaInt("标签 ID"), "关联标签 ID 列表"),
+	}, "id", "title", "body", "slug", "category_id"))
+
+	set("AdminArticlesPage", oaPageSchema("AdminArticleListItem", "后台文章分页结果"))
+	set("ArticlesPage", oaPageSchema("ArticleCard", "文章分页结果"))
+	set("TagsPage", oaPageSchema("Tag", "标签分页结果"))
+	set("SubjectsPage", oaPageSchema("Subject", "专题分页结果"))
+
+	set("NotePublic", oaObj("前台便签", map[string]any{
+		"id":         oaInt("便签 ID"),
+		"title":      oaStr("标题"),
+		"content":    oaStr("Markdown 内容"),
+		"html":       oaStr("渲染后的 HTML"),
+		"tags":       oaArray(oaStr("标签"), "标签列表"),
+		"created_at": oaStr("创建时间"),
+	}, "id", "title", "content"))
+
+	set("NoteAdmin", oaObj("后台便签", map[string]any{
+		"id":         oaInt("便签 ID"),
+		"title":      oaStr("标题"),
+		"content":    oaStr("Markdown 内容"),
+		"tags":       oaStr("标签，英文逗号分隔"),
+		"is_publish": oaBool("是否发布"),
+		"created_at": oaStr("创建时间"),
+		"updated_at": oaStr("更新时间"),
+	}, "id", "title", "content"))
+
+	set("FriendLink", oaObj("友情链接", map[string]any{
+		"id":              oaInt("友链 ID"),
+		"name":            oaStr("站点名称"),
+		"description":     oaStr("站点描述"),
+		"link":            oaStr("站点链接"),
+		"logo":            oaStr("站点 Logo 路径"),
+		"created_at":      oaStr("创建时间"),
+		"is_active":       oaBool("是否启用"),
+		"is_show":         oaBool("是否正常展示"),
+		"not_show_reason": oaStr("隐藏/失联原因"),
+		"home_url":        oaStr("站点主页 URL（由 link 解析）"),
+	}, "id", "name", "link"))
+
+	set("MenuLink", oaObj("导航个人外链", map[string]any{
+		"id":         oaInt("外链 ID"),
+		"name":       oaStr("名称"),
+		"icon":       oaStr("图标键：github/link/global/code/home/book/star/cloud/tool"),
+		"link":       oaStr("跳转链接"),
+		"title":      oaStr("悬停提示"),
+		"active":     oaBool("是否启用"),
+		"sort_order": oaInt("排序值"),
+	}, "id", "name", "link"))
+
+	set("APIToken", oaObj("访问令牌元数据（不包含明文令牌）", map[string]any{
+		"id":           oaInt("令牌 ID"),
+		"name":         oaStr("令牌名称"),
+		"token_prefix": oaStr("令牌前缀（展示识别用）"),
+		"role":         map[string]any{"type": "string", "enum": []string{"readonly", "admin"}, "description": "令牌角色：readonly 只读，admin 管理"},
+		"expires_at":   oaNullableStr("过期时间 YYYY-MM-DD HH:mm:ss；为空表示永不过期"),
+		"revoked_at":   oaNullableStr("吊销时间 YYYY-MM-DD HH:mm:ss；非空表示已吊销"),
+		"created_at":   oaStr("创建时间"),
+		"last_used_at": oaNullableStr("最近使用时间"),
+	}, "id", "name", "token_prefix", "role"))
+
+	set("TokenCreatedResponse", oaObj("创建或轮换令牌的响应（token 明文仅本次返回）", map[string]any{
+		"token": oaStr("令牌明文，格式 izt_...，请立即保存，仅返回一次"),
+		"item":  oaRef("APIToken"),
+	}, "token", "item"))
+
+	set("TokenRevokedResponse", oaObj("吊销令牌响应", map[string]any{
+		"item": oaRef("APIToken"),
+	}, "item"))
+
+	set("IDResponse", oaObj("创建或更新成功响应", map[string]any{
+		"id": oaInt("记录 ID"),
+	}, "id"))
+
+	set("OkResponse", oaObj("操作成功响应", map[string]any{
+		"ok": oaBool("固定为 true"),
+	}, "ok"))
+
+	set("SiteStats", oaObj("站点内容统计", map[string]any{
+		"article": oaInt("已发布文章数"),
+		"subject": oaInt("专题数"),
+		"tag":     oaInt("标签数"),
+		"note":    oaInt("已发布便签数"),
+	}, "article", "subject", "tag", "note"))
+
+	set("SiteConfig", oaObj("站点配置（合并默认值与计算字段）", map[string]any{
+		"site_logo_name":        oaStr("站点名称"),
+		"site_base_title":       oaStr("首页标题"),
+		"site_end_title":        oaStr("标题后缀"),
+		"site_description":      oaStr("站点描述"),
+		"site_keywords":         oaStr("站点关键词"),
+		"site_create_date":      oaStr("建站日期 YYYY-MM-DD"),
+		"site_github":           oaStr("GitHub 地址"),
+		"site_icp_number":       oaStr("ICP 备案号"),
+		"site_cnzz_protocol":    oaStr("第三方统计脚本 HTML"),
+		"site_la51_protocol":    oaStr("51.la 统计脚本 HTML"),
+		"site_verification":     oaStr("站长验证代码 HTML"),
+		"site_http_type":        oaStr("站点协议 http 或 https"),
+		"site_create_date_info": oaStr("建站天数描述（只读计算字段）"),
+		"site_create_year":      oaInt("建站年份（只读计算字段）"),
+		"this_year":             oaInt("当前年份（只读计算字段）"),
+		"site_url":              oaStr("站点完整地址（只读计算字段）"),
+	}))
+
+	set("SidebarResponse", oaObj("侧边栏聚合数据", map[string]any{
+		"stats":      oaRef("SiteStats"),
+		"categories": oaArrayRef("Category", "有已发布文章的分类"),
+		"tags":       oaArrayRef("Tag", "热门标签（最多 50 个）"),
+		"hot":        oaArrayRef("ArticleCard", "昨日热榜文章（最多 10 篇）"),
+	}, "stats", "categories", "tags", "hot"))
+
+	set("SearchItem", map[string]any{
+		"description": "搜索结果项（文章卡片 + 高亮字段）",
+		"allOf": []any{
+			oaRef("ArticleCard"),
+			oaObj("", map[string]any{
+				"title_html":   oaStr("带 <span class=\"highlighted\"> 高亮标记的标题 HTML"),
+				"snippet_html": oaStr("带高亮标记的摘要 HTML"),
+			}),
+		},
+	})
+	set("SearchResponse", oaObj("站内搜索结果", map[string]any{
+		"query":     oaStr("搜索关键词"),
+		"items":     oaArrayRef("SearchItem", "搜索结果列表"),
+		"total":     oaInt("总记录数"),
+		"page":      oaInt("当前页码"),
+		"page_size": oaInt("每页数量"),
+		"pages":     oaInt("总页数"),
+	}, "query", "items", "total", "page", "page_size", "pages"))
+
+	set("CategoryDetailResponse", oaObj("分类详情与文章列表", map[string]any{
+		"category": oaRef("Category"),
+		"articles": oaRef("ArticlesPage"),
+	}, "category", "articles"))
+	set("TagDetailResponse", oaObj("标签详情与文章列表", map[string]any{
+		"tag":      oaRef("Tag"),
+		"articles": oaRef("ArticlesPage"),
+	}, "tag", "articles"))
+	set("SubjectDetailResponse", oaObj("专题详情与主题文章目录", map[string]any{
+		"subject": oaRef("Subject"),
+		"topics":  oaArrayRef("Topic", "按主题分组的文章列表（仅返回含文章的主题）"),
+	}, "subject", "topics"))
+
+	set("FriendLinksResponse", oaObj("友情链接公开数据", map[string]any{
+		"items":  oaArrayRef("FriendLink", "展示中的友链"),
+		"hidden": oaArrayRef("FriendLink", "隐藏/失联友链"),
+	}, "items", "hidden"))
+
+	set("FriendApplyResponse", oaObj("友链申请提交结果", map[string]any{
+		"code": oaInt("业务码，0 表示成功"),
+		"data": oaObj("提交数据", map[string]any{
+			"id": oaInt("新建的友链记录 ID"),
+		}),
+		"message": oaStr("提示信息"),
+	}, "code", "data", "message"))
+
+	set("PageviewResponse", oaObj("页面访问上报结果", map[string]any{
+		"recorded": oaBool("是否已计入统计（重复访问、管理员、爬虫等返回 false）"),
+	}, "recorded"))
+
+	set("AboutPublic", oaObj("关于页面公开数据", map[string]any{
+		"body_html":  oaStr("渲染后的 HTML"),
+		"updated_at": oaStr("更新时间"),
+	}, "body_html", "updated_at"))
+
+	set("AboutAdmin", oaObj("关于页面后台数据", map[string]any{
+		"body":       oaStr("Markdown 原文"),
+		"updated_at": oaStr("更新时间"),
+	}, "body", "updated_at"))
+
+	set("DashboardCounts", oaObj("管理总览内容统计", map[string]any{
+		"articles":   oaInt("文章总数"),
+		"drafts":     oaInt("草稿数量"),
+		"categories": oaInt("分类数量"),
+		"tags":       oaInt("标签数量"),
+		"subjects":   oaInt("专题数量"),
+		"notes":      oaInt("便签数量"),
+		"friends":    oaInt("友链数量"),
+	}, "articles", "drafts", "categories", "tags", "subjects", "notes", "friends"))
+
+	set("StatsSummary", oaObj("访问统计摘要", map[string]any{
+		"pv":            oaInt("浏览量（文章阅读 + 页面浏览）"),
+		"uv":            oaInt("独立访客数"),
+		"article_views": oaInt("文章阅读量"),
+		"page_views":    oaInt("非文章页面浏览量"),
+	}, "pv", "uv", "article_views", "page_views"))
+	set("DailyStat", oaObj("每日访问统计", map[string]any{
+		"date":          oaStr("日期 YYYY-MM-DD"),
+		"pv":            oaInt("浏览量"),
+		"uv":            oaInt("独立访客数"),
+		"article_views": oaInt("文章阅读量"),
+		"page_views":    oaInt("页面浏览量"),
+	}, "date", "pv", "uv", "article_views", "page_views"))
+	set("PageStat", oaObj("页面浏览量统计", map[string]any{
+		"page":  oaStr("页面键：home/archive/subjects/subject/notes/evolution/friend/friend_add/about/tags/search/category/tag"),
+		"views": oaInt("区间内浏览量"),
+	}, "page", "views"))
+	set("TopArticleStat", oaObj("热门文章统计", map[string]any{
+		"id":          oaInt("文章 ID"),
+		"title":       oaStr("标题"),
+		"category":    oaStr("分类名称"),
+		"range_views": oaInt("区间内阅读量"),
+		"total_views": oaInt("累计阅读量"),
+	}, "id", "title", "category", "range_views", "total_views"))
+	set("StatsOverview", oaObj("访问统计概览", map[string]any{
+		"days":                oaInt("统计天数"),
+		"today":               oaRef("StatsSummary"),
+		"yesterday":           oaRef("StatsSummary"),
+		"range":               oaRef("StatsSummary"),
+		"total_article_views": oaInt("累计文章阅读量"),
+		"total_page_views":    oaInt("累计页面浏览量"),
+		"total_visitors":      oaInt("累计去重访客数"),
+		"total_articles":      oaInt("文章总数"),
+		"daily":               oaArrayRef("DailyStat", "每日统计明细（按日期升序）"),
+		"pages":               oaArrayRef("PageStat", "页面浏览量排行（最多 12 项）"),
+		"top_articles":        oaArrayRef("TopArticleStat", "热门文章排行（最多 8 篇）"),
+		"hourly_today":        oaArray(oaInt("次数"), "今日 0-23 时浏览量"),
+		"hourly_yesterday":    oaArray(oaInt("次数"), "昨日 0-23 时浏览量"),
+	}, "days", "today", "yesterday", "range", "daily", "pages", "top_articles", "hourly_today", "hourly_yesterday"))
+
+	set("MarkdownPreview", oaObj("Markdown 渲染结果", map[string]any{
+		"html":        oaStr("渲染后的 HTML"),
+		"toc":         oaStr("目录 HTML 片段"),
+		"has_mermaid": oaBool("是否包含 Mermaid 图表"),
+	}, "html", "toc", "has_mermaid"))
+	set("UploadResponse", oaObj("图片上传成功响应", map[string]any{
+		"url":  oaStr("公开访问地址，如 /media/upload/2026/12/19/xxx.png"),
+		"path": oaStr("相对于媒体目录的相对路径"),
+	}, "url", "path"))
+
+	set("APIDocsResponse", oaObj("接口能力清单元数据（供管理后台人读文档页）", map[string]any{
+		"base_url":         oaStr("REST API Base URL"),
+		"site_url":         oaStr("站点完整地址"),
+		"auth":             oaStr("认证方式说明"),
+		"login_endpoint":   oaStr("登录接口路径"),
+		"cookie_name":      oaStr("管理员登录 Cookie 名称"),
+		"openapi_spec_url": oaStr("面向 Agent 的 OpenAPI JSON 地址"),
+		"total_endpoints":  oaInt("接口总数"),
+		"categories":       oaArray(oaObj("接口分类", map[string]any{"key": oaStr("分类键"), "name": oaStr("分类名称"), "description": oaStr("分类描述"), "endpoints": oaArray(oaObj("接口项", map[string]any{}, "method", "path"), "接口列表")}), "接口分类列表"),
+	}, "base_url", "total_endpoints", "categories"))
+	set("McpDocsResponse", oaObj("MCP 能力清单元数据（供管理后台人读文档页）", map[string]any{
+		"endpoint":         oaStr("MCP 服务地址"),
+		"method":           oaStr("HTTP 方法，固定 POST"),
+		"transport":        oaStr("传输协议说明"),
+		"protocol_version": oaStr("当前支持的协议版本"),
+		"auth_methods":     oaArray(oaStr("认证方式"), "认证方式说明"),
+		"methods":          oaArray(oaStr("JSON-RPC 方法"), "支持的 JSON-RPC 方法"),
+		"total_tools":      oaInt("工具总数"),
+		"read_only_tools":  oaInt("只读工具数"),
+		"write_tools":      oaInt("写入工具数"),
+		"categories":       oaArray(oaObj("工具分类", map[string]any{"key": oaStr("分类键"), "name": oaStr("分类名称"), "tools": oaArray(oaObj("工具项", map[string]any{}, "name"), "工具列表")}), "工具分类列表"),
+	}, "endpoint", "total_tools", "categories"))
+
+	// ---------- Request schemas ----------
+	set("LoginRequest", oaObj("管理员登录请求", map[string]any{
+		"username": oaStr("管理员用户名"),
+		"password": oaStr("管理员密码"),
+	}, "username", "password"))
+
+	set("FriendApplyRequest", oaObj("友情链接申请请求", map[string]any{
+		"name":        oaStr("站点名称，最长 30 字"),
+		"description": oaStr("站点描述，最长 100 字"),
+		"link":        oaStr("站点链接，必须以 http:// 或 https:// 开头"),
+	}, "name", "description", "link"))
+
+	set("PageviewRequest", oaObj("页面访问上报请求", map[string]any{
+		"path": oaStr("前台路由路径，如 /、/archive/、/evolution/；文章路径由详情接口统计"),
+	}, "path"))
+
+	set("ArticleInput", oaObj("文章创建/更新请求体", map[string]any{
+		"title":             oaStr("文章标题，必填"),
+		"summary":           oaStr("文章摘要，留空自动从正文提取"),
+		"body":              oaStr("Markdown 正文，必填"),
+		"slug":              oaStr("URL slug，留空自动生成；不能包含空格 / ? #"),
+		"img_link":          oaStr("封面图路径或 URL（约定 5:3），留空使用默认图"),
+		"is_top":            oaBool("是否置顶，默认 false"),
+		"is_publish":        oaBool("是否发布，默认 true；草稿为 false"),
+		"category_id":       oaInt("分类 ID，必填"),
+		"tag_ids":           oaArray(oaInt("标签 ID"), "关联标签 ID 列表"),
+		"topic_id":          oaNullableInt("所属主题 ID；传 null 或不传表示普通文章"),
+		"topic_order":       oaNullableInt("专题内排序"),
+		"topic_short_title": oaNullableStr("专题内短标题"),
+	}, "title", "body", "category_id"))
+
+	set("CategoryInput", oaObj("分类创建/更新请求体", map[string]any{
+		"name":        oaStr("分类名称，必填"),
+		"slug":        oaStr("URL slug，留空自动生成"),
+		"description": oaStr("分类描述"),
+	}, "name"))
+
+	set("TagInput", oaObj("标签创建/更新请求体", map[string]any{
+		"name":        oaStr("标签名称，必填"),
+		"slug":        oaStr("URL slug，留空自动生成"),
+		"description": oaStr("标签描述"),
+	}, "name"))
+
+	set("SubjectInput", oaObj("专题创建/更新请求体", map[string]any{
+		"name":        oaStr("专题名称，必填"),
+		"description": oaStr("专题简介"),
+		"sort_order":  oaInt("排序值，越小越靠前，默认 99"),
+		"cover_image": oaStr("封面图路径，留空使用默认图"),
+	}, "name"))
+
+	set("TopicInput", oaObj("主题创建/更新请求体", map[string]any{
+		"name":       oaStr("主题名称，必填"),
+		"subject_id": oaInt("所属专题 ID，必填"),
+		"sort_order": oaInt("排序值，默认 99"),
+	}, "name", "subject_id"))
+
+	set("NoteInput", oaObj("便签创建/更新请求体", map[string]any{
+		"title":      oaStr("便签标题，必填"),
+		"content":    oaStr("Markdown 内容"),
+		"tags":       oaStr("标签，英文逗号分隔"),
+		"is_publish": oaBool("是否发布，默认 true"),
+	}, "title"))
+
+	set("FriendLinkInput", oaObj("友链创建/更新请求体", map[string]any{
+		"name":            oaStr("站点名称，必填"),
+		"description":     oaStr("站点描述"),
+		"link":            oaStr("站点链接，必填，必须以 http:// 或 https:// 开头"),
+		"logo":            oaStr("站点 Logo 路径或 URL"),
+		"is_active":       oaBool("是否启用"),
+		"is_show":         oaBool("是否正常展示"),
+		"not_show_reason": oaStr("隐藏/失联原因"),
+	}, "name", "link"))
+
+	set("MenuLinkInput", oaObj("个人外链创建/更新请求体", map[string]any{
+		"name":       oaStr("名称，必填"),
+		"icon":       oaStr("图标键：github/link/global/code/home/book/star/cloud/tool"),
+		"link":       oaStr("跳转链接，必填"),
+		"title":      oaStr("悬停提示"),
+		"active":     oaBool("是否启用"),
+		"sort_order": oaInt("排序值，默认 99"),
+	}, "name", "link"))
+
+	set("AboutInput", oaObj("更新关于页面请求体", map[string]any{
+		"body": oaStr("关于页面 Markdown 原文"),
+	}, "body"))
+
+	set("SiteConfigInput", oaObj("更新站点配置请求体（键值对象，计算字段会被忽略）", map[string]any{
+		"site_logo_name":     oaStr("站点名称"),
+		"site_base_title":    oaStr("首页标题"),
+		"site_end_title":     oaStr("标题后缀"),
+		"site_description":   oaStr("站点描述"),
+		"site_keywords":      oaStr("站点关键词"),
+		"site_create_date":   oaStr("建站日期 YYYY-MM-DD"),
+		"site_github":        oaStr("GitHub 地址"),
+		"site_icp_number":    oaStr("ICP 备案号"),
+		"site_cnzz_protocol": oaStr("第三方统计脚本 HTML"),
+		"site_la51_protocol": oaStr("51.la 统计脚本 HTML"),
+		"site_verification":  oaStr("站长验证代码 HTML"),
+		"site_http_type":     oaStr("站点协议 http 或 https"),
+	}))
+
+	set("TokenCreateRequest", oaObj("创建访问令牌请求体", map[string]any{
+		"name":            oaStr("令牌名称，必填"),
+		"role":            map[string]any{"type": "string", "enum": []string{"readonly", "admin"}, "default": "readonly", "description": "令牌角色：readonly 只读，admin 管理"},
+		"expires_in_days": oaInt("有效天数 1-3650；0 表示永不过期（省略且不传 expires_at 时也永不过期）"),
+		"expires_at":      oaStr("自定义过期时间 YYYY-MM-DD HH:mm:ss，优先级高于 expires_in_days，必须晚于当前时间"),
+	}, "name"))
+
+	set("MarkdownPreviewRequest", oaObj("Markdown 渲染预览请求", map[string]any{
+		"body": oaStr("Markdown 文本"),
+	}, "body"))
+
+	return schemas
+}
+
+// ---------- operations ----------
+
+type oaOpDetails struct {
+	Parameters  []map[string]any
+	RequestBody map[string]any
+	Responses   map[string]any
+}
+
+func oaQueryParam(name, typ, desc string, required bool, extra map[string]any) map[string]any {
+	schema := map[string]any{"type": typ}
+	for k, v := range extra {
+		schema[k] = v
+	}
+	return map[string]any{
+		"name": name, "in": "query", "required": required, "description": desc, "schema": schema,
+	}
+}
+
+func oaEnumQuery(name, desc string, values []string, def string) map[string]any {
+	extra := map[string]any{"enum": values}
+	if def != "" {
+		extra["default"] = def
+	}
+	return oaQueryParam(name, "string", desc, false, extra)
+}
+
+func oaPageParams() []map[string]any {
+	return []map[string]any{
+		oaQueryParam("page", "integer", "页码，从 1 开始，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+		oaQueryParam("page_size", "integer", "每页数量，默认 10，最大 200", false, map[string]any{"default": 10, "minimum": 1, "maximum": 200}),
+	}
+}
+
+func oaAdminArticleListParams() []map[string]any {
+	return []map[string]any{
+		oaQueryParam("page", "integer", "页码，从 1 开始，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+		oaQueryParam("page_size", "integer", "每页数量，默认 20，最大 200", false, map[string]any{"default": 20, "minimum": 1, "maximum": 200}),
+		oaQueryParam("q", "string", "按标题、slug、分类名、主题名搜索", false, nil),
+		oaQueryParam("category_id", "integer", "按分类 ID 筛选", false, nil),
+		oaEnumQuery("status", "按发布状态筛选", []string{"published", "draft"}, ""),
+		oaEnumQuery("sort", "排序方式，默认按 ID 倒序", []string{"id_asc", "views_desc", "views_asc", "updated_at_asc", "updated_at_desc", "created_at_asc", "created_at_desc"}, "id_desc"),
+	}
+}
+
+func oaAdminResourceOperation(method, path string) *oaOpDetails {
+	const prefix = "/api/v1/admin/"
+	if !strings.HasPrefix(path, prefix) {
+		return nil
+	}
+	rest := strings.TrimPrefix(path, prefix)
+	parts := strings.Split(rest, "/")
+	type resDef struct {
+		item       string
+		input      string
+		list       map[string]any
+		listParams []map[string]any
+		listDesc   string
+	}
+	defs := map[string]resDef{
+		"articles": {
+			item: "AdminArticle", input: "ArticleInput", list: oaRef("AdminArticlesPage"), listParams: oaAdminArticleListParams(),
+			listDesc: "分页查询后台文章列表（含草稿），支持搜索、分类/状态筛选与排序",
+		},
+		"categories": {
+			item: "Category", input: "CategoryInput", list: oaArrayRef("Category", "分类列表"), listDesc: "获取全部分类（后台）",
+		},
+		"tags": {
+			item: "Tag", input: "TagInput", list: oaArrayRef("Tag", "标签列表"), listDesc: "获取全部标签（后台）",
+		},
+		"subjects": {
+			item: "Subject", input: "SubjectInput", list: oaArrayRef("Subject", "专题列表"), listDesc: "获取全部专题（后台）",
+		},
+		"topics": {
+			item: "Topic", input: "TopicInput", list: oaArrayRef("Topic", "主题列表"), listDesc: "获取全部主题（后台），可按专题筛选",
+			listParams: []map[string]any{oaQueryParam("subject_id", "integer", "按专题 ID 筛选，不传返回全部", false, nil)},
+		},
+		"notes": {
+			item: "NoteAdmin", input: "NoteInput", list: oaArrayRef("NoteAdmin", "便签列表"), listDesc: "获取全部便签（后台，含草稿）",
+		},
+		"friend-links": {
+			item: "FriendLink", input: "FriendLinkInput", list: oaArrayRef("FriendLink", "友链列表"), listDesc: "获取全部友链（后台，含待审核与隐藏项）",
+		},
+		"menu-links": {
+			item: "MenuLink", input: "MenuLinkInput", list: oaArrayRef("MenuLink", "个人外链列表"), listDesc: "获取全部个人外链（后台，含停用项）",
+		},
+	}
+	def, ok := defs[parts[0]]
+	if !ok {
+		return nil
+	}
+	if len(parts) == 1 {
+		switch method {
+		case http.MethodGet:
+			return &oaOpDetails{
+				Parameters: def.listParams,
+				Responses:  map[string]any{"200": oaJSONResp(def.listDesc, def.list)},
+			}
+		case http.MethodPost:
+			return &oaOpDetails{
+				RequestBody: oaJSONBody(oaRef(def.input)),
+				Responses:   map[string]any{"200": oaJSONResp("创建成功，返回新记录 ID", oaRef("IDResponse"))},
+			}
+		}
+	}
+	if len(parts) == 2 && parts[1] == "{id}" {
+		switch method {
+		case http.MethodGet:
+			return &oaOpDetails{
+				Responses: map[string]any{"200": oaJSONResp("获取记录详情", oaRef(def.item))},
+			}
+		case http.MethodPut:
+			return &oaOpDetails{
+				RequestBody: oaJSONBody(oaRef(def.input)),
+				Responses:   map[string]any{"200": oaJSONResp("更新成功，返回记录 ID", oaRef("IDResponse"))},
+			}
+		case http.MethodDelete:
+			return &oaOpDetails{
+				Responses: map[string]any{"200": oaJSONResp("删除成功", oaRef("OkResponse"))},
+			}
+		}
+	}
+	return nil
+}
+
+func openAPIOperationDetails(method, path string) *oaOpDetails {
+	key := method + " " + path
+	switch key {
+	// ---------- public ----------
+	case "GET /api/v1/site/config":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("站点配置（含默认值与计算字段）", oaRef("SiteConfig"))}}
+	case "GET /api/v1/site/sidebar":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("侧边栏统计、分类、标签与昨日热榜", oaRef("SidebarResponse"))}}
+	case "GET /api/v1/menu-links":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("启用的个人外链列表", oaArrayRef("MenuLink", "个人外链列表"))}}
+	case "GET /api/v1/about":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("关于页面渲染结果", oaRef("AboutPublic"))}}
+	case "GET /api/v1/articles":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 10，最大 200", false, map[string]any{"default": 10, "minimum": 1, "maximum": 200}),
+				oaEnumQuery("sort", "排序方式，默认 time", []string{"top", "time", "views", "hot"}, "time"),
+				oaQueryParam("category_id", "integer", "分类 ID 筛选", false, nil),
+				oaQueryParam("tag_id", "integer", "标签 ID 筛选", false, nil),
+				oaQueryParam("subject_id", "integer", "专题 ID 筛选", false, nil),
+				oaQueryParam("topic_id", "integer", "主题 ID 筛选", false, nil),
+			},
+			Responses: map[string]any{"200": oaJSONResp("已发布文章分页列表", oaRef("ArticlesPage"))},
+		}
+	case "GET /api/v1/articles/{slug}":
+		return &oaOpDetails{
+			Parameters: []map[string]any{oaEnumQuery("track", "传 1 时统计文章阅读量（30 分钟内同访客去重，管理员与爬虫不计）", []string{"1"}, "")},
+			Responses:  map[string]any{"200": oaJSONResp("文章详情（含渲染 HTML、目录、上下篇与专题目录树）", oaRef("ArticleDetail"))},
+		}
+	case "GET /api/v1/archive":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 50，最大 200", false, map[string]any{"default": 50, "minimum": 1, "maximum": 200}),
+			},
+			Responses: map[string]any{"200": oaJSONResp("归档文章分页列表", oaRef("ArticlesPage"))},
+		}
+	case "GET /api/v1/search":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("q", "string", "搜索关键词，必填", true, nil),
+				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 10，最大 200", false, map[string]any{"default": 10, "minimum": 1, "maximum": 200}),
+			},
+			Responses: map[string]any{"200": oaJSONResp("搜索结果（含高亮字段）", oaRef("SearchResponse"))},
+		}
+	case "GET /api/v1/categories":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("有已发布文章的分类列表", oaArrayRef("Category", "分类列表"))}}
+	case "GET /api/v1/categories/{slug}":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 10", false, map[string]any{"default": 10}),
+				oaEnumQuery("sort", "排序方式：time 或 views", []string{"time", "views"}, "time"),
+			},
+			Responses: map[string]any{"200": oaJSONResp("分类信息与分页文章", oaRef("CategoryDetailResponse"))},
+		}
+	case "GET /api/v1/tags":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 100，最大 500", false, map[string]any{"default": 100, "maximum": 500}),
+			},
+			Responses: map[string]any{"200": oaJSONResp("标签分页列表", oaRef("TagsPage"))},
+		}
+	case "GET /api/v1/tags/{slug}":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 10", false, map[string]any{"default": 10}),
+				oaEnumQuery("sort", "排序方式：time 或 views", []string{"time", "views"}, "time"),
+			},
+			Responses: map[string]any{"200": oaJSONResp("标签信息与分页文章", oaRef("TagDetailResponse"))},
+		}
+	case "GET /api/v1/subjects":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 100，最大 200", false, map[string]any{"default": 100, "maximum": 200}),
+			},
+			Responses: map[string]any{"200": oaJSONResp("专题分页列表", oaRef("SubjectsPage"))},
+		}
+	case "GET /api/v1/subjects/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("专题信息与按主题分组的文章目录", oaRef("SubjectDetailResponse"))}}
+	case "GET /api/v1/topics":
+		return &oaOpDetails{
+			Parameters: []map[string]any{oaQueryParam("subject_id", "integer", "专题 ID，不传返回全部主题", false, nil)},
+			Responses:  map[string]any{"200": oaJSONResp("主题列表", oaArrayRef("Topic", "主题列表"))},
+		}
+	case "GET /api/v1/notes":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("已发布便签列表", oaArrayRef("NotePublic", "便签列表"))}}
+	case "GET /api/v1/friend-links":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("友链公开数据", oaRef("FriendLinksResponse"))}}
+	case "POST /api/v1/friend-links/apply":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("FriendApplyRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("提交成功，等待管理员审核", oaRef("FriendApplyResponse"))},
+		}
+	case "POST /api/v1/stats/pageview":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("PageviewRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("上报结果（异步批量写入统计表）", oaRef("PageviewResponse"))},
+		}
+	// ---------- static / seo ----------
+	case "GET /feed/":
+		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("RSS 2.0 订阅内容", "application/rss+xml", oaStr("RSS XML"))}}
+	case "GET /sitemap.xml":
+		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("站点地图 XML", "application/xml", oaStr("Sitemap XML"))}}
+	case "GET /robots.txt":
+		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("爬虫规则纯文本", "text/plain", oaStr("robots.txt 文本"))}}
+	case "GET /evolution/{slug}/":
+		return &oaOpDetails{Responses: map[string]any{"200": oaRawResp("模型进化史单文件 HTML 作品（CSP sandbox 隔离）", "text/html", oaStr("HTML 文档"))}}
+	// ---------- admin auth / tokens ----------
+	case "POST /api/v1/admin/login":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("LoginRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("登录成功，同时通过 Set-Cookie 写入 izone_admin", oaRef("User"))},
+		}
+	case "POST /api/v1/admin/logout":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("退出成功，清除 Cookie", oaRef("OkResponse"))}}
+	case "GET /api/v1/admin/me":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("当前管理员信息", oaRef("User"))}}
+	case "GET /api/v1/admin/tokens":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("访问令牌元数据列表（不含明文）", oaArrayRef("APIToken", "访问令牌列表"))}}
+	case "POST /api/v1/admin/tokens":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("TokenCreateRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("创建成功；token 明文字段仅本次返回", oaRef("TokenCreatedResponse"))},
+		}
+	case "POST /api/v1/admin/tokens/{id}/rotate":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("轮换成功；旧令牌立即失效，返回新 token 明文", oaRef("TokenCreatedResponse"))}}
+	case "POST /api/v1/admin/tokens/{id}/revoke":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("吊销成功；令牌立即失效但保留吊销记录", oaRef("TokenRevokedResponse"))}}
+	case "DELETE /api/v1/admin/tokens/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("删除成功", oaRef("OkResponse"))}}
+	// ---------- admin stats / docs / tools ----------
+	case "GET /api/v1/admin/dashboard":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("内容统计总览", oaRef("DashboardCounts"))}}
+	case "GET /api/v1/admin/stats/overview":
+		return &oaOpDetails{
+			Parameters: []map[string]any{oaQueryParam("days", "integer", "统计天数 1-90，默认 14", false, map[string]any{"default": 14, "minimum": 1, "maximum": 90})},
+			Responses:  map[string]any{"200": oaJSONResp("访问统计概览", oaRef("StatsOverview"))},
+		}
+	case "GET /api/v1/admin/docs/api":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("接口能力清单元数据", oaRef("APIDocsResponse"))}}
+	case "GET /api/v1/admin/docs/mcp":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("MCP 能力清单元数据", oaRef("McpDocsResponse"))}}
+	case "POST /api/v1/admin/markdown/preview":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("MarkdownPreviewRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("Markdown 渲染结果（只读操作，只读令牌可调用）", oaRef("MarkdownPreview"))},
+		}
+	case "POST /api/v1/admin/upload":
+		uploadBody := map[string]any{
+			"required": true,
+			"content": map[string]any{
+				"multipart/form-data": map[string]any{
+					"schema": oaObj("图片上传表单（file 与 image 二选一）", map[string]any{
+						"file":  map[string]any{"type": "string", "format": "binary", "description": "图片文件（png/jpg/jpeg/gif/webp/ico，≤20MB）"},
+						"image": map[string]any{"type": "string", "format": "binary", "description": "图片文件别名，与 file 二选一"},
+					}),
+				},
+			},
+		}
+		return &oaOpDetails{
+			RequestBody: uploadBody,
+			Responses:   map[string]any{"200": oaJSONResp("上传成功，返回公开访问地址与相对路径", oaRef("UploadResponse"))},
+		}
+	case "GET /api/v1/admin/about":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("关于页面 Markdown 原文", oaRef("AboutAdmin"))}}
+	case "PUT /api/v1/admin/about":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("AboutInput")),
+			Responses:   map[string]any{"200": oaJSONResp("更新成功", oaRef("OkResponse"))},
+		}
+	case "GET /api/v1/admin/site-config":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("站点配置（含默认值与计算字段）", oaRef("SiteConfig"))}}
+	case "PUT /api/v1/admin/site-config":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("SiteConfigInput")),
+			Responses:   map[string]any{"200": oaJSONResp("更新成功（自动忽略计算字段）", oaRef("OkResponse"))},
+		}
+	}
+	return oaAdminResourceOperation(method, path)
+}
+
+var oaPathParamRe = regexp.MustCompile(`\{([^}]+)\}`)
+
+func ensureOpenAPIPathParams(path string, params []map[string]any) []map[string]any {
+	existing := map[string]bool{}
+	for _, p := range params {
+		if name, _ := p["name"].(string); name != "" {
+			existing[name] = true
+		}
+	}
+	for _, match := range oaPathParamRe.FindAllStringSubmatch(path, -1) {
+		name := match[1]
+		if existing[name] {
+			continue
+		}
+		typ := "string"
+		desc := "路径参数 " + name
+		switch name {
+		case "id":
+			typ, desc = "integer", "资源 ID（正整数）"
+		case "slug":
+			typ, desc = "string", "资源 slug 标识"
+		}
+		params = append(params, map[string]any{
+			"name": name, "in": "path", "required": true, "description": desc,
+			"schema": map[string]any{"type": typ},
+		})
+	}
+	return params
+}
+
+var oaNonAlnumRe = regexp.MustCompile(`[^a-zA-Z0-9]+`)
+
+func openAPIOperationID(method, path string) string {
+	parts := strings.Split(strings.Trim(oaNonAlnumRe.ReplaceAllString(path, "_"), "_"), "_")
+	out := strings.ToLower(method)
+	for _, part := range parts {
+		if part == "" {
+			continue
+		}
+		out += strings.ToUpper(part[:1]) + part[1:]
+	}
+	return out
+}
+
+func openAPIFullPath(path string) string {
+	if strings.HasPrefix(path, "/feed/") || path == "/sitemap.xml" || path == "/robots.txt" || strings.HasPrefix(path, "/evolution/") {
+		return path
+	}
+	return "/api/v1" + path
+}
+
+func (s *Server) buildOpenAPISpec() map[string]any {
+	docs := s.buildAPIDocs()
+	paths := map[string]any{}
+	tags := make([]map[string]any, 0, len(docs.Categories))
+	const publicAuth = "公开"
+	for _, cat := range docs.Categories {
+		tags = append(tags, map[string]any{"name": cat.Name, "description": cat.Description})
+		for _, ep := range cat.Endpoints {
+			fullPath := openAPIFullPath(ep.Path)
+			method := strings.ToUpper(ep.Method)
+			details := openAPIOperationDetails(method, fullPath)
+			if details == nil {
+				details = &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("成功", oaObj("通用成功响应", map[string]any{}))}}
+			}
+			if details.Responses == nil {
+				details.Responses = map[string]any{}
+			}
+			if _, ok := details.Responses["200"]; !ok {
+				details.Responses["200"] = oaJSONResp("成功", oaObj("通用成功响应", map[string]any{}))
+			}
+			isAdminAuth := ep.Auth != publicAuth
+			if isAdminAuth {
+				if _, ok := details.Responses["401"]; !ok {
+					details.Responses["401"] = oaErrorResp("未认证：缺少或无效的管理员登录 Cookie / 访问令牌")
+				}
+				if method != http.MethodGet {
+					if _, ok := details.Responses["403"]; !ok {
+						details.Responses["403"] = oaErrorResp("权限不足：只读访问令牌无权执行该操作")
+					}
+				}
+				if strings.HasPrefix(fullPath, "/api/v1/admin/tokens") && fullPath != "/api/v1/admin/login" {
+					if _, ok := details.Responses["403"]; !ok {
+						details.Responses["403"] = oaErrorResp("权限不足：访问令牌管理需要管理角色")
+					}
+				}
+			}
+			if strings.Contains(fullPath, "{") {
+				if _, ok := details.Responses["400"]; !ok {
+					details.Responses["400"] = oaErrorResp("请求参数无效（如 ID 格式错误）")
+				}
+				if _, ok := details.Responses["404"]; !ok {
+					details.Responses["404"] = oaErrorResp("资源不存在")
+				}
+			}
+			if details.RequestBody != nil || method == http.MethodPost || method == http.MethodPut {
+				if _, ok := details.Responses["400"]; !ok {
+					details.Responses["400"] = oaErrorResp("请求参数或请求体格式错误")
+				}
+			}
+			op := map[string]any{
+				"tags":         []string{cat.Name},
+				"summary":      ep.Summary,
+				"description":  firstNonEmpty(ep.Description, ep.Summary),
+				"operationId":  openAPIOperationID(method, fullPath),
+				"x-permission": ep.Permission,
+				"x-min-role":   ep.MinRole,
+				"parameters":   ensureOpenAPIPathParams(fullPath, details.Parameters),
+				"responses":    details.Responses,
+			}
+			if details.RequestBody != nil {
+				op["requestBody"] = details.RequestBody
+			}
+			if isAdminAuth {
+				op["security"] = []map[string][]string{
+					{"AdminCookie": {}},
+					{"BearerToken": {}},
+				}
+			} else {
+				op["security"] = []any{}
+			}
+			item, ok := paths[fullPath].(map[string]any)
+			if !ok {
+				item = map[string]any{}
+				paths[fullPath] = item
+			}
+			item[strings.ToLower(method)] = op
+		}
+	}
+	return map[string]any{
+		"openapi": "3.0.3",
+		"info": map[string]any{
+			"title":       "izone REST API",
+			"version":     "2.0.0",
+			"description": "izone 个人博客（Go + SQLite）REST API 的机器可读 OpenAPI 3.0.3 描述，面向 AI Agent：包含全部接口的路径、查询/路径参数、请求体字段、响应结构与认证方式。管理接口支持管理员登录 Cookie 或 Authorization: Bearer <访问令牌>；操作扩展 x-permission（只读/写入）与 x-min-role（无需令牌/只读/管理）说明令牌角色要求。人类可读的能力清单位于管理后台 /admin/api-docs，MCP 工具清单可通过 POST /mcp 的 tools/list 获取。",
+		},
+		"servers": []map[string]any{{"url": strings.TrimRight(s.cfg.SiteURL, "/")}},
+		"tags":    tags,
+		"paths":   paths,
+		"components": map[string]any{
+			"securitySchemes": map[string]any{
+				"AdminCookie": map[string]any{
+					"type": "apiKey", "in": "cookie", "name": adminCookieName,
+					"description": "管理员登录 Cookie（POST /api/v1/admin/login 获取，HttpOnly，30 天有效）",
+				},
+				"BearerToken": map[string]any{
+					"type": "http", "scheme": "bearer", "bearerFormat": "izone access token",
+					"description": "平台访问令牌：Authorization: Bearer <token>（管理后台「访问令牌」页面创建，支持过期时间与只读/管理角色）",
+				},
+			},
+			"schemas": oaSchemas(),
+		},
+	}
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func (s *Server) handleOpenAPI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, s.buildOpenAPISpec())
+}
