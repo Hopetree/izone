@@ -72,8 +72,12 @@
    - 管理后台文章列表标题与操作列「查看」支持跳转前台文章；移除文章详情面包屑；总览页面访问排行不再展示 slug；删除 `CLAUDE.md`、`.gitattributes`，`.gitignore` 忽略 `data/` 与 `media/` 等本地运行数据。
    - 最终校验：`go vet ./...`、`go test ./...`、`go test -race ./...`、`web`/`admin` `npm run build` 均通过；使用无头 Chrome 在 1440×900、1024×768、768×1024、390×844 四个视口遍历 20 个公开路由、18 个管理后台路由与登录页共 156 项页面检查，无横向溢出与未处理运行时错误；OpenAPI 57 路径 / 88 操作 / 70 Schema 与接口、MCP 文档元数据保持一致，发布标签 `v3.0.0`。
 
+14. **Docker Compose 部署编排**：
+   - 新增根目录 `docker-compose.yml`：`izone` 服务本地构建 `Dockerfile` 并标记 `izone:latest`，`restart: unless-stopped`，通过 `env_file: .env` 读取环境变量并固定容器内 `IZONE_ADDR=:8000`、`IZONE_DB_PATH=/app/data/izone.db`、`IZONE_MEDIA_DIR=/app/media`；宿主机端口使用 `${IZONE_PORT:-8000}:8000`；默认命令 `cp .env.example .env` 后 `docker compose up -d --build`。
+   - 数据与媒体使用命名卷 `izone-data`（`/app/data`）与 `izone-media`（`/app/media`）持久化，匹配镜像内非 root 用户目录权限；内置 `wget /robots.txt` 健康检查；`.env.example` 新增 `IZONE_PORT` 说明，README 与 AGENTS 明确后续以 Compose 部署为主并保留 Nginx `/cdn/` 路由。
+
 ## 4. 后续可选事项
 
 - 管理员密码修改页面与登录限流等安全增强。
-- 生产部署示例（反向代理 HTTPS / systemd / Compose）可按实际运维环境单独维护。
+- 反向代理 HTTPS / systemd 等生产部署示例可按实际运维环境单独维护。
 - MCP 工具可按使用反馈继续补充资源级细粒度参数或输出 Schema。

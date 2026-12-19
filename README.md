@@ -43,6 +43,7 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `IZONE_ADDR` | 监听地址 | `:8000` |
+| `IZONE_PORT` | Docker Compose 宿主机映射端口（仅 Compose 使用） | `8000` |
 | `IZONE_DB_PATH` | SQLite 数据库文件 | `data/izone.db` |
 | `IZONE_MEDIA_DIR` | 媒体/上传目录 | `media` |
 | `IZONE_SITE_URL` | 站点完整地址（RSS/Sitemap/绝对链接/图床本地 URL/后台 Cookie Secure 判断） | `http://localhost:8000` |
@@ -113,7 +114,24 @@ python3 tools/import_legacy_mysql.py --sqlite data/izone.db
 
 > **`/cdn/...` 资源**：历史文章正文与部分文章封面引用 `/cdn/...`（绝对地址或相对路径），生产媒体备份只包含 `media/` 目录，不包含 `media/cdn/`。部署采用保留 Nginx/CDN 对 `/cdn/` 的原有代理/回源路由方案；后续新上传的图床图片也使用同一 `/cdn` 前缀访问（S3 图床的「公开访问域名」可填写带路径的同域地址，例如 `https://your-domain/cdn`）。旧每日 PV/UV 流水表不迁移，文章累计阅读量保留，新访问统计从切换后开始累计。
 
-## Docker
+## Docker Compose 部署
+
+推荐使用根目录的 `docker-compose.yml` 部署运行（多阶段镜像内嵌公共前台与管理后台，Alpine 非 root 运行，数据与媒体使用命名卷持久化）。
+
+```bash
+cp .env.example .env   # 生产务必修改 IZONE_SECRET_KEY、IZONE_ADMIN_PASSWORD、IZONE_SITE_URL 等
+docker compose up -d --build
+docker compose ps
+docker compose logs -f izone
+```
+
+- 首次启动自动建表并创建管理员；`.env` 中的 `IZONE_SITE_URL`、`IZONE_SECRET_KEY`、`IZONE_ADMIN_*`、站点默认配置等会传入容器。
+- 宿主机映射端口由 `.env` 的 `IZONE_PORT` 控制（默认 `8000`）；容器内固定 `IZONE_ADDR=:8000`、`IZONE_DB_PATH=/app/data/izone.db`、`IZONE_MEDIA_DIR=/app/media`。
+- 持久化卷：`izone-data` 挂载 `/app/data`（SQLite 数据库），`izone-media` 挂载 `/app/media`（上传与媒体文件）；容器通过 `wget /robots.txt` 做健康检查，重启策略 `unless-stopped`。
+- 修改 `.env` 后执行 `docker compose up -d` 重建容器使环境变量生效；更新代码后执行 `docker compose up -d --build`。
+- Compose 只运行 `izone` 应用服务；生产环境仍由外层 Nginx 反向代理提供 HTTPS 并保留 `/cdn/` 的原有代理/回源路由。
+
+直接使用 Docker 命令（备用）：
 
 ```bash
 docker build -t izone:latest .
@@ -144,6 +162,7 @@ admin/                          # React + Ant Design Pro 独立管理后台（ba
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
 tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 迁移脚本
 Dockerfile                      # 多阶段构建
+docker-compose.yml              # 推荐部署编排（izone 服务、命名卷持久化、健康检查）
 .github/workflows/ci.yml        # 前端构建 + Go 测试 + 二进制构建
 ```
 

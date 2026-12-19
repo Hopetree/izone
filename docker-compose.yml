@@ -1,0 +1,31 @@
+services:
+  izone:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: izone:latest
+    container_name: izone
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      IZONE_ADDR: ":8000"
+      IZONE_DB_PATH: /app/data/izone.db
+      IZONE_MEDIA_DIR: /app/media
+    ports:
+      - "${IZONE_PORT:-8000}:8000"
+    volumes:
+      - izone-data:/app/data
+      - izone-media:/app/media
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8000/robots.txt || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  izone-data:
+    name: izone-data
+  izone-media:
+    name: izone-media
