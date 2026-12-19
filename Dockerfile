@@ -9,6 +9,7 @@ RUN npm run build
 
 FROM node:22-alpine AS admin-builder
 WORKDIR /src/admin
+COPY VERSION /src/VERSION
 COPY admin/package.json admin/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY admin/ ./

@@ -29,6 +29,7 @@ import { useAuth } from '../AuthContext'
 import { useAdminTheme } from '../AdminTheme'
 import { useSiteConfig } from '../site'
 import BrandMark from '../components/BrandMark'
+import { APP_VERSION } from '../version'
 
 const menuRoutes = [
   { path: '/', name: '总览', icon: <DashboardOutlined /> },
@@ -160,6 +161,7 @@ function AdminSiderFooter({ collapsed }) {
           </Tooltip>
         </div>
       </div>
+      <span className="admin-version" title="当前版本（与 git tag 一致）">{APP_VERSION}</span>
     </div>
   )
 }

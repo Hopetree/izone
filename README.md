@@ -68,7 +68,7 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 ### 管理后台
 
 - 后台页面登录认证（HttpOnly 签名 Cookie，30 天有效；HTTPS 自动 Secure；仅作为后台内部会话，不作为对外 API 文档认证方式）
-- 总览：内容统计、今日/昨日/区间访问统计、每日明细、小时分布、页面分布、热门文章排行
+- 总览：内容统计、今日/昨日/区间访问统计、每日明细、小时分布、页面分布、热门文章排行；左侧菜单底部展示当前构建版本号（构建时读取根目录 `VERSION`，必须与 Git tag 一致）
 - 文章管理（Markdown 编辑/预览、封面 5:3 预览）、分类、标签、专题、主题、便签、友链、个人外链、模型进化史（HTML 作品与首屏封面上传/编辑、slug 与创作背景维护）
 - 关于页面与站点配置
 - 图床配置：支持本地存储（默认）、S3 兼容对象存储（AWS / R2 / MinIO 等）、GitHub 仓库图床与自定义上传接口；可配置后台上传测试，密钥读取脱敏、留空保存保持原值
@@ -163,10 +163,11 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
 tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 迁移脚本
 Dockerfile                      # 多阶段构建
 docker-compose.yml              # 推荐部署编排（izone 服务、命名卷持久化、健康检查）
-.github/workflows/ci.yml        # 前端构建 + Go 测试 + 二进制构建
+VERSION                         # 版本号唯一来源（与管理后台显示及 git tag 一致）
+.github/workflows/ci.yml        # 版本校验 + 前端构建 + Go 测试 + 二进制构建
 ```
 
-旧 Django 代码已清理完毕。详细设计文档见 `docs/design/`。
+旧 Django 代码已清理完毕。详细设计文档见 `docs/design/`，版本与 tag 规则见 `docs/design/06_版本与发布规范.md`。
 
 ## 许可
 

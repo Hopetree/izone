@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [latest, master, main, 'refactor/**']
+    tags: ['v*']
   pull_request:
 
 jobs:
@@ -10,6 +11,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate VERSION and match tag
+        run: |
+          version="$(tr -d '\r\n' < VERSION)"
+          echo "VERSION=$version"
+          echo "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?(\.post[0-9]+)?$' || {
+            echo "::error::VERSION format is invalid: $version"
+            exit 1
+          }
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME}"
+            if [ "$version" != "$tag" ]; then
+              echo "::error::VERSION ($version) does not match tag ($tag)"
+              exit 1
+            fi
+            echo "VERSION matches tag: $tag"
+          fi
 
       - uses: actions/setup-go@v5
         with:

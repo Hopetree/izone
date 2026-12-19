@@ -47,7 +47,9 @@ tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 数据导入脚本
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
 Dockerfile                      # 多阶段构建
 docker-compose.yml              # 推荐部署编排（读取 .env、命名卷、健康检查）
-.github/workflows/ci.yml        # 前端构建 + Go 测试 + 二进制构建
+VERSION                         # 版本号唯一来源（与后台显示和 git tag 一致）
+.github/workflows/ci.yml        # 版本校验 + 前端构建 + Go 测试 + 二进制构建
+docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 版本与发布规范
 ```
 
 ---
