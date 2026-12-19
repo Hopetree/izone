@@ -16,9 +16,10 @@ COPY admin/ ./
 RUN npm run build
 
 FROM golang:1.27-alpine AS go-builder
+ARG GOPROXY=https://proxy.golang.org,direct
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN GOPROXY="${GOPROXY}" go mod download
 COPY . .
 COPY --from=web-builder /src/web/dist ./web/dist
 COPY --from=admin-builder /src/admin/dist ./admin/dist

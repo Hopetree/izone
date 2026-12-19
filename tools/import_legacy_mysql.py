@@ -84,11 +84,18 @@ LEGACY_DEFAULT_MEDIA = {
     "subject/default/default.png",
     "friend/default/default.png",
 }
+BRAND_LOGO_PATH = "/static/blog/img/brand-logo.png"
 
 
 def media_path(v):
     value = s(v)
     return "" if value in LEGACY_DEFAULT_MEDIA else value
+
+
+def friend_logo(name, link, logo):
+    if s(name).strip().lower() == "tendcode" or "://tendcode.com" in s(link).lower():
+        return BRAND_LOGO_PATH
+    return media_path(logo)
 
 
 def ensure_schema(conn: sqlite3.Connection):
@@ -225,7 +232,7 @@ def main():
         [
             (
                 r["id"], s(r["name"]), s(r["description"]), s(r["link"]),
-                media_path(r["logo"]), dt(r["create_date"]) or now,
+                friend_logo(r["name"], r["link"], r["logo"]), dt(r["create_date"]) or now,
                 b(r["is_active"]), b(r["is_show"]), s(r["not_show_reason"]),
             )
             for r in rows
