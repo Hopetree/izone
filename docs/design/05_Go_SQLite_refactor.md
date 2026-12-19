@@ -44,7 +44,7 @@
 7. **模型进化史与图床**：
    - 模型进化史迁移 `010_evolution_works.sql`：删除 `web/public/static/evolution/` 静态资源，作品元数据与单文件 HTML 正文存数据库并迁入原静态作品种子；字段含标题（≤10 中文长度）、作品日期、输出平台、输出模型、说明（≤80）、可选事件标题（≤20）/事件日期（英文字母按 0.5 计）；新增公开列表/详情、后台 multipart/JSON 上传 CRUD（文件 `.html`/`.htm` ≤5MB）、`/evolution/<slug>/` CSP sandbox 作品访问与 5 个 MCP 工具；前台改为调用 `/api/v1/evolution-works` 并按输出平台/模型筛选。
    - 图床迁移 `011_image_host.sql`：新增 `image_host_config` 单例配置，支持 `local`（默认本地 media）、`s3`（AWS SigV4，兼容 R2/MinIO）、`github` 与 `custom`（自定义上传接口）；新增 `GET/PUT /api/v1/admin/image-host` 与后台「图床配置」页面（含上传测试）；`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage` 返回 `{url, markdown, provider, path, filename}`；GET 配置脱敏敏感字段、PUT 省略密钥时保留原值。
-8. **文档收尾**：重写 `README.md`、`AGENTS.md`、`CLAUDE.md` 与 `docs/design/01~05`，与实际代码、路由、数据库、接口和部署方式保持一致。
+8. **文档收尾**：重写 `README.md`、`AGENTS.md` 与 `docs/design/01~05`，与实际代码、路由、数据库、接口和部署方式保持一致。
 9. **收尾优化与封面支持**：
    - 清理旧代码遗留：删除未被引用的 `web/src/styles/app.css`（616 行旧公共/管理样式）与未使用的 Go 辅助函数/配置（`currentAdmin`、`GetArticleByID`、`execReturnID`、`NowDate`、`ParseBoolEnv`、`oaPageParams`、`parseIDString`、`THEME_OPTIONS`、`WebDistDir`），代码高亮 `monokai-3.css` 内联进 `public.css` 并移除独立请求；保留 `tools/import_legacy_mysql.py` 作为历史数据迁移脚本。
    - 全端校验：使用无头 Chrome 在 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 393×852 下遍历全部公开页与后台页，均无横向溢出与运行时错误；公共前台移动端新增底部标签栏（首页/专题/便签/模型/更多）与安全区适配，管理后台接口/MCP 文档能力清单在手机端切换为卡片列表。
