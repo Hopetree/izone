@@ -6,7 +6,7 @@
           <div class="section-head__main">
             <h1>关于本站</h1>
           </div>
-          <span v-if="updatedAt" class="count-pill">更新于 {{ formatDate(updatedAt, 'ymd') }}</span>
+          <span v-if="updatedAt" class="section-head__date">{{ formatDate(updatedAt, 'ymd') }}</span>
         </header>
         <article class="article-card">
           <div class="prose" v-html="bodyHtml"></div>

@@ -278,6 +278,7 @@ ul, ol { margin: 0; padding: 0; }
 }
 .section-head h1 { font-size: 26px; font-weight: 750; letter-spacing: -.02em; }
 .section-head h1 + p { margin-top: 8px; color: var(--text-2); font-size: 14px; max-width: 720px; }
+.section-head__date { flex: 0 0 auto; color: var(--text-3); font-size: 13px; line-height: 1.5; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .count-pill {
   flex: 0 0 auto;
   display: inline-flex; align-items: center;
