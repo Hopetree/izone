@@ -19,7 +19,7 @@
 | 管理后台 | React 18 + Vite 5 + Ant Design 5 + ProComponents | 独立工程 `admin/`，`base=/admin/`，路由懒加载 + 手动拆包；`admin/dist` 内嵌 Go |
 | 鉴权 | 管理员密码 bcrypt + HMAC-SHA256 Cookie | Cookie `izone_admin` HttpOnly / SameSite=Lax / HTTPS 自动 Secure，30 天有效 |
 | MCP | HTTP JSON-RPC 2.0 | `POST /mcp`，仅使用 `Authorization: Bearer <访问令牌>` 鉴权（管理后台页面会话 Cookie 仅内部使用） |
-| 部署 | 多阶段 Docker / Docker Compose / 单二进制 | 前端构建 → Go 编译 → Alpine 运行镜像；`docker-compose.example.yml` 为部署参考模板（复制为本地 `docker-compose.yml` 后使用），采用 `.env` 配置、`izone-data` / `izone-media` 命名卷持久化并带健康检查 |
+| 部署 | 多阶段 Docker / Docker Compose / 单二进制 | 前端构建 → Go 编译 → Alpine 运行镜像；根目录 `docker-compose.yml` 为可直接使用的官方编排，默认拉取 Docker Hub 镜像 `hopetree/izone:latest`，采用 `.env` 可选配置、`izone-data` / `izone-media` 命名卷持久化并带健康检查 |
 
 ---
 
@@ -46,7 +46,7 @@ admin/                          # React + Ant Design Pro 独立管理后台（ba
 tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 数据导入脚本
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
 Dockerfile                      # 多阶段构建
-docker-compose.example.yml    # Docker Compose 部署参考模板（复制为本地 docker-compose.yml 后按需修改）
+docker-compose.yml            # 官方 Docker Compose 部署文件（可直接 docker compose up -d）
 VERSION                         # 版本号唯一来源（与后台显示和 git tag 一致）
 .github/workflows/ci.yml        # 版本校验 + 前端构建 + Go 测试 + 二进制构建
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 版本与发布规范

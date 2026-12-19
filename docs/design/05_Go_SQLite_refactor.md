@@ -102,6 +102,9 @@
    - 置顶徽章统一移至 Hero 卡片和文章列表卡片的封面右上角，分类标签保留左上角，徽章样式统一使用主题强调色；是否展示置顶徽章仅首页生效，分类/标签列表不再显示置顶徽章。
    - 管理后台暗色主题下 Markdown 预览、图片预览边框与占位文字改用主题 CSS 变量，修复硬编码白色背景导致的文字对比度问题。
 
+21. **官方直接可用 Docker Compose 文件**：
+   - 将 `docker-compose.example.yml` 正式化为根目录 `docker-compose.yml`（从 `.gitignore` 移除忽略规则）：默认拉取 Docker Hub 官方镜像 `hopetree/izone:latest`，通过 `${VAR:-default}` 直接读取根目录 `.env` 或缺省使用默认值，无需复制模板即可直接执行 `docker compose up -d`；保留 `izone-data` / `izone-media` 命名卷、健康检查与端口 `${IZONE_PORT:-8000}:8000`，并增加 `json-file` 日志轮转（10MB × 3）。README、AGENTS 与设计文档同步更新。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

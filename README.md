@@ -58,14 +58,22 @@ docker run -d --name izone --restart unless-stopped \
 
 ### 📦 Docker Compose
 
+仓库根目录已提供可直接使用的 `docker-compose.yml`：
+
 ```bash
-cp docker-compose.example.yml docker-compose.yml
+# 直接使用默认配置启动（会自动拉取 Docker Hub 镜像 hopetree/izone:latest）
+docker compose up -d
+
+# 正式部署建议先创建 .env 并修改站点地址、密钥与管理员密码
 cp .env.example .env
-# 按实际环境修改 docker-compose.yml 与 .env
+# 编辑 .env 后重新执行
 docker compose up -d
 ```
 
-`docker-compose.example.yml` 为参考模板；仓库 `.gitignore` 已忽略本地 `docker-compose.yml`。镜像内固定 `IZONE_ADDR=:8000`、`IZONE_DB_PATH=/app/data/izone.db`、`IZONE_MEDIA_DIR=/app/media`。
+- 未创建 `.env` 时使用默认值即可启动体验；正式部署务必修改 `IZONE_SITE_URL`、`IZONE_SECRET_KEY`、`IZONE_ADMIN_PASSWORD`
+- 数据与媒体使用命名卷 `izone-data`、`izone-media` 持久化；容器内固定 `IZONE_ADDR=:8000`、`IZONE_DB_PATH=/app/data/izone.db`、`IZONE_MEDIA_DIR=/app/media`
+- 常用维护命令：`docker compose pull && docker compose up -d` 更新镜像，`docker compose logs -f izone` 查看日志，`docker compose down` 停止并保留数据卷
+- 如需从源码构建本地镜像：`docker build -t hopetree/izone:latest .` 后再执行 `docker compose up -d`
 
 ### 💻 本地开发
 

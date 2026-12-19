@@ -1,0 +1,47 @@
+# izone 官方 Docker Compose 配置（可直接使用）
+#
+# 快速启动：
+#   docker compose up -d
+#
+# 正式部署建议先创建 .env 并修改站点地址、密钥与管理员密码，再启动：
+#   cp .env.example .env
+#   docker compose up -d
+#
+# 默认拉取 Docker Hub 官方镜像 hopetree/izone:latest；如需从源码构建本地镜像，
+# 可执行 docker build -t hopetree/izone:latest . 后再启动。
+services:
+  izone:
+    image: hopetree/izone:latest
+    container_name: izone
+    restart: unless-stopped
+    environment:
+      IZONE_ADDR: ":8000"
+      IZONE_DB_PATH: /app/data/izone.db
+      IZONE_MEDIA_DIR: /app/media
+      IZONE_SITE_URL: ${IZONE_SITE_URL:-http://localhost:8000}
+      IZONE_SECRET_KEY: ${IZONE_SECRET_KEY:-change-me-to-a-long-random-string}
+      IZONE_ADMIN_USER: ${IZONE_ADMIN_USER:-admin}
+      IZONE_ADMIN_PASSWORD: ${IZONE_ADMIN_PASSWORD:-admin123}
+      IZONE_DEBUG: ${IZONE_DEBUG:-false}
+    ports:
+      - "${IZONE_PORT:-8000}:8000"
+    volumes:
+      - izone-data:/app/data
+      - izone-media:/app/media
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8000/robots.txt || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  izone-data:
+    name: izone-data
+  izone-media:
+    name: izone-media
