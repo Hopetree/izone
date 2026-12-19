@@ -11,10 +11,10 @@
         <div class="subject-card__cover">
           <span class="media-placeholder" aria-hidden="true"><AppIcon name="book" /></span>
           <img v-if="mediaUrl(subject.cover_image)" :src="mediaUrl(subject.cover_image)" :alt="subject.name" loading="lazy" @error="fallbackImage" />
-          <span class="subject-card__count">{{ subject.article_count }} 篇</span>
         </div>
         <div class="subject-card__body">
           <h3>{{ subject.name }}</h3>
+          <div class="subject-card__count">文章数量：{{ subject.article_count }} 篇</div>
           <p>{{ sliceText(subject.description, 42) }}</p>
         </div>
       </router-link>
