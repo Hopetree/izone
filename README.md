@@ -170,7 +170,7 @@ VERSION                         # 版本号唯一来源（与管理后台显示�
 .github/workflows/ci.yml        # 版本校验 + 前端构建 + Go 测试 + 二进制构建
 ```
 
-旧 Django 代码已清理完毕。详细设计文档见 `docs/design/`，版本与 tag 规则见 `docs/design/06_版本与发布规范.md`。
+旧 Django 代码已清理完毕。详细设计文档见 `docs/design/`，版本与 tag 规则见根目录 `VERSIONING.md`（`docs/design/06_版本与发布规范.md` 保留为历史说明）。
 
 ## 许可
 

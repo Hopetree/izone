@@ -16,7 +16,7 @@ jobs:
         run: |
           version="$(tr -d '\r\n' < VERSION)"
           echo "VERSION=$version"
-          echo "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?(\.post[0-9]+)?$' || {
+          echo "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' || {
             echo "::error::VERSION format is invalid: $version"
             exit 1
           }
