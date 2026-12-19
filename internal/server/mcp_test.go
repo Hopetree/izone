@@ -72,7 +72,7 @@ func TestMCPTokenRolesFilteringAndAuth(t *testing.T) {
 		t.Fatalf("expired token status = %d, want 401", rec.Code)
 	}
 
-	// Readonly token: initialize + filtered tools/list (21 read-only tools).
+	// Readonly token: initialize + filtered tools/list (23 read-only tools).
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`
 	rec := doRequest(h, http.MethodPost, "/mcp", initBody, readonlyToken)
 	if rec.Code != http.StatusOK {

@@ -515,7 +515,7 @@ func oaSchemas() map[string]any {
 		"summary":           oaStr("文章摘要，留空自动从正文提取"),
 		"body":              oaStr("Markdown 正文，必填"),
 		"slug":              oaStr("URL slug，留空自动生成；不能包含空格 / ? #"),
-		"img_link":          oaStr("封面图路径或 URL（约定 5:3，推荐尺寸 500×300），留空使用默认图"),
+		"img_link":          oaStr("封面图路径或 URL（约定 5:3，推荐尺寸 500×300），留空时前台显示样式化占位"),
 		"is_top":            oaBool("是否置顶，默认 false"),
 		"is_publish":        oaBool("是否发布，默认 true；草稿为 false"),
 		"category_id":       oaInt("分类 ID，必填"),
@@ -541,7 +541,7 @@ func oaSchemas() map[string]any {
 		"name":        oaStr("专题名称，必填"),
 		"description": oaStr("专题简介"),
 		"sort_order":  oaInt("排序值，越小越靠前，默认 99"),
-		"cover_image": oaStr("封面图路径，留空使用默认图"),
+		"cover_image": oaStr("封面图路径，留空时前台显示样式化占位"),
 	}, "name"))
 
 	set("TopicInput", oaObj("主题创建/更新请求体", map[string]any{
@@ -1166,7 +1166,7 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 		"openapi": "3.0.3",
 		"info": map[string]any{
 			"title":       "izone REST API",
-			"version":     "2.0.0",
+			"version":     "3.0.0",
 			"description": "izone 个人博客（Go + SQLite）REST API 的机器可读 OpenAPI 3.0.3 描述，面向 AI Agent：包含全部接口的路径、查询/路径参数、请求体字段、响应结构与认证方式。管理接口统一使用访问令牌认证：Authorization: Bearer <访问令牌>；操作扩展 x-permission（只读/写入）与 x-min-role（无需令牌/只读/管理）说明令牌角色要求。人类可读的能力清单位于管理后台 /admin/api-docs，MCP 工具清单可通过 POST /mcp 的 tools/list 获取。",
 		},
 		"servers": []map[string]any{{"url": strings.TrimRight(s.cfg.SiteURL, "/")}},

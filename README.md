@@ -136,7 +136,7 @@ internal/
   store/                        # 数据模型、查询与统计聚合
   server/                       # Gin 路由、公开/管理 API、MCP、文档元数据、统计队列、上传、SEO
 web/                            # Vue 3 公共前台 SPA
-  public/static/                # 必要静态资源（Mermaid、默认图、模型进化史种子封面）
+  public/static/                # 必要静态资源（Mermaid、站点 Favicon、模型进化史种子封面）
   src/styles/public.css         # 公共前台设计系统（明暗主题 + 响应式）
   src/views/                    # 页面
 admin/                          # React + Ant Design Pro 独立管理后台（base /admin/）

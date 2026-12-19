@@ -1,7 +1,7 @@
 # 架构设计文档（TDD）
 
 > **项目名称**：izone（TendCode 个人博客）
-> **版本**：Go + SQLite 重构版（v2.0）
+> **版本**：Go + SQLite 重构版（v3.0）
 > **最后更新**：2026-12-19
 
 ---
@@ -30,12 +30,12 @@ main.go                         # 入口：embed web/dist + admin/dist，优雅�
 internal/
   config/                       # 环境变量与 .env 读取
   database/                     # SQLite 打开、PRAGMA、内嵌 SQL 迁移
-    migrations/                 # 001_init.sql ... 013_evolution_slug.sql
+    migrations/                 # 001_init.sql ... 015_clear_legacy_media_defaults.sql
   markdown/                     # goldmark + Chroma 渲染；icons_data.go 内联图标路径
   store/                        # 数据模型与查询（articles/taxonomy/misc/stats/store）
   server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传与图床
 web/                            # Vue 3 公共前台 SPA
-  public/static/                # 必要静态资源（Mermaid、默认图、模型进化史种子封面）
+  public/static/                # 必要静态资源（Mermaid、站点 Favicon、模型进化史种子封面）
   src/components/               # Navbar、Sidebar、AppIcon、列表/分页等
   src/views/                    # 页面（首页/文章/专题/归档/便签/友链/关于/搜索/模型进化史）
   src/styles/public.css         # CSS 变量设计系统（明暗主题 + 响应式）
