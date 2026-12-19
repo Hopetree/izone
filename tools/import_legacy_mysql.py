@@ -42,6 +42,7 @@ def fetch_json_rows(table: str, columns: list[str], where: str = "") -> list[dic
     sql = f"SELECT JSON_OBJECT({pairs}) FROM `{table}` {where} {order};"
     cmd = [
         mysql_cli(), f"-h{host}", f"-P{port}", f"-u{user}", f"-p{password}",
+        "--default-character-set=utf8mb4",
         name, "--batch", "--raw", "--skip-column-names", "-e", sql,
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True)
@@ -78,15 +79,28 @@ def icon_key(v):
     return value[3:] if value.startswith("fa-") else value
 
 
+LEGACY_DEFAULT_MEDIA = {
+    "article/default/default.png",
+    "subject/default/default.png",
+    "friend/default/default.png",
+}
+
+
+def media_path(v):
+    value = s(v)
+    return "" if value in LEGACY_DEFAULT_MEDIA else value
+
+
 def ensure_schema(conn: sqlite3.Connection):
-    for sql_file in sorted(MIGRATIONS_DIR.glob("*.sql")):
-        conn.executescript(sql_file.read_text(encoding="utf-8"))
     conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
+    applied = {row[0] for row in conn.execute("SELECT name FROM schema_migrations")}
     for sql_file in sorted(MIGRATIONS_DIR.glob("*.sql")):
-        conn.execute(
-            "INSERT OR IGNORE INTO schema_migrations(name, applied_at) VALUES (?, ?)",
-            (sql_file.name, datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
-        )
+        if sql_file.name in applied:
+            continue
+        conn.executescript(sql_file.read_text(encoding="utf-8"))
+        conn.execute("INSERT OR IGNORE INTO schema_migrations(name, applied_at) VALUES (?, ?)",
+                     (sql_file.name, datetime.now().strftime("%Y-%m-%d %H:%M:%S")))
+        applied.add(sql_file.name)
     conn.commit()
 
 
@@ -111,8 +125,10 @@ def main():
             conn.execute(f"DELETE FROM {table}")
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    has_admin = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] > 0
-    author_id = 1 if has_admin else None
+    # The Go server creates the first admin account (id=1) on startup when
+    # users is empty; point imported articles at that account.
+    row = conn.execute("SELECT id FROM users ORDER BY id LIMIT 1").fetchone()
+    author_id = row[0] if row else 1
 
     counts = {}
 
@@ -139,7 +155,7 @@ def main():
         [
             (
                 r["id"], s(r["name"]), s(r["description"]),
-                int(r["sort_order"] or 99), s(r["cover_image"]) or "subject/default/default.png",
+                int(r["sort_order"] or 99), media_path(r["cover_image"]),
                 dt(r["create_date"]) or now, dt(r["update_date"]) or now,
             )
             for r in rows
@@ -172,7 +188,7 @@ def main():
         [
             (
                 r["id"], author_id, s(r["title"]), s(r["summary"]), s(r["body"]),
-                s(r["img_link"]) or "article/default/default.png",
+                media_path(r["img_link"]),
                 dt(r["create_date"]) or now, dt(r["update_date"]) or now,
                 int(r["views"] or 0), s(r["slug"]), b(r["is_top"]), b(r["is_publish"]),
                 r["category_id"],
@@ -209,7 +225,7 @@ def main():
         [
             (
                 r["id"], s(r["name"]), s(r["description"]), s(r["link"]),
-                s(r["logo"]) or "friend/default/default.png", dt(r["create_date"]) or now,
+                media_path(r["logo"]), dt(r["create_date"]) or now,
                 b(r["is_active"]), b(r["is_show"]), s(r["not_show_reason"]),
             )
             for r in rows

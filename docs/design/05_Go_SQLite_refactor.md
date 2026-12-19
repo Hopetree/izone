@@ -61,6 +61,12 @@
    - 删除旧静态资源 `web/public/static/blog/img/{404,blog,friend}.png` 以及旧默认媒体图 `media/{article,subject,friend}/default/default.png`（保留站点 favicon）；迁移 `015_clear_legacy_media_defaults.sql` 清理历史文章封面/专题封面/友链 Logo 的旧默认路径，前台与后台在无图或图片加载失败时显示主题化 CSS 占位，不再引用旧默认图。
    - 申请友链页移除旧式 `window.alert` 与表情符号提示，改为弹窗内联错误提示与页面成功提示条。
 
+12. **生产数据迁移本地演练**：
+   - 使用生产备份的 MySQL SQL dump（MySQL 5.7）与媒体 zip 在本地独立数据库/目录演练：创建临时 MySQL 库导入 dump，再通过 `tools/import_legacy_mysql.py` 导入全新 SQLite，解压媒体目录并启动独立端口的服务验证。
+   - 迁移脚本增强：`ensure_schema` 按 `schema_migrations` 跳过已应用迁移（可重复运行数据导入）；MySQL 读取增加 `--default-character-set=utf8mb4`；旧默认封面/Logo 路径统一归一化为空字符串；`author_id` 关联管理员 `id=1`（即使首次导入时用户表仍为空）。
+   - 演练数据完整：分类 24、标签 173、专题 21、主题 85、文章 245（已发布 243 / 草稿 2，保留原 ID、slug、时间与累计阅读量 1,376,627）、文章标签 580、便签 8、友链 37、个人外链 3、关于页 1、站点配置 1；SQLite `integrity_check` / `foreign_key_check` 通过，全文检索、公开/管理 API、登录后总览、接口/MCP 文档、桌面与手机页面均验证通过；媒体 zip 中文章/专题/友链相对上传路径均能命中对应文件。
+   - 演练发现：生产旧数据中 50 篇文章封面与 464 处正文图片引用 `/cdn/...`（正文多为 `https://tendcode.com/cdn/...` 绝对地址），旧媒体 zip 仅包含 `media/` 不含 `media/cdn/`；生产切换需保留 Nginx/CDN `/cdn/` 路由或同步 CDN 资源到 `media/cdn/`。20 篇旧默认文章封面与 5 个旧默认友链 Logo 已归一化为空由样式占位；旧每日 PV/UV 流水表不导入，累计阅读量保留。
+
 ## 4. 后续可选事项
 
 - 管理员密码修改页面与登录限流等安全增强。

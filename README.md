@@ -102,12 +102,16 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 
 ```bash
 # 从旧 MySQL 导入保留数据，保留原 ID/slug；不导入评论、用户等已砍功能
+IZONE_MYSQL_HOST=127.0.0.1 IZONE_MYSQL_PORT=3306 IZONE_MYSQL_NAME=izone \
+IZONE_MYSQL_USER=root IZONE_MYSQL_PASSWORD=python \
 python3 tools/import_legacy_mysql.py --sqlite data/izone.db
 
 # 媒体文件直接复用旧 media/ 目录（无需转换）
 ```
 
-迁移脚本通过 `mysql` 命令行读取旧库（环境变量 `IZONE_MYSQL_HOST/PORT/NAME/USER/PASSWORD`）。迁移时自动应用内嵌 SQL 迁移；执行前建议备份目标 `.db` 文件；导入后旧的 `/media/...` 路径和专题 ID（`/subject/<pk>/`）保持可用。
+迁移脚本通过 `mysql --default-character-set=utf8mb4` 读取旧库（环境变量 `IZONE_MYSQL_HOST/PORT/NAME/USER/PASSWORD`）。脚本会先创建/补齐内嵌 SQL 迁移（已应用的迁移会跳过，可安全对已有库再次导入数据），导入的分类、标签、专题、主题、文章、文章标签、便签、友链、关于页、站点配置与个人外链会保留原 ID、slug、时间与累计阅读量；旧默认封面/Logo 路径会转为空字符串由前台样式化占位，`author_id` 关联管理员 `id=1`（首次启动 Go 服务会自动创建）。执行前建议备份目标 `.db` 文件；导入后旧的 `/media/...` 路径和专题 ID（`/subject/<pk>/`）保持可用。
+
+> **旧 `/cdn/...` 资源**：历史文章正文与部分文章封面引用 `/cdn/...`（绝对地址或相对路径），生产旧媒体备份中通常只包含 `media/` 目录下的资源，不包含 `media/cdn/`。切换后需保留 Nginx/CDN 对 `/cdn/` 的原有代理/回源路由，或先把 CDN 资源同步到 `media/cdn/`，否则这些图片会 404。旧每日 PV/UV 流水表不迁移，文章累计阅读量保留，新访问统计从切换后开始累计。
 
 ## Docker
 
