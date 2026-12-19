@@ -76,6 +76,7 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 		"description": strings.Repeat("测", 80),
 		"event_title": strings.Repeat("a", 40), // 40 ASCII = 20 units
 		"event_date":  "2026-12-18",
+		"cover_image": "/static/evolution/covers/pelican-bike-2026-12-15-deepseek-v4-1-flash.jpg",
 	}
 	bad := map[string]string{}
 	for k, v := range fields {
@@ -92,6 +93,14 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	bad["description"] = strings.Repeat("测", 81)
 	if rec := doMultipart(h, http.MethodPost, "/api/v1/admin/evolution-works", adminToken, bad, "file", "demo.html", []byte(htmlArtifact)); rec.Code != http.StatusBadRequest {
 		t.Fatalf("overlong description status = %d, want 400 body=%s", rec.Code, rec.Body.String())
+	}
+	bad = map[string]string{}
+	for k, v := range fields {
+		bad[k] = v
+	}
+	bad["cover_image"] = ""
+	if rec := doMultipart(h, http.MethodPost, "/api/v1/admin/evolution-works", adminToken, bad, "file", "demo.html", []byte(htmlArtifact)); rec.Code != http.StatusBadRequest {
+		t.Fatalf("missing cover status = %d, want 400 body=%s", rec.Code, rec.Body.String())
 	}
 	bad = map[string]string{}
 	for k, v := range fields {
@@ -129,7 +138,7 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	if created == nil {
 		t.Fatalf("created evolution work not found in admin list")
 	}
-	if created.Title != "abcdefghijklmnopqrst" || created.EventTitle != strings.Repeat("a", 40) || created.ArtifactFilename != "demo.htm" {
+	if created.Title != "abcdefghijklmnopqrst" || created.EventTitle != strings.Repeat("a", 40) || created.ArtifactFilename != "demo.htm" || created.CoverImage != fields["cover_image"] {
 		t.Fatalf("unexpected created work: %+v", created)
 	}
 	createdID := created.ID
@@ -165,7 +174,7 @@ func TestEvolutionWorksCRUDAndArtifact(t *testing.T) {
 	}
 	rec = doRequest(h, http.MethodGet, "/api/v1/evolution-works/"+jsonInt(createdID), "", "")
 	var updated store.EvolutionWork
-	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil || updated.Title != "更新后的作品" || updated.EventTitle != "" || updated.ArtifactFilename != "demo.htm" {
+	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil || updated.Title != "更新后的作品" || updated.EventTitle != "" || updated.ArtifactFilename != "demo.htm" || updated.CoverImage != fields["cover_image"] {
 		t.Fatalf("updated detail = %s err=%v", rec.Body.String(), err)
 	}
 
@@ -374,5 +383,80 @@ func TestImageHostConfigAndUploads(t *testing.T) {
 	}
 	if savedCfg.Config["upload_url"] != customServer.URL+"/upload2" {
 		t.Fatalf("custom upload_url not updated: %#v", savedCfg.Config)
+	}
+}
+
+func TestMCPEvolutionWorkCoverFlow(t *testing.T) {
+	st, _, h := setupTestServer(t)
+	adminToken, _, err := st.CreateAPIToken("evo-mcp-admin", store.TokenRoleAdmin, nil)
+	if err != nil {
+		t.Fatalf("create admin token: %v", err)
+	}
+	type mcpCallResult struct {
+		Result struct {
+			IsError bool `json:"isError"`
+			Content []struct {
+				Text string `json:"text"`
+			} `json:"content"`
+		} `json:"result"`
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	callTool := func(id int, args map[string]any) (mcpCallResult, string) {
+		payload, _ := json.Marshal(map[string]any{
+			"jsonrpc": "2.0", "id": id, "method": "tools/call",
+			"params": map[string]any{"name": "create_evolution_work", "arguments": args},
+		})
+		rec := doRequest(h, http.MethodPost, "/mcp", string(payload), adminToken)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("mcp call HTTP status = %d body=%s", rec.Code, rec.Body.String())
+		}
+		var resp mcpCallResult
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("decode mcp response: %v", err)
+		}
+		text := ""
+		if len(resp.Result.Content) > 0 {
+			text = resp.Result.Content[0].Text
+		}
+		return resp, text
+	}
+	baseArgs := map[string]any{
+		"title": "MCP 作品", "work_date": "2026-12-19", "platform": "OpenCode", "model": "demo-model",
+		"description": "通过 MCP 创建的作品", "artifact_html": "<html><body>mcp-evo</body></html>",
+	}
+	// Missing cover_image must be rejected by validation.
+	resp, _ := callTool(21, baseArgs)
+	if resp.Error == nil && !resp.Result.IsError {
+		t.Fatalf("create_evolution_work without cover_image should fail")
+	}
+	// Use image upload result as cover_image (Mock custom/local host is covered by image host tests; here use local default).
+	uploadRec := doMultipart(h, http.MethodPost, "/api/v1/admin/upload", adminToken, map[string]string{"alt": "作品封面"}, "file", "cover.png", []byte("\x89PNG\r\n\x1a\nfake-png-bytes"))
+	if uploadRec.Code != http.StatusOK {
+		t.Fatalf("upload cover status = %d body=%s", uploadRec.Code, uploadRec.Body.String())
+	}
+	var upload struct {
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(uploadRec.Body.Bytes(), &upload); err != nil || upload.URL == "" {
+		t.Fatalf("decode upload result: %v body=%s", err, uploadRec.Body.String())
+	}
+	baseArgs["cover_image"] = upload.URL
+	resp, text := callTool(22, baseArgs)
+	if resp.Error != nil || resp.Result.IsError {
+		t.Fatalf("create_evolution_work with cover_image failed: %+v text=%s", resp, text)
+	}
+	var created store.EvolutionWork
+	if err := json.Unmarshal([]byte(text), &created); err != nil || created.ID <= 0 || created.CoverImage != upload.URL {
+		t.Fatalf("unexpected mcp evolution create result: %s err=%v", text, err)
+	}
+	rec := doRequest(h, http.MethodGet, "/api/v1/admin/evolution-works/"+jsonInt(created.ID), "", adminToken)
+	var detail store.EvolutionWork
+	if err := json.Unmarshal(rec.Body.Bytes(), &detail); err != nil || detail.CoverImage != upload.URL {
+		t.Fatalf("stored cover mismatch: %s err=%v", rec.Body.String(), err)
+	}
+	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/evolution-works/"+jsonInt(created.ID), "", adminToken); rec.Code != http.StatusOK {
+		t.Fatalf("cleanup evolution work status = %d", rec.Code)
 	}
 }

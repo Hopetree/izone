@@ -404,18 +404,6 @@ func (s *Store) GetArticleBySlug(slug string, includeDraft bool) (*ArticleDetail
 	return detail, nil
 }
 
-func (s *Store) GetArticleByID(id int64) (*ArticleDetail, error) {
-	var slug string
-	err := s.DB.QueryRow(`SELECT slug FROM articles WHERE id = ?`, id).Scan(&slug)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return s.GetArticleBySlug(slug, true)
-}
-
 func (s *Store) articleTags(articleID int64) ([]Tag, error) {
 	rows, err := s.DB.Query(`SELECT t.id, t.name, t.slug, t.description FROM article_tags at JOIN tags t ON t.id = at.tag_id WHERE at.article_id = ? ORDER BY t.id`, articleID)
 	if err != nil {

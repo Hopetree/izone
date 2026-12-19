@@ -615,10 +615,11 @@ func oaSchemas() map[string]any {
 		"description":       oaStr("作品说明，最多 80 个中文长度（英文字母按 0.5 计）"),
 		"event_title":       oaStr("事件标题（可选），最多 20 个中文长度（英文字母按 0.5 计）"),
 		"event_date":        oaStr("事件日期（可选）YYYY-MM-DD"),
+		"cover_image":       oaStr("作品封面图 URL/路径（作品首屏 SVG 一屏截图，列表按 16:10 完整展示）"),
 		"artifact_filename": oaStr("上传的作品 HTML 文件名"),
 		"created_at":        oaStr("创建时间"),
 		"updated_at":        oaStr("更新时间"),
-	}, "id", "title", "work_date", "platform", "model", "description"))
+	}, "id", "title", "work_date", "platform", "model", "description", "cover_image"))
 	set("EvolutionWorkListResponse", oaObj("模型进化史作品列表响应", map[string]any{
 		"items": oaArrayRef("EvolutionWork", "按作品日期倒序排列的作品元数据"),
 		"total": oaInt("作品总数"),
@@ -631,9 +632,10 @@ func oaSchemas() map[string]any {
 		"description":       oaStr("作品说明，必填，最多 80 个中文长度（英文字母按 0.5 计）"),
 		"event_title":       oaStr("事件标题（可选，最多 20 个中文长度）；填写时需与 event_date 成对"),
 		"event_date":        oaStr("事件日期（可选，YYYY-MM-DD）；填写时需与 event_title 成对"),
+		"cover_image":       oaStr("作品封面图 URL/路径，必填（可先调用 /api/v1/admin/upload 上传作品首屏 SVG 封面图）；更新时留空保留原封面"),
 		"artifact_filename": oaStr("作品 HTML 文件名，默认 work.html"),
 		"artifact_html":     oaStr("作品单文件 HTML 完整内容，最大 5MB；JSON 创建时必填（或改用 multipart 上传 file）"),
-	}, "title", "work_date", "platform", "model", "description"))
+	}, "title", "work_date", "platform", "model", "description", "cover_image"))
 	set("EvolutionWorkMultipart", oaObj("模型进化史作品 multipart/form-data 字段（file 与 JSON artifact_html 二选一）", map[string]any{
 		"title":       oaStr("作品标题，最多 10 个中文长度"),
 		"work_date":   oaStr("作品日期 YYYY-MM-DD"),
@@ -642,8 +644,9 @@ func oaSchemas() map[string]any {
 		"description": oaStr("作品说明，最多 80 个中文长度"),
 		"event_title": oaStr("事件标题（可选），最多 20 个中文长度"),
 		"event_date":  oaStr("事件日期（可选）YYYY-MM-DD"),
+		"cover_image": oaStr("作品封面图 URL/路径，必填（可先通过 /api/v1/admin/upload 上传）；更新时留空保留原封面"),
 		"file":        map[string]any{"type": "string", "format": "binary", "description": "作品单文件 HTML 文件（.html/.htm，≤5MB）；更新时不上传则保留原文件"},
-	}, "title", "work_date", "platform", "model", "description"))
+	}, "title", "work_date", "platform", "model", "description", "cover_image"))
 	set("ImageHostS3Config", oaObj("S3 兼容对象存储配置（provider=s3）", map[string]any{
 		"endpoint":         oaStr("S3 Endpoint，如 https://s3.us-east-1.amazonaws.com 或 R2/MinIO 地址"),
 		"region":           oaStr("区域，默认 us-east-1，Cloudflare R2 可用 auto"),
@@ -663,7 +666,7 @@ func oaSchemas() map[string]any {
 		"custom_url":  oaStr("自定义公开访问域名，可作为 CDN/raw 代理，可选"),
 		"api_base":    oaStr("GitHub API 地址，默认 https://api.github.com"),
 	}, "owner", "repo", "token"))
-	set("ImageHostCustomConfig", oaObj("自定义上传接口配置（provider=custom，PicGo 风格 Webhook）", map[string]any{
+	set("ImageHostCustomConfig", oaObj("自定义上传接口配置（provider=custom，multipart 表单上传）", map[string]any{
 		"upload_url":        oaStr("上传接口 URL，POST multipart/form-data"),
 		"file_field":        oaStr("文件表单字段名，默认 file"),
 		"headers":           map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}, "description": "自定义请求头，如 {\"Authorization\":\"Bearer xxx\"}"},
@@ -709,13 +712,6 @@ func oaEnumQuery(name, desc string, values []string, def string) map[string]any 
 		extra["default"] = def
 	}
 	return oaQueryParam(name, "string", desc, false, extra)
-}
-
-func oaPageParams() []map[string]any {
-	return []map[string]any{
-		oaQueryParam("page", "integer", "页码，从 1 开始，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
-		oaQueryParam("page_size", "integer", "每页数量，默认 10，最大 200", false, map[string]any{"default": 10, "minimum": 1, "maximum": 200}),
-	}
 }
 
 func oaAdminArticleListParams() []map[string]any {

@@ -82,6 +82,37 @@ func (s *Store) RecordAnalyticsBatch(events []AnalyticsEvent) error {
 		visitorID string
 	}
 	return s.withTx(func(tx *sql.Tx) error {
+		// Validate article IDs first so a view queued just before an article is
+		// deleted cannot trigger a foreign-key failure and poison the whole batch.
+		articleIDs := make([]int64, 0)
+		seenArticle := map[int64]bool{}
+		for _, ev := range events {
+			if ev.Kind == "article" && ev.ArticleID > 0 && !seenArticle[ev.ArticleID] {
+				seenArticle[ev.ArticleID] = true
+				articleIDs = append(articleIDs, ev.ArticleID)
+			}
+		}
+		validArticle := map[int64]bool{}
+		if len(articleIDs) > 0 {
+			args := int64sToArgs(articleIDs)
+			rows, err := tx.Query(`SELECT id FROM articles WHERE id IN (`+placeholders(len(articleIDs))+`)`, args...)
+			if err != nil {
+				return err
+			}
+			for rows.Next() {
+				var id int64
+				if err := rows.Scan(&id); err != nil {
+					rows.Close()
+					return err
+				}
+				validArticle[id] = true
+			}
+			if err := rows.Err(); err != nil {
+				rows.Close()
+				return err
+			}
+			rows.Close()
+		}
 		articleCounts := map[int64]int{}
 		articleDaily := map[articleDayKey]int{}
 		pageDaily := map[pageDayKey]int{}
@@ -98,7 +129,7 @@ func (s *Store) RecordAnalyticsBatch(events []AnalyticsEvent) error {
 			hour := at.Hour()
 			switch ev.Kind {
 			case "article":
-				if ev.ArticleID <= 0 {
+				if ev.ArticleID <= 0 || !validArticle[ev.ArticleID] {
 					continue
 				}
 				articleCounts[ev.ArticleID]++
@@ -175,7 +206,7 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	pageByDate := map[string]int{}
 	uvByDate := map[string]int{}
 
-	rows, err := s.DB.Query(`SELECT date, SUM(views) FROM article_daily_views WHERE date >= ? GROUP BY date`, rangeStart)
+	rows, err := s.DB.Query(`SELECT date, SUM(views) FROM article_daily_views WHERE date >= ? AND date <= ? GROUP BY date`, rangeStart, today)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +221,7 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	}
 	rows.Close()
 
-	rows, err = s.DB.Query(`SELECT date, SUM(views) FROM page_daily_views WHERE date >= ? GROUP BY date`, rangeStart)
+	rows, err = s.DB.Query(`SELECT date, SUM(views) FROM page_daily_views WHERE date >= ? AND date <= ? GROUP BY date`, rangeStart, today)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +236,7 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	}
 	rows.Close()
 
-	rows, err = s.DB.Query(`SELECT date, COUNT(*) FROM daily_visitors WHERE date >= ? GROUP BY date`, rangeStart)
+	rows, err = s.DB.Query(`SELECT date, COUNT(*) FROM daily_visitors WHERE date >= ? AND date <= ? GROUP BY date`, rangeStart, today)
 	if err != nil {
 		return nil, err
 	}
@@ -248,8 +279,8 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM articles`).Scan(&out.TotalArticles)
 
 	// Page breakdown for the selected range.
-	pageRows, err := s.DB.Query(`SELECT page, SUM(views) AS v FROM page_daily_views WHERE date >= ?
-		GROUP BY page ORDER BY v DESC LIMIT 12`, startDate)
+	pageRows, err := s.DB.Query(`SELECT page, SUM(views) AS v FROM page_daily_views WHERE date >= ? AND date <= ?
+		GROUP BY page ORDER BY v DESC LIMIT 12`, startDate, today)
 	if err != nil {
 		return nil, err
 	}
@@ -269,10 +300,10 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 		SELECT a.id, a.title, c.name, a.views, COALESCE(SUM(d.views), 0) AS range_views
 		FROM articles a
 		JOIN categories c ON c.id = a.category_id
-		LEFT JOIN article_daily_views d ON d.article_id = a.id AND d.date >= ?
+		LEFT JOIN article_daily_views d ON d.article_id = a.id AND d.date >= ? AND d.date <= ?
 		GROUP BY a.id
 		ORDER BY range_views DESC, a.views DESC
-		LIMIT 8`, startDate)
+		LIMIT 8`, startDate, today)
 	if err != nil {
 		return nil, err
 	}

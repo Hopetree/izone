@@ -115,7 +115,15 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 	if spec.Paths["/api/v1/admin/login"] != nil || spec.Paths["/api/v1/admin/logout"] != nil {
 		t.Errorf("cookie login/logout endpoints should not be documented")
 	}
-	// New uploaded evolution works and image host endpoints are documented.
+	// New uploaded evolution works (with cover_image) and image host endpoints are documented.
+	evoInputProps, _ := spec.Components.Schemas["EvolutionWorkInput"]["properties"].(map[string]any)
+	if evoInputProps["cover_image"] == nil {
+		t.Errorf("EvolutionWorkInput schema missing cover_image")
+	}
+	evoWorkProps, _ := spec.Components.Schemas["EvolutionWork"]["properties"].(map[string]any)
+	if evoWorkProps["cover_image"] == nil {
+		t.Errorf("EvolutionWork schema missing cover_image")
+	}
 	evoCreate := spec.Paths["/api/v1/admin/evolution-works"]["post"]
 	if evoCreate == nil {
 		t.Fatalf("missing POST /api/v1/admin/evolution-works")

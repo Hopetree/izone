@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -712,9 +711,4 @@ func (s *Server) handleAbout(w http.ResponseWriter, r *http.Request) {
 		"body_html":  res.HTML,
 		"updated_at": updated,
 	})
-}
-
-func parseIDString(v string) int64 {
-	n, _ := strconv.ParseInt(strings.TrimSpace(v), 10, 64)
-	return n
 }

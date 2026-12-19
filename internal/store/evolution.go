@@ -24,6 +24,7 @@ type EvolutionWork struct {
 	Description      string `json:"description"`
 	EventTitle       string `json:"event_title"`
 	EventDate        string `json:"event_date"`
+	CoverImage       string `json:"cover_image"`
 	ArtifactFilename string `json:"artifact_filename"`
 	ArtifactHTML     string `json:"artifact_html,omitempty"`
 	CreatedAt        string `json:"created_at"`
@@ -53,6 +54,7 @@ func NormalizeEvolutionWork(w *EvolutionWork) {
 	w.Description = strings.TrimSpace(w.Description)
 	w.EventTitle = strings.TrimSpace(w.EventTitle)
 	w.EventDate = strings.TrimSpace(w.EventDate)
+	w.CoverImage = strings.TrimSpace(w.CoverImage)
 	w.ArtifactFilename = strings.TrimSpace(w.ArtifactFilename)
 }
 
@@ -97,6 +99,9 @@ func ValidateEvolutionWork(w *EvolutionWork) error {
 			return errors.New("事件日期格式应为 YYYY-MM-DD")
 		}
 	}
+	if w.CoverImage == "" {
+		return errors.New("请上传作品封面图")
+	}
 	if w.ArtifactFilename == "" {
 		w.ArtifactFilename = "work.html"
 	}
@@ -109,11 +114,11 @@ func ValidateEvolutionWork(w *EvolutionWork) error {
 	return nil
 }
 
-const evolutionWorkSelect = `SELECT id, title, work_date, platform, model, description, event_title, event_date, artifact_filename, created_at, updated_at FROM evolution_works`
+const evolutionWorkSelect = `SELECT id, title, work_date, platform, model, description, event_title, event_date, cover_image, artifact_filename, created_at, updated_at FROM evolution_works`
 
 func scanEvolutionWork(scan func(dest ...any) error) (EvolutionWork, error) {
 	var w EvolutionWork
-	err := scan(&w.ID, &w.Title, &w.WorkDate, &w.Platform, &w.Model, &w.Description, &w.EventTitle, &w.EventDate, &w.ArtifactFilename, &w.CreatedAt, &w.UpdatedAt)
+	err := scan(&w.ID, &w.Title, &w.WorkDate, &w.Platform, &w.Model, &w.Description, &w.EventTitle, &w.EventDate, &w.CoverImage, &w.ArtifactFilename, &w.CreatedAt, &w.UpdatedAt)
 	return w, err
 }
 
@@ -160,9 +165,9 @@ func (s *Store) CreateEvolutionWork(w *EvolutionWork) (int64, error) {
 		return 0, err
 	}
 	now := Now()
-	res, err := s.DB.Exec(`INSERT INTO evolution_works(title, work_date, platform, model, description, event_title, event_date, artifact_filename, artifact_html, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.ArtifactFilename, w.ArtifactHTML, now, now)
+	res, err := s.DB.Exec(`INSERT INTO evolution_works(title, work_date, platform, model, description, event_title, event_date, cover_image, artifact_filename, artifact_html, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.CoverImage, w.ArtifactFilename, w.ArtifactHTML, now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -174,8 +179,8 @@ func (s *Store) UpdateEvolutionWork(w *EvolutionWork, id int64) error {
 	if err := ValidateEvolutionWork(w); err != nil {
 		return err
 	}
-	res, err := s.DB.Exec(`UPDATE evolution_works SET title=?, work_date=?, platform=?, model=?, description=?, event_title=?, event_date=?, artifact_filename=?, artifact_html=?, updated_at=? WHERE id=?`,
-		w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.ArtifactFilename, w.ArtifactHTML, Now(), id)
+	res, err := s.DB.Exec(`UPDATE evolution_works SET title=?, work_date=?, platform=?, model=?, description=?, event_title=?, event_date=?, cover_image=?, artifact_filename=?, artifact_html=?, updated_at=? WHERE id=?`,
+		w.Title, w.WorkDate, w.Platform, w.Model, w.Description, w.EventTitle, w.EventDate, w.CoverImage, w.ArtifactFilename, w.ArtifactHTML, Now(), id)
 	if err != nil {
 		return err
 	}

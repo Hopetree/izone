@@ -1,11 +1,12 @@
 <template>
+  <div v-if="mobileOpen" class="nav-backdrop" aria-hidden="true" @click="mobileOpen = false"></div>
   <header class="site-header" :class="{ 'is-hidden': hidden }">
     <div class="container site-header__inner">
       <router-link class="site-brand" to="/">{{ site.config.site_logo_name }}</router-link>
-      <button class="nav-toggle" type="button" aria-label="打开导航" @click="mobileOpen = !mobileOpen">
+      <button class="nav-toggle" type="button" :aria-label="mobileOpen ? '关闭导航' : '打开导航'" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
         <AppIcon :name="mobileOpen ? 'close' : 'bars'" />
       </button>
-      <nav class="site-nav" :class="{ 'is-open': mobileOpen }">
+      <nav class="site-nav" :class="{ 'is-open': mobileOpen }" aria-label="主导航">
         <div class="site-nav__links">
           <router-link class="nav-link" :class="{ active: isActive('/', true) }" to="/">首页</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/subject') }" to="/subject/">专题</router-link>
@@ -72,12 +73,15 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { site, loadSite } from '../state'
+import { site, ui, loadSite } from '../state'
 import { themeMode, setThemeMode } from '../theme'
 
 const route = useRoute()
+const mobileOpen = computed({
+  get: () => ui.mobileNavOpen,
+  set: (v) => { ui.mobileNavOpen = !!v },
+})
 const router = useRouter()
-const mobileOpen = ref(false)
 const menuOpen = ref(false)
 const themeOpen = ref(false)
 const keyword = ref('')
@@ -107,6 +111,10 @@ function submitSearch() {
   router.push({ path: '/search/', query: { q } })
 }
 
+function onKey(e) {
+  if (e.key === 'Escape') ui.mobileNavOpen = false
+}
+
 function onScroll() {
   const y = window.scrollY
   const isSubjectArticle = route.path.startsWith('/subject/article/')
@@ -119,7 +127,7 @@ function onScroll() {
 }
 
 watch(() => route.fullPath, () => {
-  mobileOpen.value = false
+  ui.mobileNavOpen = false
   menuOpen.value = false
   themeOpen.value = false
 })
@@ -131,6 +139,11 @@ watch(() => route.query.q, (q) => {
 onMounted(() => {
   loadSite()
   window.addEventListener('scroll', onScroll, { passive: true })
+  document.addEventListener('keydown', onKey)
 })
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('keydown', onKey)
+  ui.mobileNavOpen = false
+})
 </script>

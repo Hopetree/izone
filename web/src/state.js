@@ -1,6 +1,10 @@
 import { reactive } from 'vue'
 import { api } from './api'
 
+export const ui = reactive({
+  mobileNavOpen: false,
+})
+
 export const site = reactive({
   loaded: false,
   config: {

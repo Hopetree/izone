@@ -578,7 +578,7 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "create_evolution_work", Title: "创建模型进化史作品", Category: "evolution_works", CategoryLabel: "模型进化史",
-		Description: "创建模型进化史作品并保存单文件 HTML 内容。标题最多 10 个中文长度，说明最多 80，事件标题最多 20（英文字母按 0.5 计）。",
+		Description: "创建模型进化史作品并保存单文件 HTML 内容。需先通过 upload_image 上传作品封面。标题最多 10 个中文长度，说明最多 80，事件标题最多 20（英文字母按 0.5 计）。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"title":             mcpStringProp("作品标题，最多 10 个中文长度（英文字母按 0.5 计）"),
 			"work_date":         mcpStringProp("作品日期 YYYY-MM-DD"),
@@ -587,9 +587,10 @@ func buildMCPTools() []*mcpTool {
 			"description":       mcpStringProp("作品说明，最多 80 个中文长度（英文字母按 0.5 计）"),
 			"event_title":       mcpStringProp("事件标题（可选），最多 20 个中文长度（英文字母按 0.5 计）；填写时需同时填写事件日期"),
 			"event_date":        mcpStringProp("事件日期（可选）YYYY-MM-DD；填写时需同时填写事件标题"),
+			"cover_image":       mcpStringProp("作品封面图 URL 或路径（先调用 upload_image 获取 url，建议使用作品首屏 SVG 一屏截图 16:10）"),
 			"artifact_filename": mcpStringProp("作品 HTML 文件名，默认 work.html"),
 			"artifact_html":     mcpStringProp("作品单文件 HTML 完整内容，最大 5MB"),
-		}, "title", "work_date", "platform", "model", "description", "artifact_html"),
+		}, "title", "work_date", "platform", "model", "description", "cover_image", "artifact_html"),
 		Run: mcpToolCreateEvolutionWork,
 	})
 	add(&mcpTool{
@@ -604,6 +605,7 @@ func buildMCPTools() []*mcpTool {
 			"description":       mcpStringProp("作品说明，最多 80 个中文长度"),
 			"event_title":       mcpStringProp("事件标题（可选），最多 20 个中文长度；传空字符串可清除事件"),
 			"event_date":        mcpStringProp("事件日期 YYYY-MM-DD；传空字符串可清除事件"),
+			"cover_image":       mcpStringProp("作品封面图 URL 或路径；不传则保留原封面"),
 			"artifact_filename": mcpStringProp("作品 HTML 文件名"),
 			"artifact_html":     mcpStringProp("新的作品单文件 HTML 内容；不传则保留原文件"),
 		}, "id"),
@@ -1873,7 +1875,7 @@ func applyEvolutionWorkArgs(w *store.EvolutionWork, args map[string]any) error {
 	for key, target := range map[string]*string{
 		"title": &w.Title, "work_date": &w.WorkDate, "platform": &w.Platform, "model": &w.Model,
 		"description": &w.Description, "event_title": &w.EventTitle, "event_date": &w.EventDate,
-		"artifact_filename": &w.ArtifactFilename, "artifact_html": &w.ArtifactHTML,
+		"cover_image": &w.CoverImage, "artifact_filename": &w.ArtifactFilename, "artifact_html": &w.ArtifactHTML,
 	} {
 		v, ok, err := mcpGetString(args, key)
 		if err != nil {

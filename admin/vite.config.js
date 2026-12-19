@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react'
 
 // Build output is embedded into the Go binary via //go:embed admin/dist.
 // base '/admin/' lets the Go server mount the admin SPA under /admin.
+// Let Rollup split by route/dependency graph instead of grouping every antd
+// module into a preloaded vendor chunk; the entry only loads what it uses.
 export default defineConfig({
   base: '/admin/',
   plugins: [react()],
@@ -17,29 +19,6 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     assetsDir: 'assets',
-    chunkSizeWarningLimit: 1200,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return
-          if (id.includes('@ant-design/pro-')) return 'pro-vendor'
-          if (id.includes('/antd/')) return 'antd-core'
-          if (
-            id.includes('/@ant-design/') ||
-            id.includes('/rc-') ||
-            id.includes('/@rc-component/')
-          ) return 'antd-common'
-          if (id.includes('/dayjs/')) return 'dayjs'
-          if (
-            id.includes('/react/') ||
-            id.includes('/react-dom/') ||
-            id.includes('/react-router') ||
-            id.includes('/scheduler/') ||
-            id.includes('/@remix-run/')
-          ) return 'react-vendor'
-          return 'vendor'
-        },
-      },
-    },
+    chunkSizeWarningLimit: 700,
   },
 })

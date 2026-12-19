@@ -10,7 +10,7 @@ const PROVIDERS = [
   { label: '本地存储（站点 media 目录）', value: 'local' },
   { label: 'S3 兼容对象存储（AWS / R2 / MinIO 等）', value: 's3' },
   { label: 'GitHub 仓库图床', value: 'github' },
-  { label: '自定义上传接口（PicGo 风格 Webhook）', value: 'custom' },
+  { label: '自定义上传接口', value: 'custom' },
 ]
 
 const DEFAULT_VALUES = {

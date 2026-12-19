@@ -8,12 +8,6 @@ const media = typeof window !== 'undefined' && window.matchMedia
   ? window.matchMedia('(prefers-color-scheme: dark)')
   : null
 
-export const THEME_OPTIONS = [
-  { value: 'light', label: '亮色' },
-  { value: 'dark', label: '暗色' },
-  { value: 'system', label: '随系统' },
-]
-
 function readStoredMode() {
   let saved = null
   try { saved = localStorage.getItem(STORAGE_KEY) } catch { /* ignore */ }

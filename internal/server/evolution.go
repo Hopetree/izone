@@ -131,6 +131,7 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 		w.Description = r.FormValue("description")
 		w.EventTitle = r.FormValue("event_title")
 		w.EventDate = r.FormValue("event_date")
+		w.CoverImage = r.FormValue("cover_image")
 		w.ArtifactFilename = r.FormValue("artifact_filename")
 		if provided {
 			w.ArtifactHTML = html
@@ -146,6 +147,7 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 			Description      string `json:"description"`
 			EventTitle       string `json:"event_title"`
 			EventDate        string `json:"event_date"`
+			CoverImage       string `json:"cover_image"`
 			ArtifactFilename string `json:"artifact_filename"`
 			ArtifactHTML     string `json:"artifact_html"`
 		}
@@ -154,7 +156,7 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 		}
 		w.Title, w.WorkDate, w.Platform, w.Model = req.Title, req.WorkDate, req.Platform, req.Model
 		w.Description, w.EventTitle, w.EventDate = req.Description, req.EventTitle, req.EventDate
-		w.ArtifactFilename = req.ArtifactFilename
+		w.CoverImage, w.ArtifactFilename = req.CoverImage, req.ArtifactFilename
 		if req.ArtifactHTML != "" {
 			w.ArtifactHTML = req.ArtifactHTML
 			newArtifact = true
@@ -162,6 +164,9 @@ func (s *Server) parseEvolutionWorkForm(r *http.Request, existing *store.Evoluti
 	}
 	if existing != nil {
 		w.ID = existing.ID
+		if strings.TrimSpace(w.CoverImage) == "" {
+			w.CoverImage = existing.CoverImage
+		}
 		if !newArtifact {
 			w.ArtifactHTML = existing.ArtifactHTML
 			w.ArtifactFilename = existing.ArtifactFilename

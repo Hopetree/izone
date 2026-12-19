@@ -617,7 +617,7 @@ func uploadToGitHub(ctx context.Context, cfg map[string]any, filename, ext strin
 	return "https://raw.githubusercontent.com/" + owner + "/" + repo + "/" + branch + "/" + awsURIEncodePath(key), key, nil
 }
 
-// ---------- Custom HTTP uploader (PicGo-style webhook / self-hosted endpoint) ----------
+// ---------- Custom HTTP uploader (multipart form endpoint) ----------
 
 func nestedJSONValue(root any, path string) (string, bool) {
 	cur := root

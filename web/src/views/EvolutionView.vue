@@ -50,28 +50,36 @@
     <div v-else-if="filteredWorks.length" class="evolution-grid">
       <article v-for="work in filteredWorks" :key="work.id" class="evolution-work-card">
         <a
-          class="evolution-work-preview"
+          class="evolution-work-cover"
           :href="artifactUrl(work)"
           target="_blank"
           rel="noopener noreferrer"
-          :style="{ '--work-hue': hueFor(work) }"
           :aria-label="`打开作品 ${work.title}，${work.model}，${work.work_date}`"
         >
-          <div class="evolution-work-preview__top">
-            <span class="evolution-work-platform" :title="work.platform"><AppIcon name="desktop" />{{ work.platform || '未知平台' }}</span>
-            <span class="evolution-work-date"><AppIcon name="calendar-o" />{{ work.work_date }}</span>
-          </div>
-          <div class="evolution-work-preview__center">
-            <span class="evolution-work-preview__icon"><AppIcon name="experiment" /></span>
-            <span class="evolution-work-preview__model">{{ work.model || '未知模型' }}</span>
-          </div>
-          <div class="evolution-work-preview__foot">
-            <span>单文件 HTML 作品</span>
-            <AppIcon name="external-link" />
-          </div>
+          <img
+            v-if="work.cover_image && !brokenCovers[work.id]"
+            class="evolution-work-cover__img"
+            :src="coverUrl(work.cover_image)"
+            :alt="`${work.title} 首屏封面`"
+            loading="lazy"
+            decoding="async"
+            @error="markCoverBroken(work.id)"
+          />
+          <span v-else class="evolution-work-cover__placeholder" :style="{ '--work-hue': hueFor(work) }">
+            <AppIcon name="experiment" />
+          </span>
+          <span class="evolution-work-cover__open"><AppIcon name="external-link" />打开作品</span>
         </a>
         <div class="evolution-work-card__body">
+          <div class="evolution-work-card__top">
+            <span class="evolution-model" :title="work.model">{{ work.model || '未知模型' }}</span>
+            <span class="evolution-work-date"><AppIcon name="calendar-o" />{{ work.work_date }}</span>
+          </div>
           <h2 class="evolution-work-card__title">{{ work.title }}</h2>
+          <div class="evolution-meta">
+            <span v-if="work.platform" :title="work.platform"><AppIcon name="desktop" />{{ work.platform }}</span>
+            <span>首屏 SVG · 单文件 HTML</span>
+          </div>
           <p class="evolution-work-card__desc">{{ work.description }}</p>
           <div v-if="work.event_title" class="evolution-event">
             <div class="evolution-event__head">
@@ -109,6 +117,7 @@ const loading = ref(false)
 const loadError = ref('')
 const selectedPlatform = ref('')
 const selectedModel = ref('')
+const brokenCovers = ref({})
 
 useMeta({
   title: '模型进化史',
@@ -128,6 +137,16 @@ const filteredWorks = computed(() =>
 
 function artifactUrl(work) {
   return `/evolution/${encodeURIComponent(work.id)}/`
+}
+
+function coverUrl(path) {
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path) || path.startsWith('/')) return path
+  return `/media/${path.replace(/^\/+/, '')}`
+}
+
+function markCoverBroken(id) {
+  brokenCovers.value = { ...brokenCovers.value, [id]: true }
 }
 
 function hueFor(work) {

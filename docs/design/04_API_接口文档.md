@@ -71,7 +71,7 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/evolution-works` | 按作品日期倒序返回全部模型进化史作品元数据（不含作品 HTML 内容）：`id`、`title`、`work_date`、`platform`、`model`、`description`、`event_title`、`event_date`、`artifact_filename`、`created_at`、`updated_at` |
+| GET | `/evolution-works` | 按作品日期倒序返回全部模型进化史作品元数据（不含作品 HTML 内容）：`id`、`title`、`work_date`、`platform`、`model`、`description`、`event_title`、`event_date`、`cover_image`、`artifact_filename`、`created_at`、`updated_at` |
 | GET | `/evolution-works/{id}` | 获取单个模型进化史作品元数据 |
 
 ### 2.6 非 `/api` 公开路由
@@ -157,9 +157,9 @@
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/admin/evolution-works` | 按作品日期倒序返回全部作品元数据（最低角色：只读） |
-| POST | `/admin/evolution-works` | 创建作品（最低角色：管理）。支持 `multipart/form-data` 上传作品文件（`file` 字段，`.html`/`.htm`，≤5MB）或 `application/json` 传 `artifact_html`。字段：`title`（≤10 个中文长度）、`work_date`（作品日期 `YYYY-MM-DD`）、`platform`（输出平台）、`model`（输出模型）、`description`（≤80）、`event_title`（≤20，可选需与 `event_date` 成对）、`event_date`、`artifact_filename`；英文字母按 0.5 个中文计。响应 `{ id }` |
+| POST | `/admin/evolution-works` | 创建作品（最低角色：管理）。支持 `multipart/form-data` 上传作品文件（`file` 字段，`.html`/`.htm`，≤5MB）或 `application/json` 传 `artifact_html`。字段：`title`（≤10 个中文长度）、`work_date`（作品日期 `YYYY-MM-DD`）、`platform`（输出平台）、`model`（输出模型）、`description`（≤80）、`cover_image`（作品首屏封面 URL/路径，必填，可先调用 `/admin/upload` 上传）、`event_title`（≤20，可选需与 `event_date` 成对）、`event_date`、`artifact_filename`；英文字母按 0.5 个中文计。响应 `{ id }` |
 | GET | `/admin/evolution-works/{id}` | 获取单个作品元数据（最低角色：只读） |
-| PUT | `/admin/evolution-works/{id}` | 更新作品（最低角色：管理）。支持 `multipart/form-data`（可选上传新 `file`，不上传则保留原文件）或 `application/json`（可选 `artifact_html`）；其他字段同创建。响应 `{ id }` |
+| PUT | `/admin/evolution-works/{id}` | 更新作品（最低角色：管理）。支持 `multipart/form-data`（可选上传新 `file` 与 `cover_image`，`cover_image` 留空保留原封面、不传 `file` 保留原文件）或 `application/json`（可选 `artifact_html`、`cover_image`）；其他字段同创建。响应 `{ id }` |
 | DELETE | `/admin/evolution-works/{id}` | 删除作品及其存储的 HTML 内容（最低角色：管理） |
 
 作品元数据中的日期均为 `YYYY-MM-DD`；`event_title` 与 `event_date` 必须同时为空或同时填写。公开读取与沙箱访问见 2.5 与 2.6。
@@ -181,7 +181,7 @@
 - `local`：默认，`config` 传 `{}`，图片保存到站点 `media/upload/YYYY/MM/DD/` 并返回站点绝对 URL；
 - `s3`：AWS SigV4 兼容 S3/R2/MinIO，`config` 字段：`endpoint`、`region`（默认 `us-east-1`）、`bucket`、`access_key`、`secret_key`、`public_base_url`（可选公开域名）、`path_prefix`（默认 `images`）、`force_path_style`（默认 `true`）；
 - `github`：GitHub 仓库图床，`config` 字段：`owner`、`repo`、`branch`（默认 `main`）、`path_prefix`（默认 `images`）、`token`、`custom_url`（可选公开访问前缀，需包含仓库路径）、`api_base`（默认 `https://api.github.com`）；
-- `custom`：PicGo 风格 multipart 上传接口，`config` 字段：`upload_url`、`file_field`（默认 `file`）、`headers`（自定义请求头 JSON 对象）、`response_url_path`（响应 JSON 点路径，默认 `url`，如 `data.url`）、`public_url_prefix`（可选，返回相对路径时拼接）、`extra_fields`（额外表单字段）。
+- `custom`：自定义上传接口（multipart 表单上传），`config` 字段：`upload_url`、`file_field`（默认 `file`）、`headers`（自定义请求头 JSON 对象）、`response_url_path`（响应 JSON 点路径，默认 `url`，如 `data.url`）、`public_url_prefix`（可选，返回相对路径时拼接）、`extra_fields`（额外表单字段）。
 
 ---
 
@@ -253,7 +253,7 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 **个人外链（5）**：`list_menu_links`、`get_menu_link`、`create_menu_link`、`update_menu_link`、`delete_menu_link`。
 
-**模型进化史（5）**：`list_evolution_works`、`get_evolution_work`、`create_evolution_work`、`update_evolution_work`、`delete_evolution_work`。
+**模型进化史（5）**：`list_evolution_works`、`get_evolution_work`、`create_evolution_work`（先通过 `upload_image` 获取封面 URL，再传 `cover_image`）、`update_evolution_work`、`delete_evolution_work`。
 
 **关于页面（2）**：`get_about`、`update_about`。
 
@@ -290,7 +290,7 @@ curl -X POST 'http://localhost:8000/mcp' \
   - `security`：公开接口为空数组；管理接口仅使用 `BearerToken`（`Authorization: Bearer <访问令牌>`）
   - `x-permission`（只读 / 写入）与 `x-min-role`（无需令牌 / 只读 / 管理），与人类文档能力清单的「权限」「最低角色」一致
 - `components.securitySchemes`：仅 `BearerToken` 一种访问令牌认证方案。
-- `components.schemas`：70 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`EvolutionWork`、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`APIToken`、`StatsOverview` 等）。
+- `components.schemas`：70 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`EvolutionWork`（含 `cover_image`）、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`APIToken`、`StatsOverview` 等）。
 
 ### 5.3 Agent 调用方式示例
 

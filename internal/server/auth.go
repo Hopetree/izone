@@ -84,14 +84,6 @@ func (s *Server) parseAdminCookie(r *http.Request) (*store.User, error) {
 	return s.store.GetUserByID(uid)
 }
 
-func (s *Server) currentAdmin(r *http.Request) *store.User {
-	u, err := s.parseAdminCookie(r)
-	if err != nil {
-		return nil
-	}
-	return u
-}
-
 // AuthPrincipal represents an authenticated caller: either the admin browser
 // session (Cookie) or a platform access token (Bearer / X-API-Token).
 type AuthPrincipal struct {

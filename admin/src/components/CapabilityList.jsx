@@ -1,13 +1,31 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card, Empty, Input, Table, Tag } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 
 const PERMISSION_COLORS = { 只读: 'blue', 写入: 'orange' }
 const METHOD_COLORS = { GET: 'blue', POST: 'green', PUT: 'orange', DELETE: 'red', PATCH: 'purple' }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  ))
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)')
+    const onChange = (e) => setIsMobile(e.matches)
+    if (media.addEventListener) media.addEventListener('change', onChange)
+    else media.addListener(onChange)
+    return () => {
+      if (media.removeEventListener) media.removeEventListener('change', onChange)
+      else media.removeListener(onChange)
+    }
+  }, [])
+  return isMobile
+}
+
 export default function CapabilityList({ title = '能力清单', note, nameLabel = '能力', categories = [], items = [] }) {
   const [activeCategory, setActiveCategory] = useState('all')
   const [categoryQuery, setCategoryQuery] = useState('')
+  const isMobile = useIsMobile()
 
   const categoryMap = useMemo(() => {
     const map = new Map()
@@ -111,16 +129,42 @@ export default function CapabilityList({ title = '能力清单', note, nameLabel
           </div>
         </aside>
         <div className="cap-main">
-          <Table
-            className="cap-table"
-            rowKey="key"
-            columns={columns}
-            dataSource={filteredItems}
-            pagination={false}
-            size="middle"
-            scroll={{ x: 780, y: 560 }}
-            locale={{ emptyText: <Empty description="当前分类下暂无能力" /> }}
-          />
+          {isMobile ? (
+            filteredItems.length ? (
+              <div className="cap-mobile-list">
+                {filteredItems.map((item) => (
+                  <article key={item.key} className="cap-mobile-card">
+                    <div className="cap-mobile-card__top">
+                      {item.method ? (
+                        <Tag color={METHOD_COLORS[item.method] || 'default'} className="cap-method">{item.method}</Tag>
+                      ) : null}
+                      <code className="cap-name__code">{item.name}</code>
+                      <Tag color={PERMISSION_COLORS[item.permission] || 'default'} className="cap-mobile-card__perm">{item.permission}</Tag>
+                    </div>
+                    {item.subtitle ? <div className="cap-mobile-card__title">{item.subtitle}</div> : null}
+                    <div className="cap-mobile-card__meta">
+                      <span>{item.categoryName}</span>
+                      <span>最低角色：{item.minRole}</span>
+                    </div>
+                    <p className="cap-mobile-card__desc">{item.usage}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <Empty description="当前分类下暂无能力" />
+            )
+          ) : (
+            <Table
+              className="cap-table"
+              rowKey="key"
+              columns={columns}
+              dataSource={filteredItems}
+              pagination={false}
+              size="middle"
+              scroll={{ x: 780, y: 560 }}
+              locale={{ emptyText: <Empty description="当前分类下暂无能力" /> }}
+            />
+          )}
         </div>
       </div>
     </Card>

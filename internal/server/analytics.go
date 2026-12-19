@@ -78,7 +78,17 @@ func (a *analyticsRecorder) run() {
 		select {
 		case ev, ok := <-a.ch:
 			if !ok {
-				flush()
+				// Graceful shutdown: drain and retry a few times so the final
+				// queued events are not lost if SQLite is momentarily busy.
+				for attempt := 0; len(batch) > 0 && attempt < 3; attempt++ {
+					if err := a.store.RecordAnalyticsBatch(batch); err == nil {
+						batch = batch[:0]
+						break
+					} else {
+						log.Printf("analytics final flush failed (%d events, attempt %d): %v", len(batch), attempt+1, err)
+					}
+					time.Sleep(100 * time.Millisecond)
+				}
 				return
 			}
 			batch = append(batch, ev)

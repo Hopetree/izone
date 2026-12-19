@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -23,10 +22,6 @@ func loadLocation() *time.Location {
 
 func Now() string {
 	return time.Now().In(shanghai).Format("2006-01-02 15:04:05")
-}
-
-func NowDate() string {
-	return time.Now().In(shanghai).Format("2006-01-02")
 }
 
 func NowDateTime() time.Time {
@@ -205,19 +200,4 @@ func int64sToArgs(ids []int64) []any {
 		args[i] = id
 	}
 	return args
-}
-
-func (s *Store) execReturnID(q string, args ...any) (int64, error) {
-	res, err := s.DB.Exec(q, args...)
-	if err != nil {
-		return 0, err
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		return 0, err
-	}
-	if id == 0 {
-		return 0, fmt.Errorf("no inserted id")
-	}
-	return id, nil
 }

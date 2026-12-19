@@ -30,12 +30,12 @@ main.go                         # 入口：embed web/dist + admin/dist，优雅�
 internal/
   config/                       # 环境变量与 .env 读取
   database/                     # SQLite 打开、PRAGMA、内嵌 SQL 迁移
-    migrations/                 # 001_init.sql ... 011_image_host.sql
+    migrations/                 # 001_init.sql ... 012_evolution_cover.sql
   markdown/                     # goldmark + Chroma 渲染；icons_data.go 内联图标路径
   store/                        # 数据模型与查询（articles/taxonomy/misc/stats/store）
   server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传与图床
 web/                            # Vue 3 公共前台 SPA
-  public/static/                # 必要静态资源（代码配色、Mermaid、默认图）
+  public/static/                # 必要静态资源（Mermaid、默认图、模型进化史种子封面）
   src/components/               # Navbar、Sidebar、AppIcon、列表/分页等
   src/views/                    # 页面（首页/文章/专题/归档/便签/友链/关于/搜索/模型进化史）
   src/styles/public.css         # CSS 变量设计系统（明暗主题 + 响应式）
@@ -64,8 +64,8 @@ Dockerfile                      # 多阶段构建
 
 ### 前端构建与资源优化
 
-- 公共前台：路由全部按页面懒加载；Vue、图标库、应用代码拆分为独立 chunk；`AppIcon` 只引入实际使用的 Ant Design 图标；无用图片资源已清理。
-- 管理后台：页面组件使用 `React.lazy` + `Suspense`；Vite `manualChunks` 将 React、Ant Design 核心/通用依赖、ProComponents、dayjs 与业务代码拆分，避免单个超大 chunk；接入文档页也按路由懒加载。
+- 公共前台：路由全部按页面懒加载；Vue、图标库、应用代码拆分为独立 chunk；`AppIcon` 只引入实际使用的 Ant Design 图标；无用图片资源与遗留 `styles/app.css` 已清理，代码高亮配色内联进 `public.css` 以减少独立请求；移动端提供底部标签栏与安全区适配。
+- 管理后台：页面组件使用 `React.lazy` + `Suspense`；不再用 `manualChunks` 把全部 Ant Design 模块塞进入口预加载的 vendor 包，改为交给 Vite/Rollup 按路由与依赖图自动拆分，入口只加载当前路由所需代码（登录入口初始 JS 由约 547KB gzip 降至约 156KB gzip）；接入文档页按路由懒加载，能力清单在手机端切换为卡片列表。
 
 ---
 
@@ -77,7 +77,7 @@ Dockerfile                      # 多阶段构建
    - `:::: code-group` + `::: code-item 文件名` → 可切换代码标签结构；
    - `icon:name` 与提示块图标 → 生成内联 `<svg>`（路径来自 Ant Design icon 数据，`internal/markdown/icons_data.go`），不依赖外部字体文件；
    - goldmark 渲染 GFM 表格并包裹横向滚动容器；Mermaid 围栏输出 `<pre class="mermaid">`；自动生成标题 ID 与 TOC。
-3. 代码块使用 Chroma class 输出，复用 `monokai-3.css` 配色；前台 `articleEnhance.js` 为代码块添加语言标签、复制按钮、代码组切换、Mermaid 按需加载与图片灯箱。
+3. 代码块使用 Chroma class 输出，配色已内联在 `public.css`（沿用原 monokai 配色，无需额外 CSS 请求）；前台 `articleEnhance.js` 为代码块添加语言标签、复制按钮、代码组切换、Mermaid 按需加载与图片灯箱。
 4. 文章详情渲染结果按 `articleID|updatedAt` 缓存在进程内 `mdCache`（上限 1000 条，与访问去重锁分离）。
 
 ---
@@ -104,7 +104,7 @@ Dockerfile                      # 多阶段构建
 ### 6.2 异步批量写入
 
 - 请求线程只做参数校验、去重与事件入队：`analyticsRecorder` 使用容量 8192 的内存 channel，**不执行任何 SQLite 写入**。
-- 后台单 worker 每 500ms 或累计 128 条事件触发一次 flush，将批次按维度聚合后**单事务**写入：
+- 后台单 worker 每 500ms 或累计 128 条事件触发一次 flush（关闭时对尾批最多重试 3 次），将批次按维度聚合后**单事务**写入；写入前先校验本批文章 ID 仍存在，已删除文章的陈旧事件会被跳过，避免外键失败拖垮整批统计：
   - `articles.views`（按文章聚合累加）；
   - `article_daily_views(date, article_id, views)`；
   - `page_daily_views(date, page, views)`；
@@ -116,7 +116,7 @@ Dockerfile                      # 多阶段构建
 ### 6.3 查询口径
 
 - 今日/昨日 PV = 文章阅读数 + 非文章页面浏览数；UV = 当日 `daily_visitors` 去重数。
-- 区间 PV / 文章阅读 / 页面浏览为区间内每日求和；**区间 UV 为区间内 `COUNT(DISTINCT visitor_id)`**（不是每日 UV 简单相加）。
+- 区间 PV / 文章阅读 / 页面浏览为区间内每日求和；**区间 UV 为区间内 `COUNT(DISTINCT visitor_id)`**（不是每日 UV 简单相加）；所有区间统计查询均带 `date <= 今日` 上界，避免异常未来日期污染查询结果。
 - 累计访客为全库 `daily_visitors` 去重访客数；累计文章阅读来自 `SUM(articles.views)`。
 
 ---
@@ -148,9 +148,9 @@ Dockerfile                      # 多阶段构建
 
 ### 7.4 上传、图床与模型进化史
 
-- 图床配置：单例表 `image_host_config`（迁移 011），提供商支持 `local`（默认本地存储）、`s3`（AWS SigV4，兼容 R2/MinIO，支持 path-style 与自定义公开域名）、`github`（仓库 Contents API）与 `custom`（PicGo 风格 multipart Webhook，可配 `headers`、`file_field`、`response_url_path`、`public_url_prefix`、`extra_fields`）。`GET/PUT /api/v1/admin/image-host` 仅管理角色可用；GET 会移除 S3 `secret_key`、GitHub `token` 与 custom `headers` 并返回 `has_secret`，PUT 同提供商省略密钥时保留已保存值。
+- 图床配置：单例表 `image_host_config`（迁移 011），提供商支持 `local`（默认本地存储）、`s3`（AWS SigV4，兼容 R2/MinIO，支持 path-style 与自定义公开域名）、`github`（仓库 Contents API）与 `custom`（自定义上传接口，multipart 表单 POST，可配 `headers`、`file_field`、`response_url_path`、`public_url_prefix`、`extra_fields`）。`GET/PUT /api/v1/admin/image-host` 仅管理角色可用；GET 会移除 S3 `secret_key`、GitHub `token` 与 custom `headers` 并返回 `has_secret`，PUT 同提供商省略密钥时保留已保存值。
 - 图片上传：`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage`（multipart 或 Base64，最大 20MB，仅 png/jpg/jpeg/gif/webp/ico），按当前图床配置存储，返回 `{url, markdown, provider, path, filename}`，其中 `markdown` 为 `![alt](url)` 图片链接。
-- 模型进化史作品：数据存于 `evolution_works` 表（迁移 010，包含原静态作品种子），单文件 HTML 存 `artifact_html`（≤5MB，上传 `.html`/`.htm`）；元数据字段含标题、作品日期、输出平台、输出模型、作品说明、可选事件标题/日期，应用层通过 `store.TextUnits` 校验中文长度（ASCII 0.5、非 ASCII 1，标题 ≤10、说明 ≤80、事件标题 ≤20）。`/evolution/{id}/` 由 Go 读取数据库内容并返回 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer`。
+- 模型进化史作品：数据存于 `evolution_works` 表（迁移 010，包含原静态作品种子；迁移 012 新增 `cover_image` 并回填种子封面），单文件 HTML 存 `artifact_html`（≤5MB，上传 `.html`/`.htm`）；元数据字段含标题、作品日期、输出平台、输出模型、作品说明、`cover_image`（必填，后台通过图床上传）、可选事件标题/日期，应用层通过 `store.TextUnits` 校验中文长度（ASCII 0.5、非 ASCII 1，标题 ≤10、说明 ≤80、事件标题 ≤20）。前台列表封面容器固定 16:10 且 `object-fit: contain`，完整保留作品首屏 SVG 一屏效果不裁切；`/evolution/{id}/` 由 Go 读取数据库内容并返回 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer`。
 
 ---
 

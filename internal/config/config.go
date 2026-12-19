@@ -3,7 +3,6 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 )
 
@@ -14,7 +13,6 @@ type Config struct {
 	Addr          string
 	DBPath        string
 	MediaDir      string
-	WebDistDir    string
 	SiteURL       string
 	SecretKey     string
 	AdminUser     string
@@ -71,7 +69,6 @@ func Load() Config {
 		Addr:          env("IZONE_ADDR", ":8000"),
 		DBPath:        env("IZONE_DB_PATH", filepath.Join("data", "izone.db")),
 		MediaDir:      env("IZONE_MEDIA_DIR", "media"),
-		WebDistDir:    env("IZONE_WEB_DIST", filepath.Join("web", "dist")),
 		SiteURL:       siteURL,
 		SecretKey:     env("IZONE_SECRET_KEY", "izone-dev-secret-change-me"),
 		AdminUser:     env("IZONE_ADMIN_USER", "admin"),
@@ -94,16 +91,4 @@ func (c Config) SecretBytes() []byte {
 		return []byte(c.SecretKey[4:])
 	}
 	return []byte(c.SecretKey)
-}
-
-func ParseBoolEnv(key string, fallback bool) bool {
-	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
-	if v == "" {
-		return fallback
-	}
-	b, err := strconv.ParseBool(v)
-	if err != nil {
-		return fallback
-	}
-	return b
 }

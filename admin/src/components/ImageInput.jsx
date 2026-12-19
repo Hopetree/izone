@@ -3,7 +3,7 @@ import { UploadOutlined } from '@ant-design/icons'
 import { api } from '../api'
 import { mediaUrl } from '../utils'
 
-export default function ImageInput({ value, onChange, placeholder = '图片地址或上传', aspectRatio, hint }) {
+export default function ImageInput({ value, onChange, placeholder = '图片地址或上传', aspectRatio, hint, imgFit = 'cover' }) {
   return (
     <div>
       <Space.Compact style={{ width: '100%' }}>
@@ -30,7 +30,7 @@ export default function ImageInput({ value, onChange, placeholder = '图片地�
         <div style={{ marginTop: 10 }}>
           {aspectRatio ? (
             <div className="image-input-ratio" style={{ aspectRatio }}>
-              <img src={mediaUrl(value)} alt="预览" />
+              <img src={mediaUrl(value)} alt="预览" style={{ objectFit: imgFit }} />
             </div>
           ) : (
             <img src={mediaUrl(value)} alt="预览" style={{ maxHeight: 110, maxWidth: '100%', borderRadius: 6, border: '1px solid #f0f0f0', padding: 4 }} />

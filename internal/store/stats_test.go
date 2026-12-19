@@ -91,3 +91,36 @@ func TestRecordAnalyticsBatchAndOverview(t *testing.T) {
 		t.Fatalf("invalid events should be ignored: %v", err)
 	}
 }
+
+func TestRecordAnalyticsBatchSkipsMissingArticleAndFutureRows(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer db.Close()
+	st := store.New(db)
+	now := store.NowDateTime()
+	future := now.AddDate(0, 0, 2)
+
+	// An event for a missing article must not abort the rest of the batch.
+	events := []store.AnalyticsEvent{
+		{Kind: "article", ArticleID: 999999, VisitorID: "visitor-stale", At: now},
+		{Kind: "page", Page: "home", VisitorID: "visitor-ok", At: now},
+		{Kind: "page", Page: "archive", VisitorID: "visitor-future", At: future},
+	}
+	if err := st.RecordAnalyticsBatch(events); err != nil {
+		t.Fatalf("record batch with missing article should succeed: %v", err)
+	}
+	overview, err := st.StatsOverview(7)
+	if err != nil {
+		t.Fatalf("stats overview: %v", err)
+	}
+	if overview.Today.PV != 1 || overview.Today.PageViews != 1 || overview.Today.UV != 1 {
+		t.Fatalf("today = %+v, want only valid page event", overview.Today)
+	}
+	for _, p := range overview.Pages {
+		if p.Page == "archive" {
+			t.Fatalf("future page row should not appear in selected range: %+v", overview.Pages)
+		}
+	}
+}

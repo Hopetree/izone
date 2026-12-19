@@ -6,6 +6,8 @@ import { PlusOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@a
 import { PageContainer } from '@ant-design/pro-components'
 import dayjs from 'dayjs'
 import { api } from '../api'
+import { mediaUrl } from '../utils'
+import ImageInput from '../components/ImageInput'
 
 const TITLE_LIMIT = 10
 const DESC_LIMIT = 80
@@ -88,7 +90,7 @@ export default function EvolutionWorks() {
   const openCreate = () => {
     setEditing(null)
     form.resetFields()
-    form.setFieldsValue({ work_date: dayjs(), event_date: null })
+    form.setFieldsValue({ work_date: dayjs(), event_date: null, cover_image: '' })
     setArtifactFile(null)
     setFileList([])
     setOpen(true)
@@ -102,6 +104,7 @@ export default function EvolutionWorks() {
       platform: record.platform,
       model: record.model,
       description: record.description,
+      cover_image: record.cover_image || '',
       event_title: record.event_title || '',
       event_date: record.event_date ? dayjs(record.event_date) : null,
     })
@@ -150,6 +153,7 @@ export default function EvolutionWorks() {
     fd.append('platform', (values.platform || '').trim())
     fd.append('model', (values.model || '').trim())
     fd.append('description', (values.description || '').trim())
+    fd.append('cover_image', (values.cover_image || '').trim())
     fd.append('event_title', (values.event_title || '').trim())
     fd.append('event_date', values.event_date ? values.event_date.format('YYYY-MM-DD') : '')
     if (artifactFile) fd.append('file', artifactFile, artifactFile.name)
@@ -178,6 +182,16 @@ export default function EvolutionWorks() {
   }
 
   const columns = [
+    {
+      title: '封面',
+      dataIndex: 'cover_image',
+      width: 104,
+      render: (_, r) => (r.cover_image ? (
+        <div className="evo-cover-thumb">
+          <img src={mediaUrl(r.cover_image)} alt={`${r.title} 封面`} loading="lazy" />
+        </div>
+      ) : '-'),
+    },
     { title: '标题', dataIndex: 'title', width: 150, ellipsis: true },
     { title: '作品日期', dataIndex: 'work_date', width: 105 },
     { title: '输出平台', dataIndex: 'platform', width: 115, ellipsis: true },
@@ -228,7 +242,7 @@ export default function EvolutionWorks() {
         columns={columns}
         dataSource={filtered}
         pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
-        scroll={{ x: 1250 }}
+        scroll={{ x: 1360 }}
         title={() => (
           <div className="data-table-toolbar">
             <Space wrap>
@@ -300,6 +314,18 @@ export default function EvolutionWorks() {
             extra={<Counter value={descVal} max={DESC_LIMIT} />}
           >
             <Input.TextArea rows={3} placeholder="简要描述作品内容与效果，最多 80 个中文长度（英文字母按 0.5 计）" />
+          </Form.Item>
+          <Form.Item
+            name="cover_image"
+            label="作品封面"
+            rules={[{ validator: (_, v) => (v && String(v).trim() ? Promise.resolve() : Promise.reject(new Error('请上传作品封面图'))) }]}
+          >
+            <ImageInput
+              aspectRatio="16 / 10"
+              imgFit="contain"
+              placeholder="上传封面图，或填写图片地址"
+              hint="封面用于列表展示，建议截取作品首屏完整一屏（SVG 原效果），比例 16:10，推荐 1200×750；图片会按当前图床配置上传"
+            />
           </Form.Item>
           <div className="crud-form-grid">
             <Form.Item
