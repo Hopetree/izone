@@ -7,8 +7,8 @@ import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
 
 const PROVIDERS = [
-  { label: '本地存储（站点 media 目录）', value: 'local' },
-  { label: 'S3 兼容对象存储（AWS / R2 / MinIO 等）', value: 's3' },
+  { label: '本地存储', value: 'local' },
+  { label: 'S3 兼容对象存储', value: 's3' },
   { label: 'GitHub 仓库图床', value: 'github' },
   { label: '自定义上传接口', value: 'custom' },
 ]
@@ -179,7 +179,7 @@ export default function ImageHost() {
             type="info"
             showIcon
             style={{ marginBottom: 16 }}
-            message="上传接口（POST /api/v1/admin/upload）与 MCP 工具 upload_image 会使用当前配置的图床。敏感密钥不会在读取配置时返回明文，留空保存表示保持原值。"
+            message="上传接口 POST /api/v1/admin/upload 与 MCP 工具 upload_image 会使用当前配置的图床。支持图片格式：png / jpg / jpeg / gif / webp / ico，单张图片不超过 20MB。敏感密钥不会在读取配置时返回明文，留空保存表示保持原值。"
           />
           <Form
             form={form}
@@ -205,6 +205,14 @@ export default function ImageHost() {
 
             {provider === 's3' && (
               <Row gutter={16}>
+                <Col span={24}>
+                  <Alert
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: 14 }}
+                    message="S3 兼容对象存储：支持 AWS S3、Cloudflare R2、MinIO 等兼容 S3 协议的服务。"
+                  />
+                </Col>
                 <Col xs={24} md={12}>
                   <Form.Item name="endpoint" label="S3 Endpoint" rules={[{ required: true, whitespace: true, message: '请输入 S3 Endpoint' }]} extra="如 https://s3.us-east-1.amazonaws.com、R2/MinIO 地址">
                     <Input placeholder="https://..." />
@@ -231,7 +239,7 @@ export default function ImageHost() {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name="public_base_url" label="公开访问域名（可选）" extra="如 CDN 域名 https://cdn.example.com；留空则使用 Endpoint/Bucket 地址">
+                  <Form.Item name="public_base_url" label="公开访问域名" extra="可选，如 https://cdn.example.com；留空则使用 Endpoint/Bucket 地址">
                     <Input placeholder="https://cdn.example.com" />
                   </Form.Item>
                 </Col>
@@ -250,6 +258,14 @@ export default function ImageHost() {
 
             {provider === 'github' && (
               <Row gutter={16}>
+                <Col span={24}>
+                  <Alert
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: 14 }}
+                    message="GitHub 仓库图床：通过 GitHub Contents API 将图片提交到指定仓库，需要具备仓库 contents 写权限的 Personal Access Token。"
+                  />
+                </Col>
                 <Col xs={24} md={12}>
                   <Form.Item name="owner" label="Owner" rules={[{ required: true, whitespace: true, message: '请输入仓库 Owner' }]}>
                     <Input placeholder="例如 Hopetree" />
@@ -276,7 +292,7 @@ export default function ImageHost() {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name="custom_url" label="自定义访问域名（可选）" extra="需包含仓库路径前缀，如 https://cdn.jsdelivr.net/gh/owner/repo@main；留空使用 raw.githubusercontent.com">
+                  <Form.Item name="custom_url" label="自定义访问域名" extra="可选，需包含仓库路径前缀，如 https://cdn.jsdelivr.net/gh/owner/repo@main；留空使用 raw.githubusercontent.com">
                     <Input placeholder="https://cdn.jsdelivr.net/gh/owner/repo@main" />
                   </Form.Item>
                 </Col>
@@ -290,6 +306,14 @@ export default function ImageHost() {
 
             {provider === 'custom' && (
               <Row gutter={16}>
+                <Col span={24}>
+                  <Alert
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: 14 }}
+                    message="自定义上传接口：向配置的地址发送 POST multipart/form-data 请求，并从返回的 JSON 响应中读取图片 URL。"
+                  />
+                </Col>
                 <Col xs={24} md={12}>
                   <Form.Item name="upload_url" label="上传接口地址" rules={[{ required: true, whitespace: true, message: '请输入上传接口地址' }]} extra="POST multipart/form-data，服务端返回 JSON">
                     <Input placeholder="https://example.com/api/upload" />
@@ -306,12 +330,16 @@ export default function ImageHost() {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
-                  <Form.Item name="public_url_prefix" label="公开 URL 前缀（可选）" extra="当返回相对路径时拼接此前缀">
+                  <Form.Item name="public_url_prefix" label="公开 URL 前缀" extra="可选，当接口返回相对路径时拼接此前缀">
                     <Input placeholder="https://cdn.example.com" />
                   </Form.Item>
                 </Col>
                 <Col span={24}>
-                  <Form.Item name="headers_text" label="自定义请求头（可选，JSON 对象）" extra={effectiveHasSecret ? '已配置请求头，留空表示保持原值' : undefined}>
+                  <Form.Item
+                    name="headers_text"
+                    label="自定义请求头"
+                    extra={effectiveHasSecret ? '已配置请求头，留空表示保持原值' : '可选，JSON 对象，例如 {"Authorization": "Bearer xxx"}'}
+                  >
                     <Input.TextArea rows={3} placeholder={'{\n  "Authorization": "Bearer xxx"\n}'} />
                   </Form.Item>
                 </Col>
