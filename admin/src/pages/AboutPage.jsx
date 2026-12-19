@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { App as AntdApp, Button, Card, Col, Form, Input, Row, Spin } from 'antd'
+import { App as AntdApp, Button, Card, Form, Spin } from 'antd'
 import { EyeOutlined, SaveOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
+import MarkdownEditor from '../components/MarkdownEditor'
 
 export default function AboutPage() {
   const { message } = AntdApp.useApp()
@@ -51,33 +52,17 @@ export default function AboutPage() {
     <PageContainer
       title="关于页面"
       extra={[
-        <Button key="preview" icon={<EyeOutlined />} loading={previewing} onClick={() => doPreview()}>预览</Button>,
         <Button key="save" type="primary" icon={<SaveOutlined />} loading={saving} onClick={() => form.submit()}>保存</Button>,
       ]}
     >
       <Spin spinning={loading}>
         <Form form={form} layout="vertical" onFinish={onFinish}>
-          <Row gutter={16}>
-            <Col xs={24} lg={12}>
-              <Card title="About 页面内容（Markdown）">
-                <Form.Item name="body" style={{ marginBottom: 0 }}>
-                  <Input.TextArea
-                    rows={24}
-                    style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 13 }}
-                  />
-                </Form.Item>
-              </Card>
-            </Col>
-            <Col xs={24} lg={12}>
-              <Card title="预览" style={{ height: '100%' }}>
-                <div
-                  className="markdown-preview"
-                  style={{ minHeight: 520, maxHeight: 610, overflow: 'auto' }}
-                  dangerouslySetInnerHTML={{ __html: previewHtml || '<span style="color:var(--adm-text-3)">暂无内容</span>' }}
-                />
-              </Card>
-            </Col>
-          </Row>
+          <Card
+            title="正文（Markdown）"
+            extra={<Button icon={<EyeOutlined />} loading={previewing} onClick={() => doPreview()}>预览</Button>}
+          >
+            <MarkdownEditor previewHtml={previewHtml} emptyPreview="暂无内容" />
+          </Card>
         </Form>
       </Spin>
     </PageContainer>

@@ -84,7 +84,15 @@ body {
 .login-title p { margin: 8px 0 0; color: var(--adm-text-3); font-size: 13px; }
 
 /* ---------- Markdown preview ---------- */
+.markdown-editor-input.ant-input {
+  height: 560px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  resize: vertical;
+}
 .markdown-preview {
+  height: 560px;
+  overflow: auto;
   padding: 16px;
   border: 1px solid var(--adm-border);
   border-radius: 8px;
@@ -93,6 +101,16 @@ body {
   line-height: 1.85;
   color: var(--adm-text);
   word-break: break-word;
+}
+.markdown-preview__empty {
+  color: var(--adm-text-3);
+  font-size: 13px;
+}
+@media (max-width: 991px) {
+  .markdown-editor-input.ant-input,
+  .markdown-preview {
+    height: 420px;
+  }
 }
 .markdown-preview h1, .markdown-preview h2, .markdown-preview h3, .markdown-preview h4 {
   font-weight: 700;

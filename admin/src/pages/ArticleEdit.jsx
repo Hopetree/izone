@@ -8,6 +8,7 @@ import { PageContainer } from '@ant-design/pro-components'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import ImageInput from '../components/ImageInput'
+import MarkdownEditor from '../components/MarkdownEditor'
 
 export default function ArticleEdit() {
   const { id } = useParams()
@@ -252,27 +253,12 @@ export default function ArticleEdit() {
               </Space>
             )}
           >
-            <Row gutter={16}>
-              <Col xs={24} lg={12}>
-                <Form.Item name="body" rules={[{ required: true, message: '请输入正文内容' }]} style={{ marginBottom: 0 }}>
-                  <Input.TextArea
-                    ref={bodyInputRef}
-                    rows={24}
-                    placeholder="支持 Markdown 与博客扩展语法"
-                    style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 13 }}
-                  />
-                </Form.Item>
-              </Col>
-              <Col xs={24} lg={12}>
-                <div
-                  className="markdown-preview"
-                  style={{ minHeight: 520, maxHeight: 610, overflow: 'auto' }}
-                  dangerouslySetInnerHTML={{
-                    __html: previewHtml || '<div style="color:var(--adm-text-3);font-size:13px">点击「预览」查看渲染效果</div>',
-                  }}
-                />
-              </Col>
-            </Row>
+            <MarkdownEditor
+              textareaRef={bodyInputRef}
+              placeholder="支持 Markdown 与博客扩展语法"
+              rules={[{ required: true, message: '请输入正文内容' }]}
+              previewHtml={previewHtml}
+            />
           </Card>
         </Form>
       </Spin>
