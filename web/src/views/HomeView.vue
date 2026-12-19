@@ -16,7 +16,7 @@
         </div>
         <div v-if="loading" class="loading-block">加载中...</div>
         <template v-else>
-          <ArticleList :articles="articles" />
+          <ArticleList :articles="articles" show-top-badge />
           <PageCut :page="page" :pages="pages" @change="goPage" />
         </template>
       </div>

@@ -4,7 +4,7 @@
       <router-link class="post-card__cover" :to="articleLink(article)">
         <span class="media-placeholder" aria-hidden="true"><AppIcon name="book" /></span>
         <img v-if="mediaUrl(article.img_link)" class="article-img" :src="mediaUrl(article.img_link)" :alt="article.title" loading="lazy" decoding="async" @error="fallbackImage" />
-        <span v-if="article.is_top" class="post-badge"><AppIcon name="thumb-tack" />置顶</span>
+        <span v-if="showTopBadge && article.is_top" class="post-badge"><AppIcon name="thumb-tack" />置顶</span>
       </router-link>
       <div class="post-card__body">
         <div class="post-card__meta">
@@ -38,5 +38,6 @@ import { mediaUrl, naturalTime, sliceText, encodeSlug, articleLink, fallbackImag
 
 defineProps({
   articles: { type: Array, default: () => [] },
+  showTopBadge: { type: Boolean, default: false },
 })
 </script>

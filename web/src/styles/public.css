@@ -1113,6 +1113,33 @@ a.friend-card:hover .friend-card__arrow { opacity: 1; color: var(--accent); }
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .hero-card:hover { color: inherit; transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow); }
+.hero-card--pinned {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--accent) 10%, var(--surface)) 0%, var(--surface) 48%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 12px 30px color-mix(in srgb, var(--accent) 14%, transparent),
+    var(--shadow-sm);
+}
+.hero-card--pinned:hover {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent),
+    0 18px 38px color-mix(in srgb, var(--accent) 20%, transparent),
+    var(--shadow);
+}
+.hero-card--pinned .hero-card__cat { left: auto; right: 10px; }
+.hero-card__pin {
+  position: absolute; left: 10px; top: 10px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--accent-strong); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1.2;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+html[data-theme="dark"] .hero-card__pin { background: var(--accent); color: var(--accent-contrast); }
+.hero-card__pin .app-icon { font-size: 11px; }
 .hero-card__cover { position: relative; aspect-ratio: 5 / 3; overflow: hidden; background: var(--bg-soft); }
 .hero-card__cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
 .hero-card:hover .hero-card__cover img { transform: scale(1.04); }
