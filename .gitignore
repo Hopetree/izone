@@ -15,9 +15,7 @@ data/
 !.env.example
 log/
 *.log
-media/**/upload/
-media/upload/
-media/cdn/
+media/
 
 # OS / editors
 .DS_Store
