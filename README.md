@@ -2,9 +2,18 @@
 
 TendCode 个人博客：**Go 单进程 + SQLite + Vue 3 公共前台 + React 管理后台**。前端构建产物内嵌到 Go 二进制，运行只需一个可执行文件或一个容器。
 
+[![CI](https://github.com/Hopetree/izone/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Hopetree/izone/actions/workflows/ci.yml)
+[![Docker Release](https://github.com/Hopetree/izone/actions/workflows/docker-release.yml/badge.svg)](https://github.com/Hopetree/izone/actions/workflows/docker-release.yml)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-hopetree%2Fizone-2496ED?style=flat-square&logo=docker&logoColor=white)](https://hub.docker.com/r/hopetree/izone)
+[![Go](https://img.shields.io/badge/Go-1.27.5-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Vue](https://img.shields.io/badge/Vue-3-4FC08D?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://sqlite.org/)
+[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+
 ![TendCode 首页](docs/screenshots/homepage.jpg)
 
-## 特性
+## ✨ 特性
 
 - **后端**：Go 1.27 + Gin + `modernc.org/sqlite`（纯 Go，无 CGO），SQLite WAL + FTS5 trigram 全文搜索
 - **公共前台**：Vue 3 + Vite，文章 / 分类 / 标签 / 专题 / 归档 / 搜索 / 便签 / 友链 / 模型进化史；Markdown 支持代码高亮与分组、提示块、Mermaid、TOC、图片灯箱
@@ -12,7 +21,7 @@ TendCode 个人博客：**Go 单进程 + SQLite + Vue 3 公共前台 + React 管
 - **开放接口**：访问令牌（只读 / 管理，支持过期、轮换、吊销）、REST API `/api/v1`、OpenAPI `/openapi.json`、MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，54 个工具）
 - **体验**：亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机响应式，统一 Ant Design 图标体系；支持 RSS `/feed/`、Sitemap、robots.txt
 
-## 页面预览
+## 📸 页面预览
 
 | 文章详情页 | 归档页 |
 | --- | --- |
@@ -22,9 +31,9 @@ TendCode 个人博客：**Go 单进程 + SQLite + Vue 3 公共前台 + React 管
 | --- | --- |
 | ![友链页](docs/screenshots/friends.jpg) | ![管理员总览](docs/screenshots/admin-dashboard.jpg) |
 
-## 部署
+## 🚀 部署
 
-### Docker Hub 镜像
+### 🐳 Docker Hub 镜像
 
 ```bash
 docker pull hopetree/izone:latest
@@ -47,7 +56,7 @@ docker run -d --name izone --restart unless-stopped \
 - 数据与媒体使用命名卷 `izone-data`、`izone-media` 持久化；首次启动自动建表并创建管理员
 - 生产环境请通过外层 Nginx / 反向代理提供 HTTPS，并保留原有 `/cdn/` 代理路由
 
-### Docker Compose
+### 📦 Docker Compose
 
 ```bash
 cp docker-compose.example.yml docker-compose.yml
@@ -58,7 +67,7 @@ docker compose up -d
 
 `docker-compose.example.yml` 为参考模板；仓库 `.gitignore` 已忽略本地 `docker-compose.yml`。镜像内固定 `IZONE_ADDR=:8000`、`IZONE_DB_PATH=/app/data/izone.db`、`IZONE_MEDIA_DIR=/app/media`。
 
-### 本地开发
+### 💻 本地开发
 
 环境要求：Go 1.27.5+、Node.js 20+。
 
@@ -74,12 +83,12 @@ cp .env.example .env
 - 公共站点：<http://localhost:8000/>
 - 管理后台：<http://localhost:8000/admin/>（默认 `admin` / `admin123`，请通过环境变量修改）
 
-## 文档
+## 📚 文档
 
 - 设计文档：`docs/design/`
 - 版本与 tag 规范：`VERSIONING.md`
 - 数据迁移脚本：`tools/import_legacy_mysql.py`
 
-## 许可
+## 📄 许可
 
 [MIT License](LICENSE)
