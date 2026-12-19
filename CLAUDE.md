@@ -53,7 +53,7 @@ make fmt                   # gofmt -w main.go internal
 
 ## Git 与工作流
 
-- 主分支 `latest`；仓库有两个 remote（origin 为部署构建源）。
+- 主分支 `main`（当前开发分支直接基于 `main` 提交）；仓库有两个 remote（origin 为部署构建源）。
 - **改完代码默认只保留在本地：不要主动 push 到远程，更不要主动部署生产。** 推送和部署只在用户明确要求时执行。
 - commit message 遵循 conventional 格式 + 中文描述，如 `feat(blog): ...`、`fix(admin): ...`、`perf(stats): ...`、`chore: ...`。
 - 改动后至少运行 `go test ./...`、`go vet ./...`（或 `make build`）；前端改动需重新构建对应工程再构建 Go 二进制并做页面冒烟验证。

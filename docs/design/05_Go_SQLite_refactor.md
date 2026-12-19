@@ -1,7 +1,7 @@
 # Go + SQLite 重构记录（收尾版）
 
 日期：2026-12-19
-分支：`refactor/go-sqlite`
+分支：`main`
 
 ## 1. 重构目标与结果
 
