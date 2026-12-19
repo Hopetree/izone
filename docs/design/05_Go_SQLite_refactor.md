@@ -105,6 +105,10 @@
 21. **官方直接可用 Docker Compose 文件**：
    - 将 `docker-compose.example.yml` 正式化为根目录 `docker-compose.yml`（从 `.gitignore` 移除忽略规则）：默认拉取 Docker Hub 官方镜像 `hopetree/izone:latest`，通过 `${VAR:-default}` 直接读取根目录 `.env` 或缺省使用默认值，无需复制模板即可直接执行 `docker compose up -d`；保留 `izone-data` / `izone-media` 命名卷、健康检查与端口 `${IZONE_PORT:-8000}:8000`，并增加 `json-file` 日志轮转（10MB × 3）。README、AGENTS 与设计文档同步更新。
 
+22. **v3.2.1 收尾修复**：
+   - 新增共享 `admin/src/components/MarkdownEditor.jsx`，文章编辑与关于页面统一为单卡片左右双栏 Markdown 编辑/预览布局，输入区与预览区固定同高（桌面 560px，移动端 420px），保留 `bodyInputRef` 供文章正文插入图片使用。
+   - 合并 Dependabot PR #299–#303：`quic-go 0.59.1`、`golang.org/x/crypto 0.52.0`、`x/net 0.55.0`、`x/sys 0.45.0`、`x/text 0.37.0`、`react-router-dom 7.18.8`、Web 端 `vite 8.4.4` + `@vitejs/plugin-vue 6.1.2`；#304（Admin Vite 8 需同步升级 plugin-react）与 #305（ProComponents 3 需 Ant Design 6）暂不合并。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。
