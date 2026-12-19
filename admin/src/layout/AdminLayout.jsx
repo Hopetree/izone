@@ -16,6 +16,9 @@ import {
   DesktopOutlined,
   ExportOutlined,
   LogoutOutlined,
+  ApiOutlined,
+  CodeOutlined,
+  DeploymentUnitOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -61,6 +64,15 @@ const menuRoutes = [
     routes: [
       { path: '/about', name: '关于页面', icon: <FileTextOutlined /> },
       { path: '/site-config', name: '站点配置', icon: <SettingOutlined /> },
+    ],
+  },
+  {
+    path: '/dev-group',
+    name: '开发与对接',
+    icon: <ApiOutlined />,
+    routes: [
+      { path: '/api-docs', name: '接口文档', icon: <CodeOutlined /> },
+      { path: '/mcp-docs', name: 'MCP 对接', icon: <DeploymentUnitOutlined /> },
     ],
   },
 ]

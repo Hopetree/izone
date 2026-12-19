@@ -1,8 +1,8 @@
 // Package markdown renders article Markdown using goldmark + Chroma while
-// preserving the custom extensions used by the legacy Django blog:
+// preserving the custom extensions of the original blog:
 //
 //   - ~~del~~ (GFM strikethrough)
-//   - icon:name inline Font Awesome icons
+//   - icon:name inline SVG icons (Ant Design icon paths)
 //   - ::: primary|success|danger|warning|info|secondary [title] alert blocks
 //   - :::: code-group with nested ::: code-item <name> tabs
 //   - ```mermaid fenced blocks -> <pre class="mermaid">
@@ -532,7 +532,7 @@ func renderTOCList(sb *strings.Builder, nodes []*tocNode) {
 }
 
 // Slugify makes a URL slug for articles/categories/tags. It keeps CJK
-// characters (unlike Django's ASCII-only slugify) and collapses whitespace.
+// characters (unlike ASCII-only slugifiers) and collapses whitespace.
 func Slugify(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	var b strings.Builder

@@ -192,7 +192,7 @@ export default function ArticleEdit() {
               </Col>
               <Col xs={24} md={12}>
                 <Form.Item label="封面图" name="img_link">
-                  <ImageInput placeholder="图片地址或上传" />
+                  <ImageInput placeholder="图片地址或上传" aspectRatio="5 / 3" hint="文章封面图统一按 5:3 比例展示，建议使用 1000×600 或同比例图片" />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>

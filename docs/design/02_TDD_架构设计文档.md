@@ -1,313 +1,166 @@
 # 架构设计文档（TDD）
 
 > **项目名称**：izone（TendCode 个人博客）
-> **最后更新**：2026-09-11
+> **版本**：Go + SQLite 重构版（v2.0）
+> **最后更新**：2026-12-19
 
 ---
 
 ## 1. 技术栈
 
-| 层级 | 技术选型 | 版本 |
-|------|---------|------|
-| 语言 | Python | 3.9 |
-| Web 框架 | Django | 2.2.28 |
-| 数据库 | MySQL（utf8mb4） | - |
-| 缓存 | Redis（django-redis） | 4.10 |
-| 消息队列 | Redis（Celery Broker） | - |
-| 异步任务 | Celery + django-celery-beat + django-celery-results（Worker 与 Beat 合并单进程） | 4.4 |
-| 搜索引擎 | MySQL FULLTEXT（n-gram 中文分词，随数据实时更新） | 5.7 |
-| Web 服务器 | Gunicorn + supervisord | 19.9 / 4.2 |
-| 容器化 | Docker | - |
-| 前端 | Bootstrap 4 + jQuery | - |
-| 后台 UI | bootstrap-admin | 0.4.3 |
-| 第三方认证 | django-allauth（微博、GitHub） | 0.42 |
-| REST API | Django REST Framework | 3.11 |
-| 图片处理 | django-imagekit + Pillow | 4.0 / 9.3 |
-| Markdown | Python-Markdown + Pygments + bleach | 3.4 / 2.15 |
-| 表单 | django-crispy-forms | 1.7 |
+| 层 | 选型 | 说明 |
+|----|------|------|
+| 运行时 | Go 1.27.5 | 单进程，`CGO_ENABLED=0` 可静态编译 |
+| HTTP | Gin | 路由、中间件；业务 handler 复用 `http.HandlerFunc` 适配层 |
+| 数据库 | `modernc.org/sqlite` | 纯 Go SQLite，WAL、busy_timeout=5000、foreign_keys=ON、synchronous=NORMAL |
+| 全文搜索 | SQLite FTS5 trigram | `articles_fts` 外部内容表 + 触发器同步 |
+| Markdown | goldmark + Chroma | GFM、Footnote、DefinitionList、Linkify、自定义提示块/代码组/icon/TOC/Mermaid |
+| 公共前台 | Vue 3.5 + Vite 5 + Vue Router 4 | History 模式 SPA；`@ant-design/icons-vue` 统一图标；`web/dist` 内嵌 Go |
+| 管理后台 | React 18 + Vite 5 + Ant Design 5 + ProComponents | 独立工程 `admin/`，`base=/admin/`，路由懒加载 + 手动拆包；`admin/dist` 内嵌 Go |
+| 鉴权 | 管理员密码 bcrypt + HMAC-SHA256 Cookie | Cookie `izone_admin` HttpOnly / SameSite=Lax / HTTPS 自动 Secure，30 天有效 |
+| MCP | HTTP JSON-RPC 2.0 | `POST /mcp`，Bearer Token 或管理员 Cookie 鉴权 |
+| 部署 | 多阶段 Docker / 单二进制 | 前端构建 → Go 编译 → Alpine 运行镜像 |
 
 ---
 
-## 2. 项目结构
+## 2. 目录结构
 
 ```
-izone/
-├── izone/                     # Django 项目配置目录
-│   ├── settings.py            # 全部配置集中（数据库/缓存/Celery/邮件/日志等）
-│   ├── urls.py                # 根路由分发
-│   └── wsgi.py                # WSGI 入口
-│
-├── apps/                      # 所有 Django 应用（sys.path 注入）
-│   ├── blog/                  # ★ 核心博客应用
-│   │   ├── models.py          # 所有数据模型（20+ 模型）
-│   │   ├── views.py           # 视图（CBV 为主）
-│   │   ├── urls.py            # 路由
-│   │   ├── admin.py           # 后台注册
-│   │   ├── context_processors.py # 全局模板上下文（含静态文件版本号管理）
-│   │   ├── utils.py           # 工具函数（浏览量装饰器、RedisKeys、API 响应类等）
-│   │   ├── feeds.py           # RSS Feed
-│   │   ├── sitemaps.py        # Sitemap
-│   │   ├── signals.py         # Django 信号处理
-│   │   ├── templatetags/      # 模板标签（blog_tags.py / dashboard.py / health.py）
-│   │   ├── static/            # 静态资源（CSS/JS/img）
-│   │   └── templates/blog/    # 模板文件
-│   │
-│   ├── oauth/                 # 自定义用户应用
-│   │   └── models.py          # Ouser（AbstractUser 扩展）
-│   │
-│   ├── comment/               # 评论应用
-│   │   ├── models.py          # ArticleComment / Notification / SystemNotification
-│   │   └── views.py           # 评论添加/通知查看/标记已读
-│   │
-│   ├── easytask/              # 异步任务应用
-│   │   ├── tasks.py           # @shared_task 任务定义
-│   │   ├── actions.py         # 任务执行逻辑（友链校验/百度推送/统计数据等）
-│   │   ├── models.py          # TaskScript / EnvironmentVariable
-│   │   └── action/            # 按功能拆分的 action 模块
-│   │       ├── friend_links.py
-│   │       ├── article_sync.py
-│   │       ├── oss_sync.py
-│   │       └── clear_redis_keys.py
-│   │
-│   ├── api/                   # RESTful API（条件启用）
-│   │   ├── views.py           # DRF ModelViewSet
-│   │   ├── serializers.py     # 序列化器
-│   │   └── urls.py            # DRF Router
-│   │
-│   ├── tool/                  # 在线工具（条件启用）
-│   ├── console/               # 独立管理台（/console/）
-│   ├── webstack/              # 导航网站
-│   ├── resume/                # 个人简历
-│   ├── portinfo/              # 端口信息
-│   ├── flow/                  # 流程图服务
-│   ├── scripts/               # 脚本分享（公开下载 + 一键命令）
-│   └── rsshub/                # RSSHub 订阅
-│
-├── templates/                 # 共享模板
-│   ├── account/               # 认证相关模板
-│   ├── admin/                 # 后台模板
-│   └── search/                # 搜索结果模板
-│
-├── utils/                     # 项目级共享工具
-│   └── markdown_ext.py        # 自定义 Markdown 扩展
-│
-├── media/                     # 用户上传媒体文件
-├── static/                    # collectstatic 收集目录
-├── locale/                    # 国际化翻译文件
-├── log/                       # 日志文件目录
-│
-├── manage.py                  # Django 管理入口
-├── requirements.txt           # Python 依赖
-├── Dockerfile                 # Docker 标准镜像
-├── Dockerfile-slim            # Docker slim 镜像（含编译依赖）
-├── entrypoint.sh              # 容器入口（migrate + collectstatic → supervisord）
-└── supervisord.conf           # 进程管理配置（含日志轮转 20MB×5）
+main.go                         # 入口：embed web/dist + admin/dist，优雅关闭并刷新统计队列
+internal/
+  config/                       # 环境变量与 .env 读取
+  database/                     # SQLite 打开、PRAGMA、内嵌 SQL 迁移
+    migrations/                 # 001_init.sql ... 007_normalize_menu_link_icons.sql
+  markdown/                     # goldmark + Chroma 渲染；icons_data.go 内联图标路径
+  store/                        # 数据模型与查询（articles/taxonomy/misc/stats/store）
+  server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传
+web/                            # Vue 3 公共前台 SPA
+  public/static/                # 必要静态资源（代码配色、Mermaid、默认图、模型进化史作品/封面/清单）
+  src/components/               # Navbar、Sidebar、AppIcon、列表/分页等
+  src/views/                    # 页面（首页/文章/专题/归档/便签/友链/关于/搜索/模型进化史）
+  src/styles/public.css         # CSS 变量设计系统（明暗主题 + 响应式）
+admin/                          # React + Ant Design Pro 独立管理后台（base /admin/）
+  src/layout/AdminLayout.jsx    # ProLayout 侧边栏、三态主题、用户卡片底部
+  src/pages/                    # 总览、文章、CRUD、站点设置、接口文档、MCP 对接
+  src/crudConfigs.js            # 通用资源管理配置
+tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 数据导入脚本
+docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
+Dockerfile                      # 多阶段构建
+.github/workflows/ci.yml        # 前端构建 + Go 测试 + 二进制构建
 ```
 
 ---
 
-## 3. 模块架构与数据流
+## 3. 请求流程与托管
 
-### 3.1 请求处理流程
+1. `main.go` 启动时打开 SQLite（自动执行未应用迁移）、确保管理员账号存在、加载内嵌 `web/dist` 与 `admin/dist`。
+2. Gin 路由分为：
+   - `/api/v1/*`：公开 API、管理 API、文档元数据 API；
+   - `/mcp`：MCP JSON-RPC 端点（GET 返回 405，仅支持 POST）；
+   - `/feed/`、`/sitemap.xml`、`/robots.txt`、`/favicon.ico`、`/evolution/:slug/`；
+   - `/media/*`、`/cdn/*` 静态媒体目录；
+   - 其余 GET/HEAD 请求走 SPA fallback：`/admin` 前缀返回后台 `index.html` 与 `/admin/assets/*`，其他路径返回前台 `index.html` 与 `/static/*`、`/assets/*`。
+3. 优雅关闭：收到 `SIGINT/SIGTERM` 后等待 HTTP 服务排空（5 秒超时），再关闭统计 worker 刷新队列、关闭数据库。
 
-```
-用户浏览器
-    │
-    ▼
-Nginx (反向代理)
-    │
-    ▼
-Gunicorn (WSGI)
-    │
-    ▼
-Django (izone/wsgi.py → urls.py → app views)
-    │
-    ├── 模板渲染 ← context_processors (全局上下文)
-    │        │
-    │        └── SiteConfig 模型 → 全局配置
-    │
-    ├── Redis 缓存（KEY_PREFIX=izone，IGNORE_EXCEPTIONS 让 Redis 抖动时静默降级）
-    │   ├── 文章 Markdown 渲染结果（7天）        key: article:markdown:<id>:<update_ts>
-    │   ├── RSS feed 正文（7天，独立 key，不复用详情页缓存）
-    │   ├── 站点配置 JSON（1小时；SiteConfig.save 主动清）
-    │   ├── 侧边栏统计：博客统计/标签/分类/菜单（1小时；由 signals 精确失效）
-    │   ├── 未读通知计数（60秒；通知增删/标记已读时清）
-    │   ├── RSSHub 外呼结果（2小时；源异常时占位内容短缓存 60 秒）
-    │   └── Session（SESSION_ENGINE=cached_db：读 Redis，写 Redis + MySQL）
-    │
-    ├── MySQL 数据库（CONN_MAX_AGE=60 复用连接）
-    │   ├── 文章 / 分类 / 标签 / 专题
-    │   ├── 用户 / 评论 / 通知 / Session
-    │   ├── 友链 / 导航 / 脚本
-    │   └── Celery 任务结果
-    │
-    └── MySQL FULLTEXT 全文索引
-        └── blog_article(title, body, summary) WITH PARSER n-gram，随数据实时更新
-```
+### 前端构建与资源优化
 
-### 3.2 异步任务架构
-
-```
-Celery Beat (DatabaseScheduler)
-    │
-    ├── update_cache           → 定时刷新文章 Markdown 缓存
-    ├── check_friend           → 友链有效性校验
-    ├── clear_notification     → 过期通知清理
-    ├── set_views_to_redis     → 每日 23:59 写入访问统计
-    ├── baidu_push             → 百度 SEO URL 推送
-    ├── set_feed_data          → RSS Feed 数据采集
-    ├── check_navigation_site  → 导航网站校验
-    └── clear_expired_sessions → 过期 Session 清理
-
-Celery Worker（与 Beat 合并单进程：celery worker -B --pool=solo，Beat 以子进程运行）
-    │
-    └── Redis Broker (db 1) → 消费任务
-    └── 结果存储：django-db（MySQL）
-
-Worker 关键配置（`izone/settings.py`，2026-09-11 调整）：
-    ├── CELERY_WORKER_PREFETCH_MULTIPLIER = 1     单人 worker 不积压消息
-    ├── CELERY_TASK_ACKS_LATE = False             默认「收到即 ack」：脚本执行/推送等非幂等任务
-    │                                             重复执行代价高于丢失（周期任务下轮会再跑）
-    ├── update_cache 单独 acks_late=True          纯缓存预热、幂等，允许 worker 崩溃后重跑
-    ├── CELERY_RESULT_EXPIRES = 1 天              高频任务不再把 Result 表撑大
-    └── visibility_timeout = 12 小时              必须大于最长任务耗时，防长任务被重复投递
-
-任务实现要点（`apps/easytask/`）：
-    ├── update_cache            预热已发布文章的 Markdown 缓存（逐篇 get 判断，不用 KEYS）；
-    │                           同时刷新侧边栏「博客统计」（refresh=True 才真正重算）
-    ├── check_friend            友链校验；asyncio.Semaphore 限制并发外呼，仅在状态变化时写库
-    ├── check_navigation_site   导航站校验；ThreadPoolExecutor(8) 有界并发，线程内用完即
-    │                           connection.close()，单站异常不影响其它站点
-    ├── execute_task            执行库内 Python/Shell 脚本；子进程硬超时 300 秒、输出截断
-    │                           100KB、临时文件 finally 删除、只继承 PATH/HOME/LANG/TZ
-    └── set_feed_data           FeedHub 采集；requests 带超时取回内容再交 feedparser 解析
-
-> 定时调度以数据库表 `django_celery_beat_periodictask` 为准（admin 中维护），
-> 线上实际的调度条目比上面列举的更多（图床同步、vitepress 同步、SSL 检查等也复用 execute_task）。
-```
-
-### 3.3 文章内容渲染管道
-
-```
-Article.body (原始 Markdown)
-    │
-    ├── 1. preprocess_mermaid_blocks()
-    │      └── 将 ```mermaid 代码块转为 <pre class="mermaid">
-    │
-    ├── 2. Python-Markdown 渲染
-    │      ├── extensions.extra (表格/代码块/属性列表)
-    │      ├── markdown_checklist (任务列表)
-    │      ├── CodeHiliteExtension + CustomHtmlFormatter (代码语法高亮)
-    │      ├── TocExtension (自动生成目录锚点)
-    │      ├── DelExtension (~~删除线~~)
-    │      ├── IconExtension (icon:xxx → Font Awesome 图标)
-    │      ├── AlertExtension (::: primary/warning/danger → Bootstrap Alert)
-    │      ├── CodeItemExtension / CodeGroupExtension (代码分组 Tabs)
-    │      └── mermaid (前端的 Mermaid.js 渲染)
-    │
-    ├── 3. 渲染结果缓存到 Redis
-    │      ├── Key: article:markdown:<id>:<update_timestamp> (TTL 7天)
-    │      ├── Key: feed:article:body:<id>:<update_timestamp> (TTL 7天，RSS 单独一份，
-    │      │      与详情页缓存结构不同、不互相覆盖)
-    │      └── 仅 DEBUG=False 时读取详情页缓存（生产 IZONE_DEBUG=False，缓存生效）
-    │
-    └── 4. 模板中输出 HTML
-```
-
-### 3.4 缓存失效、去重与分页
-
-```
-缓存失效
-    ├── SiteConfig.save()                → 清站点配置缓存
-    ├── Article 增删改                    → 清全部侧边栏缓存（仅 views 变化时跳过）
-    ├── Tag/Category/MenuLink 增删改      → 只清对应缓存（标签额外含博客统计）
-    ├── ArticleComment 增删              → 只清博客统计（评论数）
-    ├── Notification 增删/标记已读        → 清该用户未读计数
-    └── SystemNotification 增删           → 清全部用户未读计数（群发无法定位单用户）
-
-浏览量去重（30 分钟）
-    ├── 文章详情    key: article:read:<article_id>:<session_key>
-    ├── 单页装饰器  key: page_views:read:<url>:<session_key>
-    │   └── 去重维度必须是「访客」：键里缺 session_key 会退化成全站每 URL 30 分钟只计 1 次
-    └── UA 黑名单（bot/spider/curl/python 等）与作者/超管访问不计数
-
-分页（防止列表页无界增长）
-    ├── 归档 /archive/      100 条/页
-    ├── 标签云 /tags/       100 条/页
-    ├── 专题列表 /subject/  100 条/页
-    └── 时间线 /timeline/   100 条/页（含翻页控件）
-```
+- 公共前台：路由全部按页面懒加载；Vue、图标库、应用代码拆分为独立 chunk；`AppIcon` 只引入实际使用的 Ant Design 图标；无用图片资源已清理。
+- 管理后台：页面组件使用 `React.lazy` + `Suspense`；Vite `manualChunks` 将 React、Ant Design 核心/通用依赖、ProComponents、dayjs 与业务代码拆分，避免单个超大 chunk；接入文档页也按路由懒加载。
 
 ---
 
-## 4. 部署架构
+## 4. Markdown 渲染管线
 
-```
-┌─────────────────────────────────────────┐
-│              Docker Container            │
-│  ┌─────────────────────────────────┐    │
-│  │        entrypoint.sh             │    │
-│  │  python manage.py migrate        │    │
-│  │  python manage.py collectstatic  │    │
-│  └──────────────┬──────────────────┘    │
-│                 ▼                        │
-│  ┌────────── supervisord ──────────┐    │
-│  │  ┌───────────────────────────┐  │    │
-│  │  │ Gunicorn :8000            │  │    │
-│  │  │ --workers 1 --max-requests│  │    │
-│  │  └───────────────────────────┘  │    │
-│  │  ┌───────────────────────────┐  │    │
-│  │  │ Celery (worker -B solo)   │  │    │
-│  │  │ 异步执行+定时调度单进程      │  │    │
-│  │  └───────────────────────────┘  │    │
-│  └────────────────────────────────┘    │
-└─────────────────────────────────────────┘
-          │              │
-          ▼              ▼
-    ┌─────────┐   ┌─────────┐
-    │  MySQL  │   │  Redis  │
-    │  :3306  │   │  :6379  │
-    └─────────┘   └─────────┘
-```
-
-**构建镜像**：
-```bash
-# 标准镜像
-docker build -t hopetree/izone:lts .
-
-# Slim 镜像（国内构建使用镜像源加速）
-docker build --build-arg pip_index_url=http://mirrors.aliyun.com/pypi/simple/ \
-             --build-arg pip_trusted_host=mirrors.aliyun.com \
-             --build-arg debian_host=mirrors.ustc.edu.cn \
-             -f Dockerfile-slim -t hopetree/izone:lts .
-```
+1. 数据库保存原始 Markdown（`articles.body` / `notes.content` / `about_blog.body`）。
+2. `internal/markdown.Render` 处理：
+   - 预处理 `::: primary [title]` 提示块 → `alert alert-*`；
+   - `:::: code-group` + `::: code-item 文件名` → 可切换代码标签结构；
+   - `icon:name` 与提示块图标 → 生成内联 `<svg>`（路径来自 Ant Design icon 数据，`internal/markdown/icons_data.go`），不依赖外部字体文件；
+   - goldmark 渲染 GFM 表格并包裹横向滚动容器；Mermaid 围栏输出 `<pre class="mermaid">`；自动生成标题 ID 与 TOC。
+3. 代码块使用 Chroma class 输出，复用 `monokai-3.css` 配色；前台 `articleEnhance.js` 为代码块添加语言标签、复制按钮、代码组切换、Mermaid 按需加载与图片灯箱。
+4. 文章详情渲染结果按 `articleID|updatedAt` 缓存在进程内 `mdCache`（上限 1000 条，与访问去重锁分离）。
 
 ---
 
-## 5. 环境变量配置
+## 5. 数据访问与搜索
 
-所有运行环境配置均通过环境变量注入，关键变量：
+- `store` 层封装所有 SQL；写操作使用事务（`withTx`）保证一致性。
+- 公开文章列表 `ListArticles` 支持分类、标签、专题、主题过滤与时间/置顶/阅读量排序；`article_tags` 关联查询通过 `attachTags` 批量补充标签。
+- 搜索：`SearchArticles` 对每个词长度均 ≥3 时使用 FTS5 trigram `MATCH` 召回，再用 `LIKE` 保证子串精度；短词退化为 `LIKE`；不依赖 Python 分词。
+- 热门文章：基于 `article_daily_views` 昨日数据查询。
 
-| 变量 | 说明 | 默认值 |
-|------|------|--------|
-| `IZONE_DEBUG` | 调试模式 | `True` |
-| `IZONE_SECRET_KEY` | Django SECRET_KEY | 内置默认值 |
-| `IZONE_MYSQL_HOST` | MySQL 主机 | `127.0.0.1` |
-| `IZONE_MYSQL_NAME` | 数据库名 | `izone` |
-| `IZONE_MYSQL_USER` | 数据库用户 | `root` |
-| `IZONE_MYSQL_PASSWORD` | 数据库密码 | `python` |
-| `IZONE_MYSQL_PORT` | 数据库端口 | `3306` |
-| `IZONE_REDIS_HOST` | Redis 主机 | `127.0.0.1` |
-| `IZONE_REDIS_PORT` | Redis 端口 | `6379` |
-| `IZONE_TOOL_FLAG` | 启用在线工具模块 | `True` |
-| `IZONE_API_FLAG` | 启用 REST API 模块 | `False` |
-| `IZONE_LOGO_NAME` | 网站 Logo 名称 | `TendCode` |
-| `IZONE_SITE_DESCRIPTION` | 网站描述 | 内置文本 |
-| `IZONE_SITE_KEYWORDS` | 网站关键词 | 内置文本 |
-| `IZONE_EMAIL_*` | 邮件服务器配置 | 163 SMTP 默认值 |
-| `IZONE_PROTOCOL_HTTPS` | 站点协议；为 `https` 时给 session/CSRF cookie 加 `Secure` 标记（`SESSION_COOKIE_SECURE` / `CSRF_COOKIE_SECURE`），同时供 allauth 与绝对链接使用 | `HTTP` |
+---
 
-| — | 2026-07-24 | 根据 commit 2ca6b0b 更新：项目结构新增 scripts 应用，请求处理流程新增脚本数据 |
-| — | 2026-09-05 | 根据 commit f7b1c7e 更新：搜索引擎切换为 MySQL FULLTEXT(n-gram)，移除 haystack/Whoosh；Celery Worker 与 Beat 合并单进程；supervisord 日志轮转；删除 whoosh_index 相关内容 |
-| — | 2026-09-11 | 根据 commit 292318d..2e20394 更新：补充 Redis 缓存清单（feed 正文/站点配置/侧边栏/未读计数/RSSHub）与 KEY_PREFIX、IGNORE_EXCEPTIONS、SESSION_ENGINE=cached_db、CONN_MAX_AGE；补充 Celery Worker 关键配置（prefetch/acks_late 策略/result 过期/visibility_timeout）与任务实现要点（脚本超时与输出上限、外呼并发上限、feed 超时）；新增 §3.4 缓存失效、浏览量按访客去重与列表分页 |
-| — | 2026-09-11 | 部署安全配置：`IZONE_PROTOCOL_HTTPS=https` 时启用 `SESSION_COOKIE_SECURE`/`CSRF_COOKIE_SECURE`（全站已由边缘 301 强制 HTTPS；注意不要开启 `SECURE_SSL_REDIRECT`，未配 `SECURE_PROXY_SSL_HEADER` 会导致重定向循环）；补生成 easytask 0002（AlterModelOptions，无 DDL）使 `makemigrations --check` 恢复干净 |
+## 6. 访问统计设计
+
+### 6.1 采集
+
+- 文章阅读：文章详情接口 `/api/v1/articles/{slug}?track=1` 服务端统计；管理员登录态与疑似爬虫 UA 不计。
+- 非文章页面：前台 `router.afterEach` 对非文章路由 `POST /api/v1/stats/pageview`，上报归一化页面键（`home`、`archive`、`notes`、`evolution`、`subject`、`category`、`tag` 等）。
+- 访客标识：首次访问生成 32 位十六进制 `izone_visitor` HttpOnly Cookie（1 年，HTTPS 自动 Secure）。
+- 去重：按「文章 ID / 页面键 + 访客」在进程内 30 分钟去重（`viewSeen`，超过 5 万条时惰性清理过期项），避免刷新重复计数。
+- 防作弊/降噪：管理员账号不计入；UA 黑名单过滤常见爬虫、脚本客户端与无头浏览器。
+
+### 6.2 异步批量写入
+
+- 请求线程只做参数校验、去重与事件入队：`analyticsRecorder` 使用容量 8192 的内存 channel，**不执行任何 SQLite 写入**。
+- 后台单 worker 每 500ms 或累计 128 条事件触发一次 flush，将批次按维度聚合后**单事务**写入：
+  - `articles.views`（按文章聚合累加）；
+  - `article_daily_views(date, article_id, views)`；
+  - `page_daily_views(date, page, views)`；
+  - `visit_hourly(date, hour, views)`；
+  - `daily_visitors(date, visitor_id)`（`INSERT OR IGNORE` 实现日 UV 去重）。
+- 极端队列满时回退为同步单事件写入以保证不丢数据；worker 写入失败会保留批次并在下一次 tick 重试；优雅关闭时刷完队列再退出。
+- 统计日期与小时统一使用 `Asia/Shanghai` 时区。
+
+### 6.3 查询口径
+
+- 今日/昨日 PV = 文章阅读数 + 非文章页面浏览数；UV = 当日 `daily_visitors` 去重数。
+- 区间 PV / 文章阅读 / 页面浏览为区间内每日求和；**区间 UV 为区间内 `COUNT(DISTINCT visitor_id)`**（不是每日 UV 简单相加）。
+- 累计访客为全库 `daily_visitors` 去重访客数；累计文章阅读来自 `SUM(articles.views)`。
+
+---
+
+## 7. 认证、MCP 与文档
+
+### 7.1 管理后台认证
+
+- 登录校验 bcrypt 密码，签发 `base64(payload).HMAC-SHA256(payload)` Cookie（`izone_admin`），payload 包含管理员 ID 与过期时间戳。
+- 管理接口 `requireAdmin` 解析并校验签名与过期时间；HTTPS 站点 Cookie 自动启用 `Secure`。
+
+### 7.2 MCP 服务
+
+- 端点：`POST /mcp`，HTTP JSON-RPC 2.0；无 SSE 长连接。支持 `initialize`（协议版本协商 2024-11-05 / 2025-03-26 / 2025-06-18）、`notifications/*`、`ping`、`tools/list`、`tools/call`。
+- 鉴权：管理员 Cookie，或服务端配置 `IZONE_MCP_TOKEN` 后使用 `Authorization: Bearer <token>`。
+- 工具覆盖：文章（5）、分类与标签（10）、专题与主题（10）、便签/友链/外链（15）、关于与站点配置（4）、系统与统计（4），共 48 个；直接调用 `internal/store`，不经过内部 HTTP 自调用。
+- 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回。
+- 管理后台 `/admin/api-docs` 与 `/admin/mcp-docs` 页面通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据；MCP 工具列表与文档同源生成，避免文档漂移。
+
+### 7.3 上传与安全
+
+- 图片上传：multipart 或 MCP Base64（最大 20MB），仅允许 png/jpg/jpeg/gif/webp/ico，随机文件名写入 `media/upload/YYYY/MM/DD/`。
+- 模型进化史作品：Go 直接读取内嵌单文件 HTML，响应带 `Content-Security-Policy: sandbox allow-scripts ...`、`nosniff`、`no-referrer` 与文件名路径穿越校验。
+
+---
+
+## 8. 配置项
+
+| 环境变量 | 说明 | 默认值 |
+|----------|------|--------|
+| `IZONE_ADDR` | 监听地址 | `:8000` |
+| `IZONE_DB_PATH` | SQLite 文件路径 | `data/izone.db` |
+| `IZONE_MEDIA_DIR` | 媒体/上传目录 | `media` |
+| `IZONE_SITE_URL` | 站点完整地址（RSS/Sitemap/绝对链接/Cookie Secure 判断） | `http://localhost:8000` |
+| `IZONE_SECRET_KEY` | Cookie 签名密钥 | 开发默认值（生产必须修改） |
+| `IZONE_ADMIN_USER` / `IZONE_ADMIN_PASSWORD` | 首次启动初始化管理员 | `admin` / `admin123` |
+| `IZONE_MCP_TOKEN` | MCP Bearer Token；留空则仅 Cookie 鉴权 | 空 |
+| `IZONE_DEBUG` | 输出请求日志 | `false` |
+| `IZONE_LOGO_NAME` / `IZONE_SITE_END_TITLE` 等 | 站点默认配置（可被 `site_config` 表覆盖） | 见 `internal/config/config.go` |
+
+---
+
+## 9. 测试与验证
+
+- Go 单元测试：Markdown 扩展渲染（`internal/markdown`）、统计批量写入与 UV 口径（`internal/store`）。
+- 前端构建：`npm run build`（web/admin），Vite 拆包后所有 chunk 均在合理体积范围。
+- 端到端：使用无头 Chrome 在 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 390×844 等视口遍历全部公开页面检查横向溢出与运行时报错；验证后台登录、各资源管理、接口文档与 MCP 对接页面。

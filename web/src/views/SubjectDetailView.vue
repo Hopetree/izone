@@ -8,6 +8,27 @@
       </div>
     </div>
     <div v-else-if="article" class="subject-layout">
+      <!-- 移动端：专题目录折叠面板 -->
+      <details v-if="treeTopics.length" class="subject-mobile-tree print-none">
+        <summary>
+          <span><AppIcon name="book" /> {{ article.subject_name }} · 专题目录</span>
+          <AppIcon name="angle-down" />
+        </summary>
+        <div class="subject-mobile-tree__body">
+          <template v-for="topic in treeTopics" :key="topic.id">
+            <div class="mobile-topic-title">{{ topic.name }}（{{ (topic.articles || []).length }}）</div>
+            <ul>
+              <li v-for="each in topic.articles || []" :key="each.id">
+                <router-link :class="{ 'is-active': each.slug === article.slug }"
+                             :to="`/subject/article/${encodeSlug(each.slug)}/`">
+                  {{ each.topic_short_title || each.title }}
+                </router-link>
+              </li>
+            </ul>
+          </template>
+        </div>
+      </details>
+
       <!-- 左：专题目录树 -->
       <aside class="subject-tree print-none">
         <div class="side-card">

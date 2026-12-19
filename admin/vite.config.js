@@ -17,6 +17,29 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     assetsDir: 'assets',
-    chunkSizeWarningLimit: 2000,
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('@ant-design/pro-')) return 'pro-vendor'
+          if (id.includes('/antd/')) return 'antd-core'
+          if (
+            id.includes('/@ant-design/') ||
+            id.includes('/rc-') ||
+            id.includes('/@rc-component/')
+          ) return 'antd-common'
+          if (id.includes('/dayjs/')) return 'dayjs'
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('/react-router') ||
+            id.includes('/scheduler/') ||
+            id.includes('/@remix-run/')
+          ) return 'react-vendor'
+          return 'vendor'
+        },
+      },
+    },
   },
 })

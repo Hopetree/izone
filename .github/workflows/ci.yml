@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [latest, master, main, 'refactor/**']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            admin/package-lock.json
+
+      - name: Build public web
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Build admin
+        working-directory: admin
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Go test
+        run: go test ./...
+
+      - name: Go build
+        run: CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/izone .

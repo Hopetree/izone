@@ -148,24 +148,24 @@ func (s *Server) articleMarkdownCacheKey(a *store.ArticleDetail) string {
 
 func (s *Server) renderArticle(a *store.ArticleDetail) mdCacheEntry {
 	key := s.articleMarkdownCacheKey(a)
-	s.mu.Lock()
+	s.mdMu.Lock()
 	if e, ok := s.mdCache[key]; ok {
-		s.mu.Unlock()
+		s.mdMu.Unlock()
 		return e
 	}
-	s.mu.Unlock()
+	s.mdMu.Unlock()
 	res := markdown.Render(a.Body)
 	entry := mdCacheEntry{body: res.HTML, toc: res.TOC, hasMermaid: res.HasMermaid}
-	s.mu.Lock()
+	s.mdMu.Lock()
 	if len(s.mdCache) > 1000 {
 		s.mdCache = make(map[string]mdCacheEntry)
 	}
 	s.mdCache[key] = entry
-	s.mu.Unlock()
+	s.mdMu.Unlock()
 	return entry
 }
 
-var botKeywords = []string{"spider", "bot", "python", "go-http-client", "curl", "yahoo"}
+var botKeywords = []string{"spider", "bot", "crawler", "slurp", "bingpreview", "facebookexternalhit", "python", "go-http-client", "curl", "wget", "httpclient", "okhttp", "axios", "node-fetch", "undici", "headlesschrome", "phantomjs", "lighthouse", "pagespeed"}
 
 func (s *Server) isLikelyBot(r *http.Request) bool {
 	ua := strings.ToLower(r.UserAgent())
@@ -193,9 +193,28 @@ func (s *Server) visitorID(w http.ResponseWriter, r *http.Request) string {
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
+		Secure:   strings.HasPrefix(s.cfg.SiteURL, "https://"),
 		MaxAge:   365 * 24 * 3600,
 	})
 	return id
+}
+
+// shouldRecordView deduplicates views per visitor/key for 30 minutes in memory.
+func (s *Server) shouldRecordView(key string, now time.Time) bool {
+	s.viewMu.Lock()
+	defer s.viewMu.Unlock()
+	if len(s.viewSeen) > 50000 {
+		for k, exp := range s.viewSeen {
+			if now.After(exp) {
+				delete(s.viewSeen, k)
+			}
+		}
+	}
+	if exp, exists := s.viewSeen[key]; exists && now.Before(exp) {
+		return false
+	}
+	s.viewSeen[key] = now.Add(30 * time.Minute)
+	return true
 }
 
 func (s *Server) trackArticleView(w http.ResponseWriter, r *http.Request, a *store.ArticleDetail) {
@@ -206,24 +225,11 @@ func (s *Server) trackArticleView(w http.ResponseWriter, r *http.Request, a *sto
 		return
 	}
 	visitor := s.visitorID(w, r)
-	key := fmt.Sprintf("%d:%s", a.ID, visitor)
 	now := time.Now()
-	s.mu.Lock()
-	if len(s.viewSeen) > 50000 {
-		for k, exp := range s.viewSeen {
-			if now.After(exp) {
-				delete(s.viewSeen, k)
-			}
-		}
-	}
-	exp, exists := s.viewSeen[key]
-	if exists && now.Before(exp) {
-		s.mu.Unlock()
+	if !s.shouldRecordView(fmt.Sprintf("article:%d:%s", a.ID, visitor), now) {
 		return
 	}
-	s.viewSeen[key] = now.Add(30 * time.Minute)
-	s.mu.Unlock()
-	if ok, err := s.store.IncrementArticleViews(a.ID, visitor); err == nil && ok {
+	if s.analytics.Record(store.AnalyticsEvent{Kind: "article", ArticleID: a.ID, VisitorID: visitor, At: now}) {
 		a.Views++
 	}
 }
@@ -645,6 +651,8 @@ func normalizePageKey(path string) string {
 		return "tags"
 	case "/search/", "/search":
 		return "search"
+	case "/evolution/", "/evolution":
+		return "evolution"
 	}
 	if strings.HasPrefix(p, "/article/") || strings.HasPrefix(p, "/subject/article/") {
 		// 文章阅读由文章详情接口统一统计，避免重复计数
@@ -680,28 +688,13 @@ func (s *Server) handleTrackPageView(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	visitor := s.visitorID(w, r)
-	key := "page:" + page + ":" + visitor
 	now := time.Now()
-	s.mu.Lock()
-	if len(s.viewSeen) > 50000 {
-		for k, exp := range s.viewSeen {
-			if now.After(exp) {
-				delete(s.viewSeen, k)
-			}
-		}
-	}
-	if exp, ok := s.viewSeen[key]; ok && now.Before(exp) {
-		s.mu.Unlock()
+	if !s.shouldRecordView("page:"+page+":"+visitor, now) {
 		writeJSON(w, http.StatusOK, map[string]any{"recorded": false})
 		return
 	}
-	s.viewSeen[key] = now.Add(30 * time.Minute)
-	s.mu.Unlock()
-	if err := s.store.RecordPageView(page, visitor); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"recorded": true})
+	recorded := s.analytics.Record(store.AnalyticsEvent{Kind: "page", Page: page, VisitorID: visitor, At: now})
+	writeJSON(w, http.StatusOK, map[string]any{"recorded": recorded})
 }
 
 func (s *Server) handleAbout(w http.ResponseWriter, r *http.Request) {

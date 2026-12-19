@@ -1,13 +1,8 @@
 package server
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
-	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/Hopetree/izone/internal/markdown"
@@ -83,7 +78,7 @@ func (s *Server) handleAdminMarkdownPreview(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) handleAdminUpload(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseMultipartForm(20 << 20); err != nil {
+	if err := r.ParseMultipartForm(maxUploadBytes); err != nil {
 		writeError(w, http.StatusBadRequest, "上传文件过大或格式错误")
 		return
 	}
@@ -96,39 +91,12 @@ func (s *Server) handleAdminUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer file.Close()
-	ext := strings.ToLower(filepath.Ext(header.Filename))
-	allowed := map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".ico": true}
-	if !allowed[ext] {
-		writeError(w, http.StatusBadRequest, "仅支持 png/jpg/jpeg/gif/webp/ico 图片")
-		return
-	}
-	now := store.NowDateTime()
-	relDir := filepath.Join("upload", now.Format("2006"), now.Format("01"), now.Format("02"))
-	absDir := filepath.Join(s.cfg.MediaDir, relDir)
-	if err := os.MkdirAll(absDir, 0o755); err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	buf := make([]byte, 16)
-	_, _ = rand.Read(buf)
-	name := hex.EncodeToString(buf) + ext
-	dstPath := filepath.Join(absDir, name)
-	dst, err := os.Create(dstPath)
+	res, err := s.saveUploadedImage(header.Filename, file)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if _, err := io.Copy(dst, io.LimitReader(file, 20<<20)); err != nil {
-		dst.Close()
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	dst.Close()
-	rel := "/media/" + filepath.ToSlash(filepath.Join(relDir, name))
-	writeJSON(w, http.StatusOK, map[string]string{
-		"url":  rel,
-		"path": filepath.ToSlash(filepath.Join(relDir, name)),
-	})
+	writeJSON(w, http.StatusOK, res)
 }
 
 // ---------- admin articles ----------

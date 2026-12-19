@@ -1,296 +1,208 @@
 # 数据库设计文档（ERD）
 
 > **项目名称**：izone（TendCode 个人博客）
-> **最后更新**：2026-06-25
+> **数据库**：SQLite 3（`modernc.org/sqlite`，WAL 模式）
+> **最后更新**：2026-12-19
 
 ---
 
-## 1. 实体关系总览
+## 1. 连接与迁移
 
-```
-                    ┌──────────┐
-                    │   Ouser  │ (用户)
-                    └────┬─────┘
-                         │
-         ┌───────────────┼───────────────┐
-         │               │               │
-         ▼               ▼               ▼
-   ┌──────────┐   ┌──────────┐   ┌──────────────┐
-   │  Article │   │ Comment  │   │ Notification │
-   └────┬─────┘   └────┬─────┘   └──────────────┘
-        │               │
-   ┌────┼────┬─────┐    └── parent/rep_to (自引用)
-   │    │    │     │
-   ▼    ▼    ▼     ▼
-Category Tag Keyword Topic ─── Subject
-```
+- 连接 DSN 启用：`busy_timeout=5000`、`journal_mode=WAL`、`foreign_keys=1`、`synchronous=NORMAL`。
+- 连接池：`MaxOpenConns=8`、`MaxIdleConns=4`、`ConnMaxLifetime=1h`。
+- 迁移文件内嵌于二进制：`internal/database/migrations/*.sql`，启动时按文件名顺序执行并记录到 `schema_migrations(name PRIMARY KEY, applied_at TEXT)`。
 
----
+### 迁移历史
 
-## 2. 核心实体定义
-
-### 2.1 用户认证（oauth 应用）
-
-**Ouser**（继承 Django AbstractUser）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| username | VARCHAR(150) | 用户名（继承） |
-| email | VARCHAR(254) | 邮箱（继承） |
-| password | VARCHAR(128) | 密码（继承） |
-| link | URLField | 个人网址 |
-| avatar | ImageField | 头像（django-imagekit 自动裁剪为 80x80） |
-
----
-
-### 2.2 博客内容（blog 应用）
-
-#### Article（文章）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| author | FK → Ouser | 作者 |
-| title | VARCHAR(150) | 文章标题 |
-| summary | TEXT(230) | 摘要（SEO description） |
-| body | TEXT | 文章内容（Markdown） |
-| img_link | ImageField | 封面图（裁剪 250x150） |
-| slug | SlugField (unique) | URL 标识符 |
-| views | IntegerField | 浏览量 |
-| is_top | BooleanField | 是否置顶 |
-| is_publish | BooleanField | 是否发布 |
-| category | FK → Category | 文章分类 |
-| tags | M2M → Tag | 文章标签 |
-| keywords | M2M → Keyword | SEO 关键词 |
-| topic | FK → Topic (nullable) | 所属主题 |
-| topic_order | IntegerField | 在主题中的排序 |
-| topic_short_title | VARCHAR(50) | 主题内短标题 |
-| create_date | DateTimeField | 创建时间（发布时重置为当前时间） |
-| update_date | DateTimeField | 修改时间 |
-
-#### Category（文章分类）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(20) | 分类名称 |
-| slug | SlugField (unique) | URL 标识符 |
-| description | TEXT(240) | 分类描述（SEO） |
-
-#### Tag（文章标签）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(20) | 标签名称 |
-| slug | SlugField (unique) | URL 标识符 |
-| description | TEXT(240) | 标签描述（SEO） |
-
-#### Keyword（SEO 关键词）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(20) | 关键词名称 |
-
-#### Subject（专题）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(50) | 专题名称 |
-| status | CHAR(20) | 状态：not_started / ongoing / completed |
-| description | VARCHAR(250) | 专题描述 |
-| sort_order | IntegerField | 排序权重 |
-| cover_image | ImageField | 封面图（裁剪 250x150） |
-| create_date | DateTimeField | 创建时间 |
-| update_date | DateTimeField | 修改时间 |
-
-#### Topic（专题下的主题/目录）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(50) | 主题名称 |
-| subject | FK → Subject | 所属专题 |
-| sort_order | IntegerField | 排序权重 |
-| create_date | DateTimeField | 创建时间 |
-| update_date | DateTimeField | 修改时间 |
-
-**专题-主题-文章层级**：Subject → Topic → Article（一对多链式关系）
-
----
-
-### 2.3 评论系统（comment 应用）
-
-#### ArticleComment（文章评论）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| author | FK → Ouser | 评论人 |
-| belong | FK → Article | 所属文章 |
-| content | TEXT | 评论内容 |
-| user_agent | VARCHAR(255) | 解析后的 User-Agent |
-| parent | FK → self (nullable) | 父评论（二级评论结构） |
-| rep_to | FK → self (nullable) | 回复的目标评论 |
-| create_date | DateTimeField | 创建时间 |
-
-#### Notification（评论通知）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| create_p | FK → Ouser | 通知触发者 |
-| get_p | FK → Ouser | 通知接收者 |
-| comment | FK → ArticleComment | 关联评论 |
-| is_read | BooleanField | 是否已读 |
-| create_date | DateTimeField | 通知时间 |
-
-#### SystemNotification（系统通知）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| title | VARCHAR(50) | 通知标题 |
-| content | TEXT | 通知内容（HTML） |
-| get_p | M2M → Ouser | 收信人（多对多） |
-| is_read | BooleanField | 是否已读 |
-| create_date | DateTimeField | 推送时间 |
-
----
-
-### 2.4 其他重要实体（blog 应用）
-
-#### FriendLink（友情链接）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(50) | 网站名称 |
-| description | VARCHAR(100) | 网站描述 |
-| link | URLField | 友链地址 |
-| logo | ImageField | 网站 Logo（裁剪 120x120） |
-| is_active | BooleanField | 是否有效 |
-| is_show | BooleanField | 是否展示 |
-| not_show_reason | VARCHAR(50) | 禁用原因 |
-| create_date | DateTimeField | 创建时间 |
-
-#### Timeline（时间线）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| title | VARCHAR(100) | 标题 |
-| content | TEXT | 主要内容 |
-| side | CHAR(1) | 位置：L（左）/ R（右） |
-| star_num | IntegerField | 重要性：1-5 星 |
-| icon | VARCHAR(50) | Font Awesome 图标类名 |
-| icon_color | VARCHAR(20) | 图标颜色 |
-| update_date | DateTimeField | 更新时间 |
-
-#### PageView（单页面浏览量）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| url | VARCHAR(255) (unique) | 页面地址 |
-| name | VARCHAR(255) | 页面名称 |
-| views | IntegerField | 浏览量 |
-| is_compute | BooleanField | 是否计入总量统计 |
-
-#### ArticleView（每日访问统计快照）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| date | VARCHAR(10) (unique) | 统计日期（格式 YYYYMMDD） |
-| body | TEXT (JSON) | 统计数据（总量/文章/页面/每小时分布） |
-
-#### FeedHub（RSS 源聚合）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(50) (unique) | 源名称 |
-| url | VARCHAR(255) | Feed 地址 |
-| icon | TEXT | 图标（Base64 或 URL） |
-| is_active | BooleanField | 是否采集 |
-| data | TEXT (JSON) | 采集到的 feed 数据 |
-| sort_order | IntegerField | 排序 |
-
-#### SiteConfig（网站配置 - 单例模式）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| config_data | TEXT (JSON) | 全站配置（覆盖 settings.py 默认值） |
-
-#### Note（便签笔记）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| title | VARCHAR(200) | 标题 |
-| content | TEXT | 内容 |
-| tags | VARCHAR(200) | 标签（逗号分隔） |
-| is_publish | BooleanField | 是否发布 |
-
-#### Fitness（健身数据）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| location | VARCHAR(50) | 位置 |
-| run_date | DateTimeField | 跑步时间 |
-| distance | FloatField | 距离（公里） |
-| training_duration | VARCHAR(7) | 训练时长 |
-| average_pace | VARCHAR(7) | 平均配速 |
-| average_heart_rate | IntegerField | 平均心率 |
-| average_cadence | IntegerField | 平均步频 |
-| five_pace / five_heart_rate / five_power / five_cadence | VARCHAR(50) | 5 段分段数据 |
-| heart_rate | VARCHAR(50) | 心率区间分布 |
-
-#### Project（个人项目）
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| name | VARCHAR(50) | 项目名称 |
-| description | VARCHAR(250) | 项目描述 |
-| link | URLField | 跳转地址 |
-| cover_image | ImageField | 封面图 |
-| sort_order | IntegerField | 排序 |
-
-#### 辅助模型
-| 模型 | 说明 |
+| 文件 | 内容 |
 |------|------|
-| Carousel | 首页轮播图（number/排序, img_url, url） |
-| Silian | 死链记录（badurl, remark） |
-| AboutBlog | About 页面内容（body - Markdown） |
-| MenuLink | 导航栏外链（name/icon/link/sort_order） |
+| `001_init.sql` | 初始表结构、索引、FTS5 虚拟表与同步触发器 |
+| `002_drop_keywords.sql` | 移除 `article_keywords`、`keywords` 表 |
+| `003_drop_projects.sql` | 移除 `projects` 表 |
+| `004_analytics.sql` | 新增 `page_daily_views`、`daily_visitors`、`visit_hourly` 统计表 |
+| `005_drop_subject_status.sql` | 移除 `subjects.status` 字段 |
+| `006_drop_carousels.sql` | 移除 `carousels` 表 |
+| `007_normalize_menu_link_icons.sql` | 规范化 `menu_links.icon`（去除历史 `fa-` 前缀） |
 
 ---
 
-### 2.5 其他应用实体
+## 2. 实体关系总览
 
-#### TaskScript / EnvironmentVariable（easytask 应用）
-| 字段 | 类型 | 说明 |
+```
+users (1) ──< articles (author_id, ON DELETE SET NULL)
+categories (1) ──< articles
+topics (1) ──< articles (topic_id, ON DELETE SET NULL)
+subjects (1) ──< topics (ON DELETE CASCADE)
+articles >──< tags  via article_tags (双向 CASCADE)
+
+articles (1) ──< article_daily_views (ON DELETE CASCADE)
+独立统计表：page_daily_views、daily_visitors、visit_hourly
+单例表：about_blog、site_config
+独立配置：friend_links、menu_links、notes
+全文检索：articles_fts（虚表，content='articles'）
+```
+
+---
+
+## 3. 表结构
+
+### 3.1 `users` 管理员账号
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| username | TEXT | NOT NULL UNIQUE | 用户名 |
+| password_hash | TEXT | NOT NULL | bcrypt 哈希 |
+| is_superuser | INTEGER | NOT NULL DEFAULT 0 | 是否超级管理员 |
+| created_at | TEXT | NOT NULL | 创建时间（Asia/Shanghai） |
+
+### 3.2 `categories` 分类
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| name | TEXT | NOT NULL | 分类名称 |
+| slug | TEXT | NOT NULL UNIQUE | URL 标识 |
+| description | TEXT | NOT NULL DEFAULT '' | 描述 |
+| created_at / updated_at | TEXT | NOT NULL | 时间 |
+
+### 3.3 `tags` 标签
+
+字段同 `categories`：`id`、`name`、`slug`（UNIQUE）、`description`、`created_at`、`updated_at`。
+
+### 3.4 `subjects` 专题
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键（对外 `/subject/<id>/`） |
+| name | TEXT | NOT NULL | 专题名称 |
+| description | TEXT | NOT NULL DEFAULT '' | 简介 |
+| sort_order | INTEGER | NOT NULL DEFAULT 99 | 排序值，越小越靠前 |
+| cover_image | TEXT | NOT NULL DEFAULT 'subject/default/default.png' | 封面图 |
+| created_at / updated_at | TEXT | NOT NULL | 时间 |
+
+> 原 `status` 字段已由迁移 005 删除。
+
+### 3.5 `topics` 主题
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| name | TEXT | NOT NULL | 主题名称 |
+| subject_id | INTEGER | NOT NULL REFERENCES subjects(id) ON DELETE CASCADE | 所属专题 |
+| sort_order | INTEGER | NOT NULL DEFAULT 99 | 排序值 |
+| created_at / updated_at | TEXT | NOT NULL | 时间 |
+
+索引：`idx_topics_subject(subject_id, sort_order)`。
+
+### 3.6 `articles` 文章
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| author_id | INTEGER | REFERENCES users(id) ON DELETE SET NULL | 作者 |
+| title | TEXT | NOT NULL | 标题 |
+| summary | TEXT | NOT NULL DEFAULT '' | 摘要（留空时由正文提取） |
+| body | TEXT | NOT NULL | Markdown 正文 |
+| img_link | TEXT | NOT NULL DEFAULT 'article/default/default.png' | 封面图路径/URL（约定 5:3） |
+| created_at / updated_at | TEXT | NOT NULL | 时间（首次发布时刷新 created_at） |
+| views | INTEGER | NOT NULL DEFAULT 0 | 累计阅读量（统计批次异步累加） |
+| slug | TEXT | NOT NULL UNIQUE | URL 标识 |
+| is_top | INTEGER | NOT NULL DEFAULT 0 | 是否置顶 |
+| is_publish | INTEGER | NOT NULL DEFAULT 1 | 是否发布（0 草稿） |
+| category_id | INTEGER | NOT NULL REFERENCES categories(id) ON DELETE RESTRICT | 分类 |
+| topic_id | INTEGER | REFERENCES topics(id) ON DELETE SET NULL | 所属主题（专题文章） |
+| topic_order | INTEGER | 可空 | 专题内排序 |
+| topic_short_title | TEXT | 可空 | 专题内短标题 |
+
+索引：`idx_articles_publish_created(is_publish, is_top, created_at)`、`idx_articles_category(category_id)`、`idx_articles_topic(topic_id)`。
+
+### 3.7 `article_tags` 文章标签关联
+
+| 字段 | 类型 | 约束 |
 |------|------|------|
-| name | VARCHAR(255) (unique) | 脚本名称 |
-| script | TEXT | Python/Shell 代码 |
-| script_type | CHAR(10) | python / shell |
-| — | — | — |
-| key | VARCHAR(255) (unique) | 环境变量名 |
-| value | TEXT | 环境变量值 |
+| article_id | INTEGER | NOT NULL REFERENCES articles(id) ON DELETE CASCADE |
+| tag_id | INTEGER | NOT NULL REFERENCES tags(id) ON DELETE CASCADE |
 
----
+联合主键 `(article_id, tag_id)`；索引 `idx_article_tags_tag(tag_id)`。
 
-### 2.6 脚本分享（scripts 应用）
+### 3.8 `notes` 便签笔记
 
-#### Script（脚本）
-| 字段 | 类型 | 说明 |
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| title | TEXT | NOT NULL | 标题 |
+| content | TEXT | NOT NULL | Markdown 内容 |
+| tags | TEXT | NOT NULL DEFAULT '' | 英文逗号分隔标签 |
+| is_publish | INTEGER | NOT NULL DEFAULT 1 | 是否发布 |
+| created_at / updated_at | TEXT | NOT NULL | 时间 |
+
+### 3.9 `friend_links` 友情链接
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| name | TEXT | NOT NULL | 站点名称 |
+| description | TEXT | NOT NULL DEFAULT '' | 描述 |
+| link | TEXT | NOT NULL | 站点链接 |
+| logo | TEXT | NOT NULL DEFAULT 'friend/default/default.png' | Logo |
+| created_at | TEXT | NOT NULL | 创建时间 |
+| is_active | INTEGER | NOT NULL DEFAULT 1 | 是否启用（在线申请写入 0 待审核） |
+| is_show | INTEGER | NOT NULL DEFAULT 1 | 是否正常展示（0 为隐藏/失联） |
+| not_show_reason | TEXT | NOT NULL DEFAULT '' | 隐藏原因 |
+
+### 3.10 `about_blog` 关于页面
+
+| 字段 | 类型 | 约束 |
 |------|------|------|
-| title | VARCHAR(150) | 标题 |
-| slug | SlugField (unique) | URL 标识符 |
-| description | TEXT | 说明文档（Markdown） |
-| code | TEXT | 脚本代码 |
-| script_type | CHAR(10) | 脚本类型：shell / python |
-| filename | VARCHAR(100) | 下载文件名（如 install-docker.sh） |
-| run_cmd | VARCHAR(500) | 下载后的执行命令 |
-| is_publish | BooleanField | 是否发布（仅已发布可通过公开端点下载） |
-| create_date | DateTimeField | 创建时间 |
-| update_date | DateTimeField | 修改时间 |
+| id | INTEGER | PK AUTOINCREMENT |
+| body | TEXT | NOT NULL（Markdown） |
+| created_at / updated_at | TEXT | NOT NULL |
 
-**说明**：Script 为独立实体，无外键关联。通过 `full_command` 属性动态拼接 `curl -o {filename} {raw_url} && {run_cmd}` 一键命令。公开下载端点仅返回 `is_publish=True` 的脚本内容。
+### 3.11 `site_config` 站点配置单例
+
+| 字段 | 类型 | 约束 |
+|------|------|------|
+| id | INTEGER | PK CHECK (id = 1) |
+| config_data | TEXT | NOT NULL（JSON 对象字符串） |
+
+### 3.12 `menu_links` 个人外链
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 主键 |
+| name | TEXT | NOT NULL | 名称 |
+| icon | TEXT | NOT NULL DEFAULT '' | 图标键（Ant Design 图标映射名，如 github/link/global/code/home/book/star/cloud/tool） |
+| link | TEXT | NOT NULL DEFAULT '' | 跳转链接 |
+| title | TEXT | NOT NULL DEFAULT '' | 悬停提示 |
+| active | INTEGER | NOT NULL DEFAULT 1 | 是否启用 |
+| sort_order | INTEGER | NOT NULL DEFAULT 99 | 排序值 |
+
+### 3.13 访问统计表
+
+| 表 | 字段 | 主键/索引 | 说明 |
+|----|------|-----------|------|
+| `article_daily_views` | `date TEXT`, `article_id INTEGER REFERENCES articles(id) ON DELETE CASCADE`, `views INTEGER NOT NULL DEFAULT 0` | PK `(date, article_id)` | 每日文章阅读数（昨日热榜与区间统计） |
+| `page_daily_views` | `date TEXT`, `page TEXT`, `views INTEGER NOT NULL DEFAULT 0` | PK `(date, page)`；索引 `idx_page_daily_views_date(date)` | 每日页面浏览量（按归一化页面键） |
+| `daily_visitors` | `date TEXT`, `visitor_id TEXT` | PK `(date, visitor_id)`；索引 `idx_daily_visitors_date(date)` | 每日独立访客（UV 去重） |
+| `visit_hourly` | `date TEXT`, `hour INTEGER`, `views INTEGER NOT NULL DEFAULT 0` | PK `(date, hour)` | 每小时 PV（文章 + 页面） |
+
+> 统计写入由后台 worker 按 500ms / 128 条事件批量聚合并单事务提交；日期与小时均为 Asia/Shanghai 时区。
+
+### 3.14 `articles_fts` 全文检索
+
+```sql
+CREATE VIRTUAL TABLE articles_fts USING fts5(
+    title, body, summary,
+    content='articles', content_rowid='id',
+    tokenize='trigram'
+);
+```
+
+触发器 `articles_fts_ai`（INSERT）、`articles_fts_ad`（DELETE）、`articles_fts_au`（UPDATE OF title, body, summary）保持索引与 `articles` 同步。
 
 ---
 
-## 3. 关键数据库设计决策
+## 4. 数据迁移
 
-### 3.1 不使用外键时区（USE_TZ = False）
-所有时间存储为本地时间（Asia/Shanghai），避免 MySQL 时区转换问题。
-
-### 3.2 utf8mb4 字符集
-数据库连接使用 `utf8mb4` 编码，支持 emoji 等 4 字节 Unicode 字符。
-
-### 3.3 ArticleView 使用 JSON 存储每日统计
-每日访问统计数据以 JSON 格式存储在 `body` 字段中，包含：
-- `total_views_num` / `article_views_num` / `page_views_num`：总量统计
-- `article_views`：每篇文章浏览量字典 `{article_id: views}`
-- `page_views`：每个页面浏览量字典 `{url: views}`
-- `article_every_hours` / `page_every_hours`：每小时访问量 `{"00": N, "01": N, ...}`
-
-### 3.4 SiteConfig 单例模式
-`SiteConfig` 的 `save()` 方法强制仅允许一条记录存在，存储全站配置 JSON，作为 `settings.py` 环境变量配置的运行时替代方案。
-
-### 3.5 MonitorServer 加密凭证
-`username` / `password` / `push_url` 通过 AES 加密后存储在 `secret_value` 中，`secret_key` 为自动生成的 32 位随机密钥。
-
-### 3.6 评论模型使用抽象基类
-`Comment` 为抽象基类，`ArticleComment` 继承并添加 `belong`（FK→Article）关系，便于扩展（如未来添加其他类型的评论）。
-
-| — | 2026-07-24 | 根据 commit 2ca6b0b 更新：新增 2.6 Script 实体定义（scripts 应用） |
+旧数据导入脚本 `tools/import_legacy_mysql.py`：通过 `mysql --batch --raw` 读取旧库并写入 SQLite，仅导入保留数据（文章、分类、标签、专题、主题、文章标签、便签、友链、关于页、站点配置、个人外链），保留原 ID/slug/时间/阅读量/发布状态；导入后重建 FTS 索引。旧评论、用户、工具、项目、轮播、关键词等不导入。

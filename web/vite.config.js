@@ -18,5 +18,15 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     assetsDir: 'assets',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('@ant-design/icons-vue') || id.includes('@ant-design/icons-svg')) return 'icons'
+          if (id.includes('/vue/') || id.includes('@vue/') || id.includes('/vue-router/')) return 'vue'
+          return 'vendor'
+        },
+      },
+    },
   },
 })

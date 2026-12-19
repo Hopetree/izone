@@ -1,37 +1,54 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import ProtectedRoute from './components/ProtectedRoute'
-import AdminLayout from './layout/AdminLayout'
-import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
-import Articles from './pages/Articles'
-import ArticleEdit from './pages/ArticleEdit'
-import CrudPage from './pages/CrudPage'
-import AboutPage from './pages/AboutPage'
-import SiteConfig from './pages/SiteConfig'
+import { Spin } from 'antd'
 import { crudConfigs } from './crudConfigs'
+
+const ProtectedRoute = lazy(() => import('./components/ProtectedRoute'))
+const AdminLayout = lazy(() => import('./layout/AdminLayout'))
+const Login = lazy(() => import('./pages/Login'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Articles = lazy(() => import('./pages/Articles'))
+const ArticleEdit = lazy(() => import('./pages/ArticleEdit'))
+const CrudPage = lazy(() => import('./pages/CrudPage'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
+const SiteConfig = lazy(() => import('./pages/SiteConfig'))
+const ApiDocs = lazy(() => import('./pages/ApiDocs'))
+const McpDocs = lazy(() => import('./pages/McpDocs'))
+
+function PageFallback() {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'center', padding: '80px 0', minHeight: 240 }}>
+      <Spin size="large" />
+    </div>
+  )
+}
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AdminLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="articles" element={<Articles />} />
-          <Route path="articles/new" element={<ArticleEdit />} />
-          <Route path="articles/:id/edit" element={<ArticleEdit />} />
-          {Object.keys(crudConfigs).map((key) => (
-            <Route
-              key={key}
-              path={key.replace(/_/g, '-')}
-              element={<CrudPage configKey={key} />}
-            />
-          ))}
-          <Route path="about" element={<AboutPage />} />
-          <Route path="site-config" element={<SiteConfig />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="articles" element={<Articles />} />
+            <Route path="articles/new" element={<ArticleEdit />} />
+            <Route path="articles/:id/edit" element={<ArticleEdit />} />
+            {Object.keys(crudConfigs).map((key) => (
+              <Route
+                key={key}
+                path={key.replace(/_/g, '-')}
+                element={<CrudPage configKey={key} />}
+              />
+            ))}
+            <Route path="about" element={<AboutPage />} />
+            <Route path="site-config" element={<SiteConfig />} />
+            <Route path="api-docs" element={<ApiDocs />} />
+            <Route path="mcp-docs" element={<McpDocs />} />
+          </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }

@@ -274,7 +274,7 @@ func (s *Store) ListArticles(p ListParams) (PageResult[ArticleCard], error) {
 	}
 	offset := (page - 1) * pageSize
 	listArgs := append(append([]any{}, args...), pageSize, offset)
-	q := articleCardSelect + ` WHERE ` + whereSQL + ` ORDER BY ` + order + ` LIMIT ? OFFSET ?`
+	q := articleCardSelect + join + ` WHERE ` + whereSQL + ` ORDER BY ` + order + ` LIMIT ? OFFSET ?`
 	rows, err := s.DB.Query(q, listArgs...)
 	if err != nil {
 		return PageResult[ArticleCard]{}, err
@@ -500,32 +500,6 @@ func (s *Store) fillArticleNavigation(a *ArticleDetail) error {
 		return err
 	}
 	return nil
-}
-
-// IncrementArticleViews increases total views, today's counter, visitor UV and hourly traffic.
-func (s *Store) IncrementArticleViews(id int64, visitor string) (bool, error) {
-	res, err := s.DB.Exec(`UPDATE articles SET views = views + 1 WHERE id = ?`, id)
-	if err != nil {
-		return false, err
-	}
-	affected, _ := res.RowsAffected()
-	if affected == 0 {
-		return false, nil
-	}
-	now := NowDateTime()
-	date := now.Format("2006-01-02")
-	if _, err = s.DB.Exec(`INSERT INTO article_daily_views(date, article_id, views) VALUES (?, ?, 1)
-		ON CONFLICT(date, article_id) DO UPDATE SET views = views + 1`, date, id); err != nil {
-		return true, err
-	}
-	if visitor != "" {
-		if _, err = s.DB.Exec(`INSERT OR IGNORE INTO daily_visitors(date, visitor_id) VALUES (?, ?)`, date, visitor); err != nil {
-			return true, err
-		}
-	}
-	_, err = s.DB.Exec(`INSERT INTO visit_hourly(date, hour, views) VALUES (?, ?, 1)
-		ON CONFLICT(date, hour) DO UPDATE SET views = views + 1`, date, now.Hour())
-	return true, err
 }
 
 // HotArticles returns yesterday's most read articles.

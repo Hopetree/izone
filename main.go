@@ -1,11 +1,15 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"errors"
 	"io/fs"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/Hopetree/izone/internal/config"
@@ -46,16 +50,38 @@ func main() {
 		log.Fatalf("embedded admin dist: %v", err)
 	}
 
-	srv := &http.Server{
+	srv := server.New(cfg, st, webFS, adminFS)
+	httpSrv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           server.New(cfg, st, webFS, adminFS).Handler(),
+		Handler:           srv.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	log.Printf("izone (Go + SQLite) listening on %s", cfg.Addr)
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("server error: %v", err)
+
+	errCh := make(chan error, 1)
+	go func() {
+		log.Printf("izone (Go + SQLite) listening on %s", cfg.Addr)
+		errCh <- httpSrv.ListenAndServe()
+	}()
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+
+	select {
+	case sig := <-sigCh:
+		log.Printf("收到信号 %s，正在关闭服务...", sig)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := httpSrv.Shutdown(ctx); err != nil {
+			log.Printf("关闭 HTTP 服务失败: %v", err)
+		}
+		srv.Close()
+	case err := <-errCh:
+		srv.Close()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("server error: %v", err)
+		}
 	}
 }

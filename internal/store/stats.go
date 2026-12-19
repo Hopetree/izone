@@ -1,5 +1,10 @@
 package store
 
+import (
+	"database/sql"
+	"time"
+)
+
 type StatsSummary struct {
 	PV           int `json:"pv"`
 	UV           int `json:"uv"`
@@ -44,40 +49,103 @@ type StatsOverview struct {
 	HourlyYesterday   []int            `json:"hourly_yesterday"`
 }
 
-// RecordPageView records a non-article page visit for today.
-func (s *Store) RecordPageView(page, visitorID string) error {
-	now := NowDateTime()
-	date := now.Format("2006-01-02")
-	hour := now.Hour()
-	if _, err := s.DB.Exec(`INSERT INTO page_daily_views(date, page, views) VALUES (?, ?, 1)
-		ON CONFLICT(date, page) DO UPDATE SET views = views + 1`, date, page); err != nil {
-		return err
-	}
-	if visitorID != "" {
-		if _, err := s.DB.Exec(`INSERT OR IGNORE INTO daily_visitors(date, visitor_id) VALUES (?, ?)`, date, visitorID); err != nil {
-			return err
-		}
-	}
-	_, err := s.DB.Exec(`INSERT INTO visit_hourly(date, hour, views) VALUES (?, ?, 1)
-		ON CONFLICT(date, hour) DO UPDATE SET views = views + 1`, date, hour)
-	return err
+// AnalyticsEvent is a validated page/article view event produced by the HTTP
+// layer and persisted asynchronously in batches.
+type AnalyticsEvent struct {
+	Kind      string // "article" or "page"
+	ArticleID int64
+	Page      string
+	VisitorID string
+	At        time.Time
 }
 
-// RecordVisitorDay marks a visitor active today.
-func (s *Store) RecordVisitorDay(visitorID string) error {
-	if visitorID == "" {
+// RecordAnalyticsBatch persists a batch of view events in a single transaction.
+// Events are aggregated first so a burst of views only updates each counter once.
+func (s *Store) RecordAnalyticsBatch(events []AnalyticsEvent) error {
+	if len(events) == 0 {
 		return nil
 	}
-	_, err := s.DB.Exec(`INSERT OR IGNORE INTO daily_visitors(date, visitor_id) VALUES (?, ?)`, NowDate(), visitorID)
-	return err
-}
-
-// IncrementHourly increments today's hourly page view counter.
-func (s *Store) IncrementHourly() error {
-	now := NowDateTime()
-	_, err := s.DB.Exec(`INSERT INTO visit_hourly(date, hour, views) VALUES (?, ?, 1)
-		ON CONFLICT(date, hour) DO UPDATE SET views = views + 1`, now.Format("2006-01-02"), now.Hour())
-	return err
+	type articleDayKey struct {
+		date string
+		id   int64
+	}
+	type pageDayKey struct {
+		date string
+		page string
+	}
+	type hourKey struct {
+		date string
+		hour int
+	}
+	type visitorDayKey struct {
+		date      string
+		visitorID string
+	}
+	return s.withTx(func(tx *sql.Tx) error {
+		articleCounts := map[int64]int{}
+		articleDaily := map[articleDayKey]int{}
+		pageDaily := map[pageDayKey]int{}
+		hourly := map[hourKey]int{}
+		visitors := map[visitorDayKey]struct{}{}
+		for _, ev := range events {
+			at := ev.At
+			if at.IsZero() {
+				at = NowDateTime()
+			} else {
+				at = at.In(shanghai)
+			}
+			date := at.Format("2006-01-02")
+			hour := at.Hour()
+			switch ev.Kind {
+			case "article":
+				if ev.ArticleID <= 0 {
+					continue
+				}
+				articleCounts[ev.ArticleID]++
+				articleDaily[articleDayKey{date: date, id: ev.ArticleID}]++
+			case "page":
+				if ev.Page == "" {
+					continue
+				}
+				pageDaily[pageDayKey{date: date, page: ev.Page}]++
+			default:
+				continue
+			}
+			hourly[hourKey{date: date, hour: hour}]++
+			if ev.VisitorID != "" {
+				visitors[visitorDayKey{date: date, visitorID: ev.VisitorID}] = struct{}{}
+			}
+		}
+		for id, count := range articleCounts {
+			if _, err := tx.Exec(`UPDATE articles SET views = views + ? WHERE id = ?`, count, id); err != nil {
+				return err
+			}
+		}
+		for k, count := range articleDaily {
+			if _, err := tx.Exec(`INSERT INTO article_daily_views(date, article_id, views) VALUES (?, ?, ?)
+				ON CONFLICT(date, article_id) DO UPDATE SET views = views + excluded.views`, k.date, k.id, count); err != nil {
+				return err
+			}
+		}
+		for k, count := range pageDaily {
+			if _, err := tx.Exec(`INSERT INTO page_daily_views(date, page, views) VALUES (?, ?, ?)
+				ON CONFLICT(date, page) DO UPDATE SET views = views + excluded.views`, k.date, k.page, count); err != nil {
+				return err
+			}
+		}
+		for k, count := range hourly {
+			if _, err := tx.Exec(`INSERT INTO visit_hourly(date, hour, views) VALUES (?, ?, ?)
+				ON CONFLICT(date, hour) DO UPDATE SET views = views + excluded.views`, k.date, k.hour, count); err != nil {
+				return err
+			}
+		}
+		for k := range visitors {
+			if _, err := tx.Exec(`INSERT OR IGNORE INTO daily_visitors(date, visitor_id) VALUES (?, ?)`, k.date, k.visitorID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // StatsOverview aggregates visit statistics for the admin dashboard.
@@ -166,9 +234,11 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 		st := StatsSummary{PV: av + pv, UV: uvByDate[d], ArticleViews: av, PageViews: pv}
 		out.Daily = append(out.Daily, DailyStat{Date: d, PV: st.PV, UV: st.UV, ArticleViews: st.ArticleViews, PageViews: st.PageViews})
 		out.Range.PV += st.PV
-		out.Range.UV += st.UV
 		out.Range.ArticleViews += st.ArticleViews
 		out.Range.PageViews += st.PageViews
+	}
+	if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`, startDate, today).Scan(&out.Range.UV); err != nil {
+		return nil, err
 	}
 
 	// Totals across all time.

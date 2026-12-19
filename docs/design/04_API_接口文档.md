@@ -1,471 +1,210 @@
 # API 接口文档
 
 > **项目名称**：izone（TendCode 个人博客）
-> **最后更新**：2026-06-25
+> **版本**：Go + SQLite 重构版（v2.0）
+> **最后更新**：2026-12-19
+
+管理后台内也提供实时文档页面：`/admin/api-docs`（接口文档）与 `/admin/mcp-docs`（MCP 对接），数据分别来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，本文档与代码保持同步。
 
 ---
 
-## 1. 概述
+## 1. 通用约定
 
-izone 的 API 以散落在各应用中的视图函数形式提供，返回 JSON 响应。大部分写操作接口要求 AJAX 请求方式。
-
----
-
-## 2. Blog 应用 API
-
-挂载于根路径 `/`。
-
-### 2.1 更新文章
-
-```
-POST /article-update/
-```
-
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | POST（AJAX） |
-| 鉴权 | 作者本人或超级管理员 |
-| Content-Type | `application/x-www-form-urlencoded` |
-
-**请求参数**：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| article_slug | string | 是 | 文章 slug 标识 |
-| article_body | string | 是 | 更新后的 Markdown 内容 |
-| article_img_link | string | 否 | 新的封面图地址 |
-| change_img_link_flag | string | 否 | 值为 `"true"` 时更新封面图 |
-
-**成功响应**：
-```json
-{
-  "message": "Success",
-  "code": 0,
-  "data": {
-    "callback": "/article/hello-world/"
-  }
-}
-```
+- **Base URL**：`{站点地址}/api/v1`（本地默认 `http://localhost:8000/api/v1`）。
+- **数据格式**：请求体与响应体均为 JSON（文件上传为 `multipart/form-data`）；错误响应统一为 `{ "error": "错误说明" }`。
+- **鉴权**：
+  - 公开接口无需认证；
+  - 管理接口通过 `POST /api/v1/admin/login` 登录，服务端返回 `Set-Cookie: izone_admin=...; HttpOnly; SameSite=Lax`（30 天有效，HTTPS 站点自动带 `Secure`），后续请求携带该 Cookie；
+  - 未登录或签名失效返回 HTTP 401。
+- **分页响应**：`{ "items": [], "total": 0, "page": 1, "page_size": 10, "pages": 0 }`。
 
 ---
 
-### 2.2 友链申请
+## 2. 公开接口
 
-```
-POST /friend/add/
-```
-
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | POST（AJAX） |
-| 鉴权 | 无需登录 |
-
-**请求参数**：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| name | string | 是 | 网站名称 |
-| description | string | 否 | 网站描述 |
-| link | string | 是 | 友链地址（完整 URL） |
-
-**成功响应**：
-```json
-{
-  "code": 0,
-  "data": { "id": 1 },
-  "message": "",
-  "error": ""
-}
-```
-
-提交后 `is_active=False`, `is_show=True`，等待管理员审核。
-
----
-
-### 2.3 笔记列表
-
-```
-GET /api/notes/
-```
-
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | GET |
-| 鉴权 | 无需登录 |
-
-**响应**（JSON 数组）：
-```json
-[
-  {
-    "title": "笔记标题",
-    "content": "笔记内容（Markdown）",
-    "tags": ["Python", "Django"]
-  }
-]
-```
-
-仅返回 `is_publish=True` 的笔记，按创建时间倒序排列。
-
----
-
-### 2.4 专题 JSON 数据
-
-```
-GET /vitepress/subjects/
-```
-
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | GET / POST |
-| 鉴权 | 无（CSRF exempt） |
-
-**响应**：
-```json
-{
-  "code": 0,
-  "error": "",
-  "data": [
-    {
-      "name": "专题名称",
-      "description": "描述",
-      "pk": "1",
-      "items": [
-        {
-          "name": "主题名称",
-          "items": [
-            { "title": "文章标题", "slug": "article-slug" }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-返回所有专题的完整层级结构（Subject → Topic → Article）。
-
----
-
-### 2.5 Celery 任务管理
-
-```
-GET  /task/run/      # 查看定时任务列表（仅管理员）
-POST /task/execute/  # 手动触发 Celery 任务（仅管理员）
-```
-
-**execute 请求参数**：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| task_name | string | 是 | 任务名称（如 `easytask.tasks.update_cache`） |
-| args | JSON string | 否 | 位置参数，JSON 数组格式，默认 `"[]"` |
-| kwargs | JSON string | 否 | 关键字参数，JSON 对象格式，默认 `"{}"` |
-
-**成功响应**：
-```json
-{
-  "message": "Task executed",
-  "task_id": "uuid-string",
-  "task_status": "PENDING"
-}
-```
-
----
-
-## 3. Comment 应用 API
-
-挂载于 `/comment/`。
-
-### 3.1 提交评论
-
-```
-POST /comment/add/
-```
-
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | POST（AJAX） |
-| 鉴权 | 需要登录 |
-
-**请求参数**：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| article_id | int | 是 | 文章 ID |
-| content | string | 是 | 评论内容（最大 1048 字符） |
-| rep_id | int | 否 | 回复的目标评论 ID（为空则为顶级评论） |
-
-**成功响应**：
-```json
-{ "msg": "评论提交成功！", "new_point": "#com-123" }
-```
-
-**错误响应**：
-```json
-{ "msg": "你的评论字数超过1048，无法保存。" }
-```
-
----
-
-### 3.2 通知管理
-
-```
-POST /comment/notification/mark-to-read/    # 标记已读
-POST /comment/notification/mark-to-delete/  # 删除通知
-```
-
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | POST（AJAX） |
-| 鉴权 | 需要登录 |
-
-**请求参数**：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| id | int | 是 | 通知 ID |
-| tag | string | 是 | 通知类型：`"comment"` 或 `"system"` |
-
-**成功响应**：
-```json
-{ "msg": "mark success", "code": 0 }
-```
-
----
-
-## 4. Flow 应用 API
-
-挂载于 `/flow/`。
+### 2.1 站点信息
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/flow/api/processes/` | 流程图列表 |
-| POST | `/flow/api/processes/create/` | 创建流程图 |
-| GET | `/flow/api/processes/<id>/` | 流程图详情 |
-| POST | `/flow/api/processes/<id>/update/` | 更新流程图 |
-| POST | `/flow/api/processes/<id>/delete/` | 删除流程图 |
+| GET | `/site/config` | 获取合并默认值后的站点配置（名称、标题、SEO、备案、建站天数、站点地址等） |
+| GET | `/site/sidebar` | 获取侧边栏聚合数据：统计、分类、标签、昨日热榜 |
+| GET | `/menu-links` | 获取启用的个人外链 |
+| GET | `/about` | 获取关于页面渲染后的 HTML 与更新时间 |
 
-**流程图 JSON 结构**：
-```json
-{
-  "id": 1,
-  "name": "流程名称",
-  "description": "描述",
-  "data": { "nodes": [...], "edges": [...] }
-}
-```
+### 2.2 文章与搜索
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/articles` | 文章分页列表。查询参数：`page`、`page_size`（最大 200）、`sort`（`top` 默认 / `time` / `views` / `hot`）、`category_id`、`tag_id`、`subject_id`、`topic_id` |
+| GET | `/articles/{slug}` | 文章详情：卡片字段、`body_html`、`toc`、`has_mermaid`、`prev`/`next`、`subject_tree`；`?track=1` 时统计阅读量 |
+| GET | `/archive` | 归档文章分页列表（`page`、`page_size`，默认 50） |
+| GET | `/search` | 站内搜索，参数 `q`、`page`、`page_size`；返回带高亮摘要的文章列表 |
+
+### 2.3 分类、标签与专题
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/categories` | 有已发布文章的分类及数量 |
+| GET | `/categories/{slug}` | 分类信息与分页文章（`page`、`page_size`、`sort=time|views`） |
+| GET | `/tags` | 标签分页列表（`page`、`page_size`，最大 500）及文章数 |
+| GET | `/tags/{slug}` | 标签信息与分页文章（`page`、`page_size`、`sort=time|views`） |
+| GET | `/subjects` | 专题分页列表及文章数量 |
+| GET | `/subjects/{id}` | 专题信息与按主题分组的文章目录树 |
+| GET | `/topics` | 主题列表，可按 `subject_id` 筛选 |
+
+### 2.4 便签、友链与访问统计
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/notes` | 已发布便签列表（含渲染 HTML 与标签） |
+| GET | `/friend-links` | 返回展示中友链 `items` 与隐藏/失联友链 `hidden` |
+| POST | `/friend-links/apply` | 提交友链申请：`{ "name", "description", "link" }` |
+| POST | `/stats/pageview` | 上报非文章页面访问：`{ "path": "/archive/" }`；服务端去重后异步批量写入 |
+
+### 2.5 非 `/api` 公开路由
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/feed/` | RSS 2.0 订阅 |
+| GET | `/sitemap.xml` | 站点地图 |
+| GET | `/robots.txt` | 爬虫规则 |
+| GET | `/evolution/{slug}/` | 返回模型进化史单文件 HTML 作品（CSP sandbox 隔离） |
+| GET | `/media/*`、`/cdn/*` | 媒体文件访问 |
 
 ---
 
-## 6. DRF REST API
+## 3. 管理接口（管理员 Cookie）
 
-条件启用（`API_FLAG=True`，默认关闭），由 Django REST Framework DefaultRouter 提供标准 RESTful 接口。挂载于 `/openapi/v1/`。
+### 3.1 登录与总览
 
-### 6.1 文章
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/admin/login` | 登录：`{ "username", "password" }`，写入 Cookie |
+| POST | `/admin/logout` | 退出登录，清除 Cookie |
+| GET | `/admin/me` | 当前管理员信息 |
+| GET | `/admin/dashboard` | 内容统计：文章、草稿、分类、标签、专题、便签、友链 |
+| GET | `/admin/stats/overview?days=14` | 访问统计概览（`days` 1-90）：今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、文章阅读、页面浏览、每日明细、页面分布、热门文章、今日/昨日小时分布 |
 
-```
-GET    /openapi/v1/articles/         # 文章列表
-POST   /openapi/v1/articles/         # 创建文章
-GET    /openapi/v1/articles/{id}/    # 文章详情
-PUT    /openapi/v1/articles/{id}/    # 全量更新
-PATCH  /openapi/v1/articles/{id}/    # 部分更新
-DELETE /openapi/v1/articles/{id}/    # 删除文章
-```
+### 3.2 文档与内容工具
 
-| 项目 | 说明 |
-|------|------|
-| 权限 | `IsAdminUser`（全部操作需管理员） |
-| 认证 | BasicAuth / SessionAuth |
-| 过滤 | 仅返回 `is_publish=True` 的文章 |
-| 列表载荷 | 列表接口（`GET /articles/`）用 `ArticleListSerializer`，**不返回 `body`**；详情与创建/更新用 `ArticleSerializer`，返回完整字段（含 `body`） |
-| 查询优化 | 列表与详情均 `select_related(author, category, topic__subject)` + `prefetch_related(tags, keywords)`，避免逐条回库 |
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/docs/api` | 接口文档元数据（分类、端点、参数说明） |
+| GET | `/admin/docs/mcp` | MCP 文档元数据（连接信息、分类工具列表与输入 Schema） |
+| POST | `/admin/markdown/preview` | Markdown 渲染预览：`{ "body": "..." }` → `{ html, toc, has_mermaid }` |
+| POST | `/admin/upload` | 上传图片（multipart 字段 `file` 或 `image`；png/jpg/jpeg/gif/webp/ico，≤20MB）→ `{ url, path }` |
 
-`ArticleSerializer` 嵌套了 `CategorySerializer`（分类详情）和 `TagSerializer`（标签列表），keywords 以 `SlugRelatedField` 展示名称数组。
+### 3.3 文章管理
 
-> **注意**：列表接口的响应中**没有 `body` 字段**。需要正文请调用详情接口 `GET /articles/{id}/`。
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/articles` | 分页筛选：`page`、`page_size`、`q`、`category_id`、`status=published|draft`、`sort`（`id_asc`、`views_desc`、`updated_at_desc`、`created_at_desc` 等） |
+| POST | `/admin/articles` | 创建文章。字段：`title`、`body`、`category_id`、`slug`、`summary`、`img_link`、`is_top`、`is_publish`、`tag_ids`、`topic_id`、`topic_order`、`topic_short_title` |
+| GET | `/admin/articles/{id}` | 获取原始字段（编辑用） |
+| PUT | `/admin/articles/{id}` | 更新文章（字段同创建） |
+| DELETE | `/admin/articles/{id}` | 删除文章 |
 
-### 6.2 标签
+### 3.4 分类与标签管理
 
-```
-GET    /openapi/v1/tags/
-POST   /openapi/v1/tags/
-GET    /openapi/v1/tags/{id}/
-PUT    /openapi/v1/tags/{id}/
-PATCH  /openapi/v1/tags/{id}/
-DELETE /openapi/v1/tags/{id}/
-```
+| 资源 | 方法 | 路径 | 说明 |
+|------|------|------|------|
+| 分类 | GET/POST | `/admin/categories` | 列表 / 创建（`name`、`slug`、`description`） |
+| 分类 | GET/PUT/DELETE | `/admin/categories/{id}` | 详情 / 更新 / 删除 |
+| 标签 | GET/POST | `/admin/tags` | 列表 / 创建（`name`、`slug`、`description`） |
+| 标签 | GET/PUT/DELETE | `/admin/tags/{id}` | 详情 / 更新 / 删除 |
 
-权限：`DjangoModelPermissionsOrAnonReadOnly`（读公开，写需模型权限）。
+### 3.5 专题与主题管理
 
-### 6.3 分类
+| 资源 | 方法 | 路径 | 说明 |
+|------|------|------|------|
+| 专题 | GET/POST | `/admin/subjects` | 列表 / 创建（`name`、`description`、`sort_order`、`cover_image`） |
+| 专题 | GET/PUT/DELETE | `/admin/subjects/{id}` | 详情 / 更新 / 删除 |
+| 主题 | GET/POST | `/admin/topics` | 列表（可选 `subject_id`）/ 创建（`name`、`subject_id`、`sort_order`） |
+| 主题 | GET/PUT/DELETE | `/admin/topics/{id}` | 详情 / 更新 / 删除 |
 
-```
-GET    /openapi/v1/categorys/
-POST   /openapi/v1/categorys/
-GET    /openapi/v1/categorys/{id}/
-PUT    /openapi/v1/categorys/{id}/
-PATCH  /openapi/v1/categorys/{id}/
-DELETE /openapi/v1/categorys/{id}/
-```
+### 3.6 便签与链接管理
 
-权限：`DjangoModelPermissionsOrAnonReadOnly`。
+| 资源 | 方法 | 路径 | 说明 |
+|------|------|------|------|
+| 便签 | GET/POST | `/admin/notes` | 列表 / 创建（`title`、`content`、`tags`、`is_publish`） |
+| 便签 | GET/PUT/DELETE | `/admin/notes/{id}` | 详情 / 更新 / 删除 |
+| 友链 | GET/POST | `/admin/friend-links` | 列表 / 创建（`name`、`description`、`link`、`logo`、`is_active`、`is_show`、`not_show_reason`） |
+| 友链 | GET/PUT/DELETE | `/admin/friend-links/{id}` | 详情 / 更新 / 删除 |
+| 个人外链 | GET/POST | `/admin/menu-links` | 列表 / 创建（`name`、`icon`、`link`、`title`、`active`、`sort_order`） |
+| 个人外链 | GET/PUT/DELETE | `/admin/menu-links/{id}` | 详情 / 更新 / 删除 |
 
-### 6.4 时间线
+### 3.7 站点设置
 
-```
-GET    /openapi/v1/timelines/
-POST   /openapi/v1/timelines/
-GET    /openapi/v1/timelines/{id}/
-PUT    /openapi/v1/timelines/{id}/
-PATCH  /openapi/v1/timelines/{id}/
-DELETE /openapi/v1/timelines/{id}/
-```
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/about` | 获取关于页面 Markdown 原文 |
+| PUT | `/admin/about` | 更新关于页面：`{ "body": "..." }` |
+| GET | `/admin/site-config` | 获取站点配置 |
+| PUT | `/admin/site-config` | 更新站点配置（自动忽略 `site_url`、`site_create_date_info` 等计算字段） |
 
-权限：`DjangoModelPermissionsOrAnonReadOnly`。
+---
 
-### 6.5 工具链接
+## 4. MCP 对接
 
-```
-GET    /openapi/v1/toollinks/
-POST   /openapi/v1/toollinks/
-GET    /openapi/v1/toollinks/{id}/
-PUT    /openapi/v1/toollinks/{id}/
-PATCH  /openapi/v1/toollinks/{id}/
-DELETE /openapi/v1/toollinks/{id}/
-```
+### 4.1 连接方式
 
-权限：`DjangoModelPermissionsOrAnonReadOnly`。序列化器嵌套 `ToolCategorySerializer`。
+- **端点**：`POST {站点地址}/mcp`（HTTP JSON-RPC 2.0，无 SSE；GET 返回 405）。
+- **认证**：
+  1. `Authorization: Bearer <IZONE_MCP_TOKEN>`（服务端设置 `IZONE_MCP_TOKEN` 环境变量后可用）；
+  2. `Cookie: izone_admin=<管理员登录 Cookie>`（与管理后台共享登录态）。
+- **协议版本**：支持 `2024-11-05`、`2025-03-26`、`2025-06-18`，服务端在 `initialize` 中协商返回。
+- **支持方法**：`initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`。
 
-### 6.6 导航网站
+客户端配置示例：
 
-```
-GET    /openapi/v1/navigation/
-POST   /openapi/v1/navigation/
-GET    /openapi/v1/navigation/{id}/
-PUT    /openapi/v1/navigation/{id}/
-PATCH  /openapi/v1/navigation/{id}/
-DELETE /openapi/v1/navigation/{id}/
-```
-
-权限：`DjangoModelPermissionsOrAnonReadOnly`。支持查询过滤 `?is_show=true` 或 `?is_show=false`。序列化器含 `menu` 只读字段。
-
-### 6.7 全局配置
-
-| 项目 | 配置值 |
-|------|--------|
-| 分页 | `LimitOffsetPagination`，每页 20 条 |
-| 全局默认权限 | `AllowAny` |
-| 启用条件 | 环境变量 `IZONE_API_FLAG=True` |
-
-### 6.8 Skill 脚本 API
-
-供 `izone-publish-script` 技能调用的专用接口，挂载于 `/openapi/v1/skill/scripts/`。
-
-#### 6.8.1 查询脚本
-
-```
-GET /openapi/v1/skill/scripts/?slug=<slug>
-```
-
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | GET |
-| 鉴权 | Token 认证（`Authorization: Token <token>`） |
-| 权限 | `IsAuthenticated` |
-
-**响应（脚本存在）**：
 ```json
 {
-  "success": true,
-  "exists": true,
-  "script": {
-    "id": 1,
-    "title": "脚本标题",
-    "slug": "script-slug",
-    "description": "Markdown 说明文档",
-    "code": "#!/bin/bash\n...",
-    "script_type": "shell",
-    "filename": "install-docker.sh",
-    "run_cmd": "sudo bash install-docker.sh",
-    "is_publish": false,
-    "create_date": "2026-07-24 12:00",
-    "update_date": "2026-07-24 12:00"
+  "mcpServers": {
+    "izone": {
+      "type": "http",
+      "url": "https://your-domain/mcp",
+      "headers": { "Authorization": "Bearer <IZONE_MCP_TOKEN>" }
+    }
   }
 }
 ```
 
-**响应（不存在）**：
-```json
-{ "success": true, "exists": false }
+调用示例：
+
+```bash
+# 初始化
+curl -X POST 'http://localhost:8000/mcp' \
+  -H 'Authorization: Bearer <IZONE_MCP_TOKEN>' \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"demo","version":"1.0.0"}}}'
+
+# 列出工具
+curl -X POST 'http://localhost:8000/mcp' \
+  -H 'Authorization: Bearer <IZONE_MCP_TOKEN>' \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
+
+# 调用工具
+curl -X POST 'http://localhost:8000/mcp' \
+  -H 'Authorization: Bearer <IZONE_MCP_TOKEN>' \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_articles","arguments":{"page":1,"page_size":10}}}'
 ```
 
-#### 6.8.2 创建/更新脚本
+`tools/call` 成功返回 `result.content[0].text` 为工具结果的 JSON 字符串；工具业务错误返回 `isError: true` 与错误说明文本。
 
-```
-POST /openapi/v1/skill/scripts/save/
-```
+### 4.2 工具列表（共 48 个：只读 21 / 写入 27）
 
-| 项目 | 说明 |
-|------|------|
-| 请求方式 | POST |
-| 鉴权 | Token 认证 |
-| 权限 | `IsAuthenticated` |
-| Content-Type | `application/json` |
+**文章内容（5）**：`list_articles` 获取文章列表、`get_article` 获取文章详情、`create_article` 创建文章、`update_article` 更新文章、`delete_article` 删除文章。
 
-**请求参数**：
+**分类与标签（10）**：`list_categories`、`get_category`、`create_category`、`update_category`、`delete_category`、`list_tags`、`get_tag`、`create_tag`、`update_tag`、`delete_tag`。
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| title | string | 是 | 脚本标题（≤150 字符） |
-| slug | string | 是 | URL 标识（≤50 字符，唯一） |
-| description | string | 是 | Markdown 说明文档 |
-| code | string | 是 | 脚本代码 |
-| script_type | string | 是 | `shell` 或 `python` |
-| filename | string | 是 | 下载文件名（≤100 字符） |
-| run_cmd | string | 否 | 下载后执行命令（≤500 字符） |
-| is_publish | bool | 否 | 是否发布（仅显式传入时生效，更新时省略则保留原值） |
+**专题与主题（10）**：`list_subjects`、`get_subject`、`create_subject`、`update_subject`、`delete_subject`、`list_topics`、`get_topic`、`create_topic`、`update_topic`、`delete_topic`。
 
-**slug 已存在时更新，不存在则创建。创建响应（201）**：
-```json
-{
-  "success": true,
-  "id": 1,
-  "slug": "script-slug",
-  "url": "/scripts/script-slug/",
-  "action": "create"
-}
-```
+**便签与链接（15）**：`list_notes`、`get_note`、`create_note`、`update_note`、`delete_note`、`list_friend_links`、`get_friend_link`、`create_friend_link`、`update_friend_link`、`delete_friend_link`、`list_menu_links`、`get_menu_link`、`create_menu_link`、`update_menu_link`、`delete_menu_link`。
 
-**更新响应（200）**：
-```json
-{
-  "success": true,
-  "id": 1,
-  "slug": "script-slug",
-  "url": "/scripts/script-slug/",
-  "action": "update"
-}
-```
+**站点设置（4）**：`get_about`、`update_about`、`get_site_config`、`update_site_config`。
 
----
+**系统与统计（4）**：`get_dashboard`、`get_stats_overview`、`markdown_preview`、`upload_image`。
 
-## 7. 通用说明
-
-### 通用响应格式（Blog 工具类）
-
-`blog.utils.ApiResponse` 系列类定义的响应格式：
-
-```json
-{
-  "code": 0,        // 0=成功, 1=失败
-  "data": {},       // 业务数据
-  "message": "",    // 成功消息
-  "error": ""       // 错误信息
-}
-```
-
-### AJAX 要求
-
-大部分 POST 接口要求请求头包含 `X-Requested-With: XMLHttpRequest`（Django `is_ajax()` 方法检测）。
-
-| — | 2026-07-24 | 根据 commit 71894f7 更新：新增 6.8 Skill 脚本 API（查询/创建更新） |
+各工具完整输入参数与说明可在管理后台 `/admin/mcp-docs` 或 `GET /api/v1/admin/docs/mcp` 查看。

@@ -1,26 +1,41 @@
-FROM python:3.9
+# syntax=docker/dockerfile:1
 
-# 国内用户构建命令参考
-# DOCKER_BUILDKIT=0 docker build --build-arg pip_index_url=http://mirrors.aliyun.com/pypi/simple/ --build-arg pip_trusted_host=mirrors.aliyun.com -t hopetree/izone:lts .
+FROM node:22-alpine AS web-builder
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
 
-ARG pip_index_url=https://pypi.org/simple
-ARG pip_trusted_host=pypi.org
-ENV PYTHONUNBUFFERED=1
-WORKDIR /opt/cloud/izone
+FROM node:22-alpine AS admin-builder
+WORKDIR /src/admin
+COPY admin/package.json admin/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY admin/ ./
+RUN npm run build
 
-RUN apt-get update && apt-get install -y --no-install-recommends libcairo2 fonts-noto-cjk && rm -rf /var/lib/apt/lists/*
-RUN cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
-COPY requirements.txt requirements.txt
-RUN pip install --no-cache-dir setuptools==68.0.0 --index-url $pip_index_url --trusted-host $pip_trusted_host
-RUN pip install --no-cache-dir -r requirements.txt --index-url $pip_index_url --trusted-host $pip_trusted_host
-RUN mkdir -p log && chmod -R 755 log
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
-
+FROM golang:1.27-alpine AS go-builder
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
+COPY --from=web-builder /src/web/dist ./web/dist
+COPY --from=admin-builder /src/admin/dist ./admin/dist
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/izone .
 
-# 设置镜像的创建时间，当做网站更新时间
-RUN sed -i "s/web_update_time=\"\"/web_update_time=\"$(date +'%Y-%m-%d %H:%M')\"/g" ./apps/blog/templates/blog/base.html
-
-ENTRYPOINT ["/entrypoint.sh"]
-CMD ["supervisord", "-n", "-c", "supervisord.conf"]
+FROM alpine:3.21
+RUN apk add --no-cache ca-certificates tzdata \
+    && adduser -D -H -u 10001 izone \
+    && mkdir -p /app/data /app/media \
+    && chown -R izone:izone /app
+WORKDIR /app
+COPY --from=go-builder /out/izone /app/izone
+COPY media/ /app/media/
+RUN chown -R izone:izone /app
+USER izone
+ENV IZONE_ADDR=:8000 \
+    IZONE_DB_PATH=/app/data/izone.db \
+    IZONE_MEDIA_DIR=/app/media
+EXPOSE 8000
+VOLUME ["/app/data", "/app/media"]
+ENTRYPOINT ["/app/izone"]

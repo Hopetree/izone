@@ -17,14 +17,16 @@ import (
 )
 
 type Server struct {
-	cfg      config.Config
-	store    *store.Store
-	webFS    fs.FS
-	adminFS  fs.FS
-	assetsFS fs.FS
-	mu       sync.Mutex
-	mdCache  map[string]mdCacheEntry
-	viewSeen map[string]time.Time
+	cfg       config.Config
+	store     *store.Store
+	webFS     fs.FS
+	adminFS   fs.FS
+	assetsFS  fs.FS
+	mdMu      sync.Mutex
+	viewMu    sync.Mutex
+	mdCache   map[string]mdCacheEntry
+	viewSeen  map[string]time.Time
+	analytics *analyticsRecorder
 }
 
 type mdCacheEntry struct {
@@ -36,13 +38,21 @@ type mdCacheEntry struct {
 func New(cfg config.Config, st *store.Store, webFS, adminFS fs.FS) *Server {
 	assetsFS, _ := fs.Sub(webFS, "assets")
 	return &Server{
-		cfg:      cfg,
-		store:    st,
-		webFS:    webFS,
-		adminFS:  adminFS,
-		assetsFS: assetsFS,
-		mdCache:  make(map[string]mdCacheEntry),
-		viewSeen: make(map[string]time.Time),
+		cfg:       cfg,
+		store:     st,
+		webFS:     webFS,
+		adminFS:   adminFS,
+		assetsFS:  assetsFS,
+		mdCache:   make(map[string]mdCacheEntry),
+		viewSeen:  make(map[string]time.Time),
+		analytics: newAnalyticsRecorder(st),
+	}
+}
+
+// Close flushes queued analytics events; call during graceful shutdown.
+func (s *Server) Close() {
+	if s.analytics != nil {
+		s.analytics.Close()
 	}
 }
 
@@ -160,7 +170,13 @@ func (s *Server) Handler() http.Handler {
 		api.PUT("/admin/about", a(s.requireAdmin(s.handleAdminUpdateAbout)))
 		api.GET("/admin/site-config", a(s.requireAdmin(s.handleAdminGetSiteConfig)))
 		api.PUT("/admin/site-config", a(s.requireAdmin(s.handleAdminUpdateSiteConfig)))
+		api.GET("/admin/docs/api", a(s.requireAdmin(s.handleAdminAPIDocs)))
+		api.GET("/admin/docs/mcp", a(s.requireAdmin(s.handleAdminMCPDocs)))
 	}
+
+	// ---------- MCP (JSON-RPC 2.0 over HTTP) ----------
+	r.POST("/mcp", a(s.handleMCP))
+	r.GET("/mcp", a(s.handleMCPGet))
 
 	// ---------- SEO endpoints ----------
 	r.GET("/feed/", a(s.handleRSS))

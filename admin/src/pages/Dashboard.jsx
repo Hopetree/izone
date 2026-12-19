@@ -29,6 +29,7 @@ const PAGE_LABELS = {
   about: '关于页面',
   tags: '标签云',
   search: '站内搜索',
+  evolution: '模型进化史',
   category: '分类页',
   tag: '标签页',
 }
