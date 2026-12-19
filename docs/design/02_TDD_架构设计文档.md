@@ -126,9 +126,9 @@ Dockerfile                      # 多阶段构建
 ### 7.1 管理后台认证与访问令牌
 
 - 管理员登录校验 bcrypt 密码，签发 `base64(payload).HMAC-SHA256(payload)` Cookie（`izone_admin`），payload 包含管理员 ID 与过期时间戳；HTTPS 站点 Cookie 自动启用 `Secure`。
-- 访问令牌保存在 `api_tokens` 表：仅存 SHA-256 哈希与展示前缀，支持设置过期时间（`expires_at` 可空表示永不过期）与 `readonly`（只读）/ `admin`（管理）角色；明文 `izt_...` 仅在创建接口响应返回一次。
+- 访问令牌保存在 `api_tokens` 表：仅存 SHA-256 哈希与展示前缀，支持设置过期时间（`expires_at` 可空表示永不过期）、吊销时间（`revoked_at`）与 `readonly`（只读）/ `admin`（管理）角色；明文 `izt_...` 仅在创建或轮换接口响应返回一次。轮换会原地替换哈希，旧令牌立即失效（名称、角色、过期时间不变；已吊销或已过期令牌不可轮换）；吊销制记录 `revoked_at`，令牌立即失效但保留记录，可重复调用或随后删除。
 - 认证入口 `authenticateRequest` 同时支持管理员 Cookie 与 `Authorization: Bearer <token>`（兼容 `X-API-Token`），拒绝已过期/已删除令牌，并按分钟节流更新 `last_used_at`。
-- 权限规则：管理 API 中只读令牌仅允许 GET 只读请求（`POST /api/v1/admin/markdown/preview` 作为非变更操作特例放行），写入请求需要管理角色并返回 403；令牌管理接口 `/api/v1/admin/tokens` 需要管理角色；管理员 Cookie 等价于管理角色。
+- 权限规则：管理 API 中只读令牌仅允许 GET 只读请求（`POST /api/v1/admin/markdown/preview` 作为非变更操作特例放行），写入请求需要管理角色并返回 403；令牌管理接口 `/api/v1/admin/tokens` 及 `rotate`/`revoke` 需要管理角色；管理员 Cookie 等价于管理角色；已过期、已吊销或已删除令牌统一返回 401。
 
 ### 7.2 MCP 服务
 
@@ -137,7 +137,7 @@ Dockerfile                      # 多阶段构建
 - 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（21 个），管理令牌返回全部 48 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
 - 工具覆盖：文章（5）、分类与标签（10）、专题与主题（10）、便签/友链/外链（15）、关于与站点配置（4）、系统与统计（4），共 48 个；直接调用 `internal/store`，不经过内部 HTTP 自调用。
 - 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回。
-- 管理后台 `/admin/tokens` 管理访问令牌；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单；MCP 工具列表与文档同源生成，避免文档漂移。
+- 管理后台 `/admin/tokens` 管理访问令牌（创建 / 轮换 / 吊销 / 删除，支持按角色、状态筛选）；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单；MCP 工具列表与文档同源生成，避免文档漂移。
 
 ### 7.3 上传与安全
 

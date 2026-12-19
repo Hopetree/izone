@@ -220,12 +220,60 @@ func TestRESTAPITokenAuthAndTokenManagement(t *testing.T) {
 	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", tokenResp.Token); rec.Code != http.StatusOK {
 		t.Fatalf("new token GET status = %d, want 200", rec.Code)
 	}
-	// Delete it and verify it stops working.
+	// Rotate: old token is invalidated immediately and a new plaintext is returned.
+	oldToken := tokenResp.Token
+	rec = doRequest(h, http.MethodPost, "/api/v1/admin/tokens/"+jsonInt(tokenResp.Item.ID)+"/rotate", `{}`, adminToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("rotate token HTTP status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var rotated struct {
+		Token string         `json:"token"`
+		Item  store.APIToken `json:"item"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &rotated); err != nil || !strings.HasPrefix(rotated.Token, "izt_") || rotated.Token == oldToken || rotated.Item.TokenPrefix == tokenResp.Item.TokenPrefix {
+		t.Fatalf("unexpected rotate response: %s err=%v", rec.Body.String(), err)
+	}
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", oldToken); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("old token after rotate status = %d, want 401", rec.Code)
+	}
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", rotated.Token); rec.Code != http.StatusOK {
+		t.Fatalf("rotated token GET status = %d, want 200", rec.Code)
+	}
+	// Revoke: token stops working but record remains; revoked tokens cannot be rotated.
+	rec = doRequest(h, http.MethodPost, "/api/v1/admin/tokens/"+jsonInt(tokenResp.Item.ID)+"/revoke", `{}`, adminToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("revoke token HTTP status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var revoked struct {
+		Item store.APIToken `json:"item"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &revoked); err != nil || revoked.Item.RevokedAt == nil {
+		t.Fatalf("unexpected revoke response: %s err=%v", rec.Body.String(), err)
+	}
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", rotated.Token); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("revoked token GET status = %d, want 401", rec.Code)
+	}
+	if rec := doRequest(h, http.MethodPost, "/api/v1/admin/tokens/"+jsonInt(tokenResp.Item.ID)+"/rotate", `{}`, adminToken); rec.Code != http.StatusBadRequest {
+		t.Fatalf("rotate revoked token status = %d, want 400", rec.Code)
+	}
+	// Delete it and verify deleting removes it.
 	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/tokens/"+jsonInt(tokenResp.Item.ID), "", adminToken); rec.Code != http.StatusOK {
 		t.Fatalf("delete token HTTP status = %d, want 200", rec.Code)
 	}
-	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", tokenResp.Token); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("deleted token GET status = %d, want 401", rec.Code)
+	if rec := doRequest(h, http.MethodDelete, "/api/v1/admin/tokens/"+jsonInt(tokenResp.Item.ID), "", adminToken); rec.Code != http.StatusNotFound {
+		t.Fatalf("delete missing token status = %d, want 404", rec.Code)
+	}
+	// Expired tokens cannot be rotated.
+	past := store.NowDateTime().Add(-time.Hour)
+	expiredToken, expiredItem, err := st.CreateAPIToken("expired-rotate", store.TokenRoleAdmin, &past)
+	if err != nil {
+		t.Fatalf("create expired token: %v", err)
+	}
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/categories", "", expiredToken); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expired token GET status = %d, want 401", rec.Code)
+	}
+	if rec := doRequest(h, http.MethodPost, "/api/v1/admin/tokens/"+jsonInt(expiredItem.ID)+"/rotate", `{}`, adminToken); rec.Code != http.StatusBadRequest {
+		t.Fatalf("rotate expired token status = %d, want 400", rec.Code)
 	}
 }
 

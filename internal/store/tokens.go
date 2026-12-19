@@ -16,25 +16,36 @@ const (
 	TokenRoleAdmin    = "admin"
 )
 
+var (
+	ErrTokenNotFound = errors.New("访问令牌不存在")
+	ErrTokenRevoked  = errors.New("已吊销的令牌不能轮换")
+	ErrTokenExpired  = errors.New("令牌已过期，请新建令牌")
+)
+
 // APIToken is a platform access token stored as a SHA-256 hash. The plaintext
-// token is only returned once when it is created.
+// token is only returned once when it is created or rotated.
 type APIToken struct {
 	ID          int64   `json:"id"`
 	Name        string  `json:"name"`
 	TokenPrefix string  `json:"token_prefix"`
 	Role        string  `json:"role"`
 	ExpiresAt   *string `json:"expires_at"`
+	RevokedAt   *string `json:"revoked_at"`
 	CreatedAt   string  `json:"created_at"`
 	LastUsedAt  *string `json:"last_used_at"`
 }
 
 func scanAPIToken(scan func(dest ...any) error) (APIToken, error) {
 	var t APIToken
-	var expires, lastUsed sql.NullString
-	err := scan(&t.ID, &t.Name, &t.TokenPrefix, &t.Role, &expires, &t.CreatedAt, &lastUsed)
+	var expires, revoked, lastUsed sql.NullString
+	err := scan(&t.ID, &t.Name, &t.TokenPrefix, &t.Role, &expires, &revoked, &t.CreatedAt, &lastUsed)
 	if expires.Valid {
 		v := expires.String
 		t.ExpiresAt = &v
+	}
+	if revoked.Valid {
+		v := revoked.String
+		t.RevokedAt = &v
 	}
 	if lastUsed.Valid {
 		v := lastUsed.String
@@ -43,9 +54,25 @@ func scanAPIToken(scan func(dest ...any) error) (APIToken, error) {
 	return t, err
 }
 
+const apiTokenSelect = `SELECT id, name, token_prefix, role, expires_at, revoked_at, created_at, last_used_at FROM api_tokens`
+
+func generateAPIToken() (plaintext, hash, prefix string, err error) {
+	buf := make([]byte, 32)
+	if _, err = rand.Read(buf); err != nil {
+		return "", "", "", err
+	}
+	plaintext = "izt_" + base64.RawURLEncoding.EncodeToString(buf)
+	sum := sha256.Sum256([]byte(plaintext))
+	hash = hex.EncodeToString(sum[:])
+	prefix = plaintext
+	if len(prefix) > 12 {
+		prefix = prefix[:12]
+	}
+	return plaintext, hash, prefix, nil
+}
+
 func (s *Store) ListAPITokens() ([]APIToken, error) {
-	rows, err := s.DB.Query(`SELECT id, name, token_prefix, role, expires_at, created_at, last_used_at
-		FROM api_tokens ORDER BY id DESC`)
+	rows, err := s.DB.Query(apiTokenSelect + ` ORDER BY id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -61,6 +88,18 @@ func (s *Store) ListAPITokens() ([]APIToken, error) {
 	return out, rows.Err()
 }
 
+func (s *Store) GetAPITokenByID(id int64) (*APIToken, error) {
+	row := s.DB.QueryRow(apiTokenSelect+` WHERE id = ?`, id)
+	t, err := scanAPIToken(row.Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
 // CreateAPIToken generates a new token, stores only its hash, and returns the
 // plaintext token together with the stored metadata.
 func (s *Store) CreateAPIToken(name, role string, expiresAt *time.Time) (string, *APIToken, error) {
@@ -71,16 +110,9 @@ func (s *Store) CreateAPIToken(name, role string, expiresAt *time.Time) (string,
 	if role != TokenRoleReadonly && role != TokenRoleAdmin {
 		return "", nil, errors.New("令牌角色仅支持 readonly 或 admin")
 	}
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
+	plaintext, hash, prefix, err := generateAPIToken()
+	if err != nil {
 		return "", nil, err
-	}
-	plaintext := "izt_" + base64.RawURLEncoding.EncodeToString(buf)
-	sum := sha256.Sum256([]byte(plaintext))
-	hash := hex.EncodeToString(sum[:])
-	prefix := plaintext
-	if len(prefix) > 12 {
-		prefix = prefix[:12]
 	}
 	now := Now()
 	var expiresParam any
@@ -113,8 +145,7 @@ func (s *Store) GetAPITokenByToken(token string) (*APIToken, error) {
 	}
 	sum := sha256.Sum256([]byte(token))
 	hash := hex.EncodeToString(sum[:])
-	row := s.DB.QueryRow(`SELECT id, name, token_prefix, role, expires_at, created_at, last_used_at
-		FROM api_tokens WHERE token_hash = ?`, hash)
+	row := s.DB.QueryRow(apiTokenSelect+` WHERE token_hash = ?`, hash)
 	t, err := scanAPIToken(row.Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -123,6 +154,56 @@ func (s *Store) GetAPITokenByToken(token string) (*APIToken, error) {
 		return nil, err
 	}
 	return &t, nil
+}
+
+// RotateAPIToken replaces the token secret in place. The old plaintext becomes
+// invalid immediately; name, role and expiry are preserved. Revoked or expired
+// tokens cannot be rotated.
+func (s *Store) RotateAPIToken(id int64) (string, *APIToken, error) {
+	t, err := s.GetAPITokenByID(id)
+	if err != nil {
+		return "", nil, err
+	}
+	if t == nil {
+		return "", nil, ErrTokenNotFound
+	}
+	if t.RevokedAt != nil {
+		return "", nil, ErrTokenRevoked
+	}
+	if t.ExpiresAt != nil && Now() >= *t.ExpiresAt {
+		return "", nil, ErrTokenExpired
+	}
+	plaintext, hash, prefix, err := generateAPIToken()
+	if err != nil {
+		return "", nil, err
+	}
+	if _, err := s.DB.Exec(`UPDATE api_tokens SET token_hash = ?, token_prefix = ?, last_used_at = NULL WHERE id = ?`, hash, prefix, id); err != nil {
+		return "", nil, err
+	}
+	t.TokenPrefix = prefix
+	t.LastUsedAt = nil
+	return plaintext, t, nil
+}
+
+// RevokeAPIToken marks a token as revoked, immediately invalidating it while
+// keeping the record for audit/visibility. Revoking an already revoked token is
+// idempotent.
+func (s *Store) RevokeAPIToken(id int64) (*APIToken, error) {
+	t, err := s.GetAPITokenByID(id)
+	if err != nil {
+		return nil, err
+	}
+	if t == nil {
+		return nil, ErrTokenNotFound
+	}
+	if t.RevokedAt == nil {
+		now := Now()
+		if _, err := s.DB.Exec(`UPDATE api_tokens SET revoked_at = ? WHERE id = ?`, now, id); err != nil {
+			return nil, err
+		}
+		t.RevokedAt = &now
+	}
+	return t, nil
 }
 
 func (s *Store) TouchAPIToken(id int64) error {

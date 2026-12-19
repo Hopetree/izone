@@ -36,9 +36,9 @@
    - 请求路径去除同步多次 SQLite 写入，改为内存队列 + 后台 worker 每 500ms / 128 条事件聚合单事务写入；队列满时才回退同步写入，优雅关闭时刷新队列。
    - 保持 30 分钟同访客去重、管理员与爬虫过滤、访客 Cookie（HTTPS 自动 Secure）；新增 `evolution` 页面键；修复区间 UV 为区间内去重访客（不再按日 UV 简单求和）；新增统计单元测试。
 6. **API 与 MCP**：
-   - 汇总并补齐平台公开/管理接口文档元数据（76 个端点、12 个分类）；
+   - 汇总并补齐平台公开/管理接口文档元数据（81 个端点、12 个分类）；
    - 实现 `POST /mcp` MCP HTTP JSON-RPC 2.0 服务（initialize / notifications / ping / tools-list / tools-call），共 48 个工具覆盖全部资源 CRUD、关于页、站点配置、统计、Markdown 预览与图片上传；
-   - 新增数据库访问令牌体系（迁移 008 `api_tokens`）：管理员可在后台创建令牌，支持设置过期时间与只读/管理两种角色；数据库仅存 SHA-256 哈希、明文仅创建时返回一次；REST API 与 MCP 共用 `Authorization: Bearer <token>` 认证，只读令牌仅可查询只读接口/工具，管理令牌可执行全部操作及令牌管理；MCP `tools/list` 按令牌角色过滤工具列表；
+   - 新增数据库访问令牌体系（迁移 008 `api_tokens` + 009 `revoked_at`）：管理员可在后台创建、轮换（旧令牌立即失效并返回新明文）、吊销（立即失效并保留记录）与删除令牌，支持设置过期时间与只读/管理两种角色；数据库仅存 SHA-256 哈希、明文仅创建或轮换时返回一次；REST API 与 MCP 共用 `Authorization: Bearer <token>` 认证，只读令牌仅可查询只读接口/工具，管理令牌可执行全部操作及令牌管理；MCP `tools/list` 按令牌角色过滤工具列表；
    - 管理后台新增「开发与对接」菜单：访问令牌 `/admin/tokens`、接口文档 `/admin/api-docs`、MCP 对接 `/admin/mcp-docs`；文档页统一使用「对接方式 + 分类侧栏 + 能力清单表格（名称/分类/用途/权限/最低角色）」展示，接口元数据与 MCP 工具同源生成。
 7. **文档收尾**：重写 `README.md`、`AGENTS.md`、`CLAUDE.md` 与 `docs/design/01~05`，与实际代码、路由、数据库、接口和部署方式保持一致。
 

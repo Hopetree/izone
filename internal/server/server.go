@@ -177,6 +177,8 @@ func (s *Server) Handler() http.Handler {
 		api.GET("/admin/docs/mcp", a(s.requireAdmin(s.handleAdminMCPDocs)))
 		api.GET("/admin/tokens", a(s.requireAdminOnly(s.handleAdminListTokens)))
 		api.POST("/admin/tokens", a(s.requireAdminOnly(s.handleAdminCreateToken)))
+		api.POST("/admin/tokens/:id/rotate", a(s.requireAdminOnly(s.handleAdminRotateToken)))
+		api.POST("/admin/tokens/:id/revoke", a(s.requireAdminOnly(s.handleAdminRevokeToken)))
 		api.DELETE("/admin/tokens/:id", a(s.requireAdminOnly(s.handleAdminDeleteToken)))
 	}
 

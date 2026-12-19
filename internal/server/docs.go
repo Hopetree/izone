@@ -186,6 +186,8 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 						apiParam("expires_at", "string", "自定义过期时间 YYYY-MM-DD HH:mm:ss（优先级高于 expires_in_days）", false),
 					},
 				},
+				{Method: "POST", Path: "/admin/tokens/{id}/rotate", Summary: "轮换访问令牌", Auth: adminAuth, Description: "生成新的令牌明文并立即替换旧令牌，旧令牌立即失效；名称、角色与过期时间保持不变。已吊销或已过期的令牌不可轮换。"},
+				{Method: "POST", Path: "/admin/tokens/{id}/revoke", Summary: "吊销访问令牌", Auth: adminAuth, Description: "吊销后令牌立即失效但保留记录，状态显示为已吊销，可随后删除；重复调用幂等。"},
 				{Method: "DELETE", Path: "/admin/tokens/{id}", Summary: "删除访问令牌", Auth: adminAuth, Description: "删除后使用该令牌的接口与 MCP 客户端立即失效。"},
 			},
 		},

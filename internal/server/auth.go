@@ -162,6 +162,9 @@ func (s *Server) authenticateRequest(r *http.Request) *AuthPrincipal {
 	if err != nil || token == nil {
 		return nil
 	}
+	if token.RevokedAt != nil {
+		return nil
+	}
 	if token.ExpiresAt != nil && store.Now() >= *token.ExpiresAt {
 		return nil
 	}

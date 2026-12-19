@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -78,6 +79,45 @@ func (s *Server) handleAdminCreateToken(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"token": plaintext, "item": item})
+}
+
+func (s *Server) handleAdminRotateToken(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "无效令牌 ID")
+		return
+	}
+	plaintext, item, err := s.store.RotateAPIToken(id)
+	if err != nil {
+		switch {
+		case errors.Is(err, store.ErrTokenNotFound):
+			writeError(w, http.StatusNotFound, err.Error())
+		case errors.Is(err, store.ErrTokenRevoked), errors.Is(err, store.ErrTokenExpired):
+			writeError(w, http.StatusBadRequest, err.Error())
+		default:
+			writeError(w, http.StatusInternalServerError, err.Error())
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"token": plaintext, "item": item})
+}
+
+func (s *Server) handleAdminRevokeToken(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		writeError(w, http.StatusBadRequest, "无效令牌 ID")
+		return
+	}
+	item, err := s.store.RevokeAPIToken(id)
+	if err != nil {
+		if errors.Is(err, store.ErrTokenNotFound) {
+			writeError(w, http.StatusNotFound, err.Error())
+		} else {
+			writeError(w, http.StatusInternalServerError, err.Error())
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"item": item})
 }
 
 func (s *Server) handleAdminDeleteToken(w http.ResponseWriter, r *http.Request) {

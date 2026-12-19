@@ -24,6 +24,7 @@
 | `006_drop_carousels.sql` | 移除 `carousels` 表 |
 | `007_normalize_menu_link_icons.sql` | 规范化 `menu_links.icon`（去除历史 `fa-` 前缀） |
 | `008_api_tokens.sql` | 新增 API / MCP 访问令牌表 `api_tokens`（哈希、角色、过期时间、最近使用时间） |
+| `009_token_revoked_at.sql` | 为 `api_tokens` 新增 `revoked_at` 吊销时间字段，支持吊销保留记录 |
 
 ---
 
@@ -200,8 +201,9 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 | token_prefix | TEXT | NOT NULL | 令牌前缀（展示识别用） |
 | role | TEXT | NOT NULL DEFAULT 'readonly' CHECK (role IN ('readonly','admin')) | 角色：只读 / 管理 |
 | expires_at | TEXT | 可空 | 过期时间（Asia/Shanghai `YYYY-MM-DD HH:mm:ss`），空表示永不过期 |
+| revoked_at | TEXT | 可空 | 吊销时间（Asia/Shanghai `YYYY-MM-DD HH:mm:ss`）；非空表示已吊销，令牌立即失效但记录保留 |
 | created_at | TEXT | NOT NULL | 创建时间 |
-| last_used_at | TEXT | 可空 | 最近使用时间（按分钟节流更新） |
+| last_used_at | TEXT | 可空 | 最近使用时间（按分钟节流更新）；轮换时清空 |
 
 索引：`idx_api_tokens_role(role)`；`token_hash` 唯一索引用于鉴权查询。
 

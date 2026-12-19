@@ -729,6 +729,9 @@ html[data-theme="dark"] .cap-note {
   word-break: keep-all;
 }
 .token-never { color: var(--adm-text-3); font-size: 12.5px; }
+.token-actions a { color: var(--adm-accent-strong); }
+.token-actions a:hover { opacity: .8; }
+.token-action-disabled { color: var(--adm-text-3); cursor: not-allowed; }
 .token-role-hint { margin: -8px 0 16px; color: var(--adm-text-3); font-size: 12px; line-height: 1.6; }
 .token-secret-info {
   display: grid;
