@@ -690,7 +690,10 @@ ul, ol { margin: 0; padding: 0; }
 .pager-card--next { text-align: right; align-items: flex-end; }
 
 /* ---------- Subject list / overview ---------- */
-.subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.subject-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (min-width: 576px) { .subject-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 992px) { .subject-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1200px) { .subject-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; } }
 .subject-card {
   display: flex; flex-direction: column;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -702,9 +705,9 @@ ul, ol { margin: 0; padding: 0; }
 .subject-card__cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
 .subject-card:hover .subject-card__cover img { transform: scale(1.05); }
 .subject-card__count { position: absolute; right: 10px; bottom: 10px; padding: 2px 8px; border-radius: 99px; background: rgba(15, 23, 42, .7); color: #fff; font-size: 11.5px; font-weight: 600; backdrop-filter: blur(6px); }
-.subject-card__body { padding: 14px 16px 16px; }
-.subject-card__body h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-.subject-card__body p { color: var(--text-2); font-size: 13px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.subject-card__body { padding: 12px 13px 13px; }
+.subject-card__body h3 { font-size: 15px; font-weight: 700; margin-bottom: 5px; line-height: 1.4; }
+.subject-card__body p { color: var(--text-2); font-size: 12.5px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .subject-overview { padding: 28px 30px; }
 .subject-overview__meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
 .topic-list { display: flex; flex-direction: column; gap: 22px; }
