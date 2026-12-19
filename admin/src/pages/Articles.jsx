@@ -6,6 +6,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { formatDateTime } from '../utils'
 
+function articlePublicPath(record) {
+  const slug = encodeURIComponent(record.slug || '')
+  return record.topic_id ? `/subject/article/${slug}/` : `/article/${slug}/`
+}
+
 export default function Articles() {
   const actionRef = useRef()
   const mountedRef = useRef(false)
@@ -73,7 +78,22 @@ export default function Articles() {
 
   const columns = [
     { title: 'ID', dataIndex: 'id', width: 56, sorter: true },
-    { title: '标题', dataIndex: 'title', width: 240, ellipsis: true },
+    {
+      title: '标题',
+      dataIndex: 'title',
+      width: 240,
+      ellipsis: true,
+      render: (v, record) => (
+        <a
+          href={articlePublicPath(record)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`查看文章：${v}`}
+        >
+          {v}
+        </a>
+      ),
+    },
     { title: '分类', dataIndex: 'category', width: 110 },
     { title: '专题/主题', dataIndex: 'topic_name', width: 120, ellipsis: true, render: (_, r) => r.topic_name || '-' },
     {
@@ -103,9 +123,10 @@ export default function Articles() {
     { title: '阅读', dataIndex: 'views', width: 64, sorter: true },
     { title: '更新时间', dataIndex: 'updated_at', width: 145, sorter: true, render: (v) => formatDateTime(v) },
     {
-      title: '操作', valueType: 'option', width: 110, fixed: 'right',
+      title: '操作', valueType: 'option', width: 150, fixed: 'right',
       render: (_, record) => (
         <Space size={8}>
+          <a href={articlePublicPath(record)} target="_blank" rel="noopener noreferrer">查看</a>
           <Link to={`/articles/${record.id}/edit`}>编辑</Link>
           <Popconfirm title={`确定删除《${record.title.slice(0, 20)}》吗？`} onConfirm={() => remove(record)}>
             <a style={{ color: '#ff4d4f' }}>删除</a>
@@ -144,7 +165,7 @@ export default function Articles() {
           }
         }}
         pagination={{ defaultPageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 篇` }}
-        scroll={{ x: 1017 }}
+        scroll={{ x: 1060 }}
         headerTitle={(
           <Space wrap size={8}>
             <Input.Search
