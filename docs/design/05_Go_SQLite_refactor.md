@@ -28,7 +28,7 @@
 
 1. **旧代码清理**：删除 `apps/`、`izone/`、`templates/`、`utils/`、`locale/`、`manage.py`、`requirements.txt`、旧 supervisord/entrypoint/Dockerfile-slim、旧 docs/code-review、旧 `.claude` skill；重写根目录 `Dockerfile` 为 Node + Go 多阶段构建，新增 GitHub Actions CI，清理 `.gitignore` / `.dockerignore`。
 2. **多端适配**：以 Mac 1440×900、iPad 1024×768 / 768×1024、iPhone 390×844 为基准全站检查；修复标签文章列表 SQL 联表缺失问题；移动端首页推荐位改为横向滑动卡片，专题文章增加折叠专题目录，优化文章标题与表单字号，确认所有公开页面无横向溢出与控制台错误。
-3. **封面图规范**：文章封面统一按 **5:3** 比例设计输出（建议 1000×600），前台推荐卡片、文章列表封面容器与后台封面预览均按 5:3 裁切展示。
+3. **封面图规范**：文章封面统一按 **5:3** 比例设计输出（推荐尺寸 **500×300**），前台推荐卡片、文章列表封面容器与后台封面预览均按 5:3 裁切展示。
 4. **前端资源优化**：
    - 公共前台：全部页面路由懒加载；Vue、图标库、业务代码拆分为独立 chunk；`AppIcon` 精简为实际使用的 Ant Design 图标；清理未使用的图片/默认头像等静态资源；主入口 JS 约 15KB（gzip 约 6KB）。
    - 管理后台：页面组件 `React.lazy` 按路由拆分；Vite 手动拆包为 react / antd-core / antd-common / pro-vendor / dayjs 等 chunk，无单包超 1.2MB；无用静态资源清理。

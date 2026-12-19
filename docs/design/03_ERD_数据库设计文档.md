@@ -111,7 +111,7 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 | title | TEXT | NOT NULL | 标题 |
 | summary | TEXT | NOT NULL DEFAULT '' | 摘要（留空时由正文提取） |
 | body | TEXT | NOT NULL | Markdown 正文 |
-| img_link | TEXT | NOT NULL DEFAULT 'article/default/default.png' | 封面图路径/URL（约定 5:3） |
+| img_link | TEXT | NOT NULL DEFAULT 'article/default/default.png' | 封面图路径/URL（约定 5:3，推荐 500×300） |
 | created_at / updated_at | TEXT | NOT NULL | 时间（首次发布时刷新 created_at） |
 | views | INTEGER | NOT NULL DEFAULT 0 | 累计阅读量（统计批次异步累加） |
 | slug | TEXT | NOT NULL UNIQUE | URL 标识 |

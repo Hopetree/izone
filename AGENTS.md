@@ -38,7 +38,7 @@ make fmt                   # gofmt -w main.go internal
 
 ### 关键约定
 
-- **文章封面图**：统一按 **5:3** 比例输出（建议 1000×600）。前台文章列表/推荐卡片容器与后台封面预览均使用 5:3；新增展示位置必须遵守该比例。
+- **文章封面图**：统一按 **5:3** 比例输出（推荐尺寸 **500×300**）。前台文章列表/推荐卡片容器与后台封面预览均使用 5:3；新增展示位置必须遵守该比例。
 - **图标**：统一使用 Ant Design 图标体系。公共前台通过 `web/src/components/AppIcon.vue` 封装 `@ant-design/icons-vue`；Markdown 的 `icon:xxx` 通过 `internal/markdown/icons_data.go` 输出内联 SVG（不要恢复 Font Awesome 字体/CSS）。
 - **主题**：公共前台与管理后台统一使用 localStorage key `izone_theme`（`light|dark|system`），CSS 通过 `html[data-theme]` 切换；新增组件颜色使用 CSS 变量。
 - **响应式**：同一套前端适配桌面/平板/手机。当前导航在 `<1200px` 折叠为菜单，`<=720px` 使用底部标签栏（首页/专题/便签/模型/更多）与安全区适配；页面布局在 `<=1024/960/720/520px` 调整；修改 UI 后需在 Mac（1440×900）、iPad（1024×768 / 768×1024）、iPhone（390×844）视口验证无横向溢出。公共前台样式集中在 `public.css`（`styles/app.css` 等遗留样式不得恢复）。
