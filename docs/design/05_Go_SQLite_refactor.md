@@ -82,9 +82,9 @@
    - 友链同步：迁移 `016_brand_logo_friend_link.sql` 将本站 TendCode 友链的旧 Logo 更新为 `/static/blog/img/brand-logo.png`，友链申请页「本站图标」同步展示新 Logo 地址；公共友链页与管理后台图片预览直接复用新图。
 
 16. **版本号展示与发布规范**：
-   - 新增根目录 `VERSION` 作为版本号唯一来源（当前 `v3.1.0-beta.4`）；管理后台 Vite 构建时读取 `../VERSION` 并通过 `__APP_VERSION__` 注入，侧栏底部显示版本徽标，不手工填写；`Dockerfile` 管理后台构建阶段复制 `VERSION`，保证镜像内版本号一致。
+   - 新增根目录 `VERSION` 作为版本号唯一来源（当前 `v3.1.0-beta.5`）；管理后台 Vite 构建时读取 `../VERSION` 并通过 `__APP_VERSION__` 注入，侧栏底部显示版本徽标，不手工填写；`Dockerfile` 管理后台构建阶段复制 `VERSION`，保证镜像内版本号一致。
    - 新增 `docs/design/06_版本与发布规范.md`：明确 `vMAJOR.MINOR.PATCH` 正式版、`vX.Y.Z-beta.N` 预发布与可选 `vX.Y.Z.postN`；`PATCH` 用于极小修复/微调、`MINOR` 用于中等及以上改动（尤其数据库迁移/数据表变化、部署方式、品牌升级）、`MAJOR` 仅用于架构级重构；`VERSION` 与 Git tag 必须逐字符一致。CI 增加 tag 触发、`VERSION` 格式校验与 tag 一致性校验。
-   - 生产构建适配：`Dockerfile` 的 Go 构建阶段支持 `GOPROXY` 构建参数（默认官方代理，国内构建可传 `https://goproxy.cn,direct`）；`tools/import_legacy_mysql.py` 在导入友链时将本站 TendCode 友链 Logo 自动归一化为 `/static/blog/img/brand-logo.png`（与迁移 016 结果一致）。
+   - 生产构建适配：`Dockerfile` 的 Go 构建阶段支持 `GOPROXY` 构建参数（默认官方代理，国内构建可传 `https://goproxy.cn,direct`）；移除 `COPY media/ /app/media/`，因为 `media/` 为运行时数据不入库，全新克隆不再因缺少未跟踪目录而构建失败；`tools/import_legacy_mysql.py` 在导入友链时将本站 TendCode 友链 Logo 自动归一化为 `/static/blog/img/brand-logo.png`（与迁移 016 结果一致）。
 
 ## 4. 后续可选事项
 

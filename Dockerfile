@@ -32,7 +32,6 @@ RUN apk add --no-cache ca-certificates tzdata \
     && chown -R izone:izone /app
 WORKDIR /app
 COPY --from=go-builder /out/izone /app/izone
-COPY media/ /app/media/
 RUN chown -R izone:izone /app
 USER izone
 ENV IZONE_ADDR=:8000 \
