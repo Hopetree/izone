@@ -69,6 +69,11 @@ body {
   padding: 34px 36px 26px;
 }
 .login-title { text-align: center; margin-bottom: 26px; }
+.login-brand-mark {
+  display: block;
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 8px 18px rgba(23, 37, 84, .32));
+}
 .login-title h1 {
   margin: 0;
   font-size: 24px;
@@ -171,11 +176,16 @@ body {
   border-bottom: 1px solid var(--adm-border) !important;
   padding-block: 14px !important;
 }
+.ant-pro-sider-logo .admin-layout-mark {
+  flex: 0 0 auto;
+  filter: drop-shadow(0 4px 10px rgba(23, 37, 84, .28));
+}
 .ant-pro-sider-logo h1,
 .ant-pro-sider-logo a,
 .ant-pro-sider-logo > a > h1 {
   color: var(--adm-text) !important;
   font-weight: 700 !important;
+  white-space: nowrap;
 }
 .ant-pro-sider-collapsed-button {
   background: var(--adm-surface) !important;

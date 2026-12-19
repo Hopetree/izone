@@ -28,6 +28,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import { useAdminTheme } from '../AdminTheme'
 import { useSiteConfig } from '../site'
+import BrandMark from '../components/BrandMark'
 
 const menuRoutes = [
   { path: '/', name: '总览', icon: <DashboardOutlined /> },
@@ -166,12 +167,11 @@ function AdminSiderFooter({ collapsed }) {
 export default function AdminLayout() {
   const location = useLocation()
   const siteConfig = useSiteConfig()
-  const adminTitle = siteConfig.site_logo_name ? `${siteConfig.site_logo_name} 管理后台` : '管理后台'
 
   return (
     <ProLayout
-      title={adminTitle}
-      logo={false}
+      title={siteConfig.site_logo_name || 'TendCode'}
+      logo={<BrandMark size={28} className="admin-layout-mark" />}
       layout="side"
       fixSiderbar
       siderWidth={220}

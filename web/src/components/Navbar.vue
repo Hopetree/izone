@@ -2,7 +2,10 @@
   <div v-if="mobileOpen" class="nav-backdrop" aria-hidden="true" @click="mobileOpen = false"></div>
   <header class="site-header" :class="{ 'is-hidden': hidden }">
     <div class="container site-header__inner">
-      <router-link class="site-brand" to="/">{{ site.config.site_logo_name }}</router-link>
+      <router-link class="site-brand" to="/">
+        <BrandMark />
+        <span>{{ site.config.site_logo_name }}</span>
+      </router-link>
       <button class="nav-toggle" type="button" :aria-label="mobileOpen ? '关闭导航' : '打开导航'" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
         <AppIcon :name="mobileOpen ? 'close' : 'bars'" />
       </button>
@@ -75,6 +78,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { site, ui, loadSite } from '../state'
 import { themeMode, setThemeMode } from '../theme'
+import BrandMark from './BrandMark.vue'
 
 const route = useRoute()
 const mobileOpen = computed({

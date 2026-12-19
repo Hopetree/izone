@@ -38,6 +38,7 @@ make fmt                   # gofmt -w main.go internal
 
 ### 关键约定
 
+- **品牌标识**：站点 Logo 为「笔尖 T」徽记（午夜墨蓝渐变 `#1e3a8a → #172554 → #020617`，无括号，图形放大 116%，白色 T 竖笔为钢笔笔尖），公共导航在 `web/src/components/BrandMark.vue`、管理后台在 `admin/src/components/BrandMark.jsx` 复用；favicon 静态资源在 `web/public/static/blog/img/{favicon.svg,favicon.ico,apple-touch-icon.png,brand-logo.png}`，本站 TendCode 友链 Logo 由迁移 016 指向 `/static/blog/img/brand-logo.png`，不要恢复旧 Docker 鲸鱼图或另画不同版本。
 - **文章封面图**：统一按 **5:3** 比例输出（推荐尺寸 **500×300**）。前台文章列表/推荐卡片容器与后台封面预览均使用 5:3；新增展示位置必须遵守该比例。无封面或图片加载失败时显示样式化占位，不要恢复旧 `default.png`/`blog.png`/`404.png` 位图；404 与各类空状态统一使用 `web/src/components/EmptyState.vue`。
 - **图标**：统一使用 Ant Design 图标体系。公共前台通过 `web/src/components/AppIcon.vue` 封装 `@ant-design/icons-vue`；Markdown 的 `icon:xxx` 通过 `internal/markdown/icons_data.go` 输出内联 SVG（不要恢复 Font Awesome 字体/CSS）。
 - **主题**：公共前台与管理后台统一使用 localStorage key `izone_theme`（`light|dark|system`），CSS 通过 `html[data-theme]` 切换；新增组件颜色使用 CSS 变量。

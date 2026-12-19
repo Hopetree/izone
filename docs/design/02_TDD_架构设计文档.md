@@ -30,7 +30,7 @@ main.go                         # 入口：embed web/dist + admin/dist，优雅�
 internal/
   config/                       # 环境变量与 .env 读取
   database/                     # SQLite 打开、PRAGMA、内嵌 SQL 迁移
-    migrations/                 # 001_init.sql ... 015_clear_legacy_media_defaults.sql
+    migrations/                 # 001_init.sql ... 016_brand_logo_friend_link.sql
   markdown/                     # goldmark + Chroma 渲染；icons_data.go 内联图标路径
   store/                        # 数据模型与查询（articles/taxonomy/misc/stats/store）
   server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传与图床

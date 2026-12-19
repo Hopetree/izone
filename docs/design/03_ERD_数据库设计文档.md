@@ -31,6 +31,7 @@
 | `013_evolution_slug.sql` | 为 `evolution_works` 新增唯一 `slug` 访问标识，并按作品原文件名回填种子 slug |
 | `014_evolution_seed_background.sql` | 将原静态种子作品的 `description` 更新为创作背景说明（替代原作品内容描述） |
 | `015_clear_legacy_media_defaults.sql` | 清理文章/专题/友链中旧 Django 默认封面与 Logo 路径（改为空字符串，由前端 CSS 占位展示） |
+| `016_brand_logo_friend_link.sql` | 将本站 TendCode 友链 Logo 从旧图片更新为 `/static/blog/img/brand-logo.png` |
 
 ---
 
@@ -153,7 +154,7 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 | name | TEXT | NOT NULL | 站点名称 |
 | description | TEXT | NOT NULL DEFAULT '' | 描述 |
 | link | TEXT | NOT NULL | 站点链接 |
-| logo | TEXT | NOT NULL DEFAULT 'friend/default/default.png' | Logo（空表示无 Logo，旧默认图已由迁移 015 清理） |
+| logo | TEXT | NOT NULL DEFAULT 'friend/default/default.png' | Logo（空表示无 Logo，旧默认图已由迁移 015 清理；本站 TendCode 友链由迁移 016 指向 `/static/blog/img/brand-logo.png`） |
 | created_at | TEXT | NOT NULL | 创建时间 |
 | is_active | INTEGER | NOT NULL DEFAULT 1 | 是否启用（在线申请写入 0 待审核） |
 | is_show | INTEGER | NOT NULL DEFAULT 1 | 是否正常展示（0 为隐藏/失联） |

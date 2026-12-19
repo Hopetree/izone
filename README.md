@@ -7,7 +7,7 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 公�
 - 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL）+ FTS5 trigram 全文搜索，不再需要 MySQL / Redis / Celery
 - 接口：完整 REST API `/api/v1/...` + MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，53 个工具），统一使用可设置过期时间与只读 / 管理角色的访问令牌认证
-- 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），CSS 变量设计系统，亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机全端响应式；图标统一使用 Ant Design 图标体系
+- 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），CSS 变量设计系统，亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机全端响应式；图标统一使用 Ant Design 图标体系，站点品牌标识为午夜墨蓝「笔尖 T」徽记
 - 封面图：文章封面统一按 **5:3** 比例设计输出（推荐尺寸 **500×300**），前后台封面容器均按 5:3 裁切展示
 
 ## 快速开始
@@ -154,7 +154,7 @@ internal/
   store/                        # 数据模型、查询与统计聚合
   server/                       # Gin 路由、公开/管理 API、MCP、文档元数据、统计队列、上传、SEO
 web/                            # Vue 3 公共前台 SPA
-  public/static/                # 必要静态资源（Mermaid、站点 Favicon、模型进化史种子封面）
+  public/static/                # 必要静态资源（Mermaid、Favicon/品牌 Logo、模型进化史种子封面）
   src/styles/public.css         # 公共前台设计系统（明暗主题 + 响应式）
   src/views/                    # 页面
 admin/                          # React + Ant Design Pro 独立管理后台（base /admin/）

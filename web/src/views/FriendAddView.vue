@@ -20,7 +20,7 @@
             <div><dt>本站名称</dt><dd>{{ site.config.site_logo_name }}</dd></div>
             <div><dt>本站地址</dt><dd>{{ site.config.site_url }}</dd></div>
             <div><dt>本站描述</dt><dd>{{ site.config.site_description }}</dd></div>
-            <div><dt>本站图标</dt><dd><code>{{ site.config.site_url }}/static/blog/img/favicon.ico</code></dd></div>
+            <div><dt>本站图标</dt><dd><code>{{ site.config.site_url }}/static/blog/img/brand-logo.png</code></dd></div>
           </dl>
         </section>
         <section class="panel">

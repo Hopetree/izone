@@ -4,6 +4,7 @@ import { LockOutlined, UserOutlined } from '@ant-design/icons'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import { useSiteConfig } from '../site'
+import BrandMark from '../components/BrandMark'
 
 export default function Login() {
   const { login } = useAuth()
@@ -32,6 +33,7 @@ export default function Login() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-title">
+          <BrandMark size={52} className="login-brand-mark" />
           <h1>{adminTitle}</h1>
         </div>
         <Form layout="vertical" size="large" onFinish={onFinish} initialValues={{ username: '', password: '' }}>
