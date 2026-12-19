@@ -91,12 +91,12 @@
         <nav v-if="article.prev || article.next" class="post-pager print-none" aria-label="上一篇 / 下一篇">
           <router-link v-if="article.prev" class="pager-card" :to="article.prev.url" :title="article.prev.title">
             <small><AppIcon name="angle-left" /> 上一篇</small>
-            <span>{{ article.prev.title }}</span>
+            <span class="pager-card__title">{{ article.prev.title }}</span>
           </router-link>
           <span v-else></span>
           <router-link v-if="article.next" class="pager-card pager-card--next" :to="article.next.url" :title="article.next.title">
             <small>下一篇 <AppIcon name="angle-right" /></small>
-            <span>{{ article.next.title }}</span>
+            <span class="pager-card__title">{{ article.next.title }}</span>
           </router-link>
         </nav>
       </div>

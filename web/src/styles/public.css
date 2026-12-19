@@ -640,8 +640,9 @@ ul, ol { margin: 0; padding: 0; }
   transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
 }
 .pager-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
-.pager-card small { color: var(--text-3); font-size: 12px; }
-.pager-card span { color: var(--text); font-size: 13.5px; font-weight: 600; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pager-card small { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); font-size: 12px; line-height: 1.4; }
+.pager-card small .app-icon { font-size: 12px; }
+.pager-card__title { color: var(--text); font-size: 13.5px; font-weight: 600; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pager-card--next { text-align: right; align-items: flex-end; }
 
 /* ---------- Subject list / overview ---------- */
