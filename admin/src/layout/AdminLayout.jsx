@@ -22,6 +22,7 @@ import {
   KeyOutlined,
   ExperimentOutlined,
   CloudUploadOutlined,
+  LockOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -83,6 +84,7 @@ const menuRoutes = [
       { path: '/mcp-docs', name: 'MCP 对接', icon: <DeploymentUnitOutlined /> },
     ],
   },
+  { path: '/password', name: '修改密码', icon: <LockOutlined /> },
 ]
 
 const themeButtons = [

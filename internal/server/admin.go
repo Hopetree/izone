@@ -46,6 +46,65 @@ func (s *Server) handleAdminMe(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, p.User)
 }
 
+func validatePasswordChange(current, next string) error {
+	if strings.TrimSpace(current) == "" {
+		return errors.New("请输入当前密码")
+	}
+	if len([]rune(strings.TrimSpace(next))) < 8 {
+		return errors.New("新密码至少需要 8 个字符")
+	}
+	if len([]byte(next)) > 72 {
+		return errors.New("新密码不能超过 72 字节")
+	}
+	if current == next {
+		return errors.New("新密码不能与当前密码相同")
+	}
+	return nil
+}
+
+func (s *Server) changeAdminPassword(userID int64, current, next string) error {
+	if err := validatePasswordChange(current, next); err != nil {
+		return err
+	}
+	u, err := s.store.GetUserByID(userID)
+	if err != nil {
+		return err
+	}
+	if u == nil {
+		return errors.New("管理员账号不存在")
+	}
+	if !store.CheckPassword(u.PasswordHash, current) {
+		return errors.New("当前密码不正确")
+	}
+	return s.store.UpdateUserPassword(u.ID, next)
+}
+
+func (s *Server) handleAdminChangePassword(w http.ResponseWriter, r *http.Request) {
+	p := s.currentPrincipal(r)
+	if p == nil || p.User == nil {
+		writeError(w, http.StatusUnauthorized, "请先登录管理后台或使用有效的访问令牌")
+		return
+	}
+	var req struct {
+		CurrentPassword string `json:"current_password"`
+		NewPassword     string `json:"new_password"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "请求格式错误")
+		return
+	}
+	if err := s.changeAdminPassword(p.User.ID, req.CurrentPassword, req.NewPassword); err != nil {
+		switch err.Error() {
+		case "请输入当前密码", "新密码至少需要 8 个字符", "新密码不能超过 72 字节", "新密码不能与当前密码相同", "当前密码不正确":
+			writeError(w, http.StatusBadRequest, err.Error())
+		default:
+			writeError(w, http.StatusInternalServerError, err.Error())
+		}
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request) {
 	counts, err := s.store.DashboardCounts()
 	if err != nil {

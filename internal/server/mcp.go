@@ -555,6 +555,15 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolMarkdownPreview,
 	})
 	add(&mcpTool{
+		Name: "change_password", Title: "修改管理员密码", Category: "system", CategoryLabel: "系统与统计",
+		Description: "修改当前管理员账号的登录密码：需提供当前密码 current_password 与新密码 new_password（至少 8 个字符、最多 72 字节，且不能与当前密码相同）。修改成功后新密码立即生效；当前后台登录会话与已创建访问令牌不会自动失效。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"current_password": mcpStringProp("当前登录密码，用于身份校验"),
+			"new_password":     mcpStringProp("新密码，至少 8 个字符且不超过 72 字节，不能与当前密码相同"),
+		}, "current_password", "new_password"),
+		Run: mcpToolChangePassword,
+	})
+	add(&mcpTool{
 		Name: "upload_image", Title: "上传图片到图床", Category: "image_host", CategoryLabel: "图床",
 		Description: "将 Base64 编码的图片（png/jpg/jpeg/gif/webp/ico，最大 20MB）上传到当前配置的图床（本地/S3/GitHub/自定义），同时返回可直接访问的 URL 与 Markdown 图片链接；返回的 url 可直接用作模型进化史作品的 cover_image。",
 		InputSchema: mcpObjectSchema(map[string]any{
@@ -1819,6 +1828,34 @@ func mcpToolMarkdownPreview(s *Server, args map[string]any) (any, error) {
 		return nil, errors.New("参数 body 必填")
 	}
 	return markdown.Render(body), nil
+}
+
+func mcpToolChangePassword(s *Server, args map[string]any) (any, error) {
+	current, ok, err := mcpGetString(args, "current_password")
+	if err != nil {
+		return nil, err
+	}
+	if !ok || strings.TrimSpace(current) == "" {
+		return nil, errors.New("参数 current_password 必填")
+	}
+	next, ok, err := mcpGetString(args, "new_password")
+	if err != nil {
+		return nil, err
+	}
+	if !ok || strings.TrimSpace(next) == "" {
+		return nil, errors.New("参数 new_password 必填")
+	}
+	u, err := s.store.GetUserByUsername(s.cfg.AdminUser)
+	if err != nil {
+		return nil, err
+	}
+	if u == nil {
+		return nil, errors.New("管理员账号不存在")
+	}
+	if err := s.changeAdminPassword(u.ID, current, next); err != nil {
+		return nil, err
+	}
+	return map[string]any{"ok": true}, nil
 }
 
 func mcpToolUploadImage(s *Server, args map[string]any) (any, error) {

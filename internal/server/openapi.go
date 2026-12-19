@@ -606,6 +606,11 @@ func oaSchemas() map[string]any {
 		"body": oaStr("Markdown 文本"),
 	}, "body"))
 
+	set("ChangePasswordRequest", oaObj("修改管理员密码请求", map[string]any{
+		"current_password": oaStr("当前登录密码，用于身份校验"),
+		"new_password":     oaStr("新密码，至少 8 个字符且不超过 72 字节，不能与当前密码相同"),
+	}, "current_password", "new_password"))
+
 	set("EvolutionWork", oaObj("模型进化史作品元数据", map[string]any{
 		"id":                oaInt("作品记录 ID（后台管理用；前台访问使用 slug）"),
 		"slug":              oaStr("前台访问 slug，对应 /evolution/{slug}/；建议使用作品 HTML 原文件名去掉扩展名，仅小写字母、数字、点、横线、下划线，全局唯一"),
@@ -922,6 +927,11 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 	// ---------- admin auth / tokens ----------
 	case "GET /api/v1/admin/me":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("当前管理员信息", oaRef("User"))}}
+	case "PUT /api/v1/admin/password":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("ChangePasswordRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("修改成功", oaRef("OkResponse"))},
+		}
 	case "GET /api/v1/admin/tokens":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("访问令牌元数据列表（不含明文）", oaArrayRef("APIToken", "访问令牌列表"))}}
 	case "POST /api/v1/admin/tokens":

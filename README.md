@@ -6,7 +6,7 @@ TendCode 个人博客的 Go 重构版本：**Go 单进程 + SQLite + Vue 3 公�
 - 管理后台：独立 React 18 + Vite + Ant Design 5 + ProComponents（Ant Design Pro 风格）工程 `admin/`，构建产物 `admin/dist` 同样内嵌
 - 最终运行时只有 Go 一个进程（Gin + `modernc.org/sqlite` 纯 Go，无需 CGO）
 - 数据：SQLite（WAL）+ FTS5 trigram 全文搜索，不再需要 MySQL / Redis / Celery
-- 接口：完整 REST API `/api/v1/...` + MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，53 个工具），统一使用可设置过期时间与只读 / 管理角色的访问令牌认证
+- 接口：完整 REST API `/api/v1/...` + MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，54 个工具），统一使用可设置过期时间与只读 / 管理角色的访问令牌认证
 - 视觉：保留原页面排版结构（普通文章详情单栏、专题文章详情左中右三栏、列表 + 侧边栏、归档时间线等），CSS 变量设计系统，亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机全端响应式；图标统一使用 Ant Design 图标体系，站点品牌标识为午夜墨蓝「笔尖 T」徽记
 - 封面图：文章封面统一按 **5:3** 比例设计输出（推荐尺寸 **500×300**），前后台封面容器均按 5:3 裁切展示
 
@@ -68,6 +68,7 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 ### 管理后台
 
 - 后台页面登录认证（HttpOnly 签名 Cookie，30 天有效；HTTPS 自动 Secure；仅作为后台内部会话，不作为对外 API 文档认证方式）
+- 修改密码：侧栏菜单「修改密码」页面校验当前密码后更新登录密码（新密码至少 8 个字符、最多 72 字节且不能与当前密码相同），对应 `PUT /api/v1/admin/password` 与 MCP `change_password`，只读令牌不可调用
 - 总览：内容统计、今日/昨日/区间访问统计、每日明细、小时分布、页面分布、热门文章排行；左侧菜单底部展示当前构建版本号（构建时读取根目录 `VERSION`，必须与 Git tag 一致）
 - 文章管理（Markdown 编辑/预览、封面 5:3 预览）、分类、标签、专题、主题、便签、友链、个人外链、模型进化史（HTML 作品与首屏封面上传/编辑、slug 与创作背景维护）
 - 关于页面与站点配置
@@ -93,10 +94,10 @@ cd admin && npm run dev          # 终端 3：管理后台 Vite :5174（已代�
 - 访问令牌在管理后台「开发与对接 → 访问令牌」页面创建，可设置过期时间（7/30/90/365 天、自定义时间或永不过期）与只读 / 管理两种角色；数据库仅保存 SHA-256 哈希，明文令牌只在创建或轮换时显示一次；支持轮换（旧令牌立即失效）与吊销（立即失效并保留吊销记录）
 - 只读令牌仅可调用只读接口与只读 MCP 工具；管理令牌可调用全部接口、执行写入与管理令牌
 - MCP 端点：`POST /mcp`，HTTP JSON-RPC 2.0（`initialize` / `notifications/*` / `ping` / `tools/list` / `tools/call`）；`tools/list` 会按当前令牌角色过滤工具
-- MCP 工具共 53 个（只读 23 / 写入 30，13 个分类）：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、模型进化史(5)、关于页面与站点配置(4)、图床(1)、系统与统计(3)
-- 实时文档见管理后台 `/admin/api-docs`（88 个接口能力 / 16 个分类）与 `/admin/mcp-docs`（MCP 53 个工具 / 13 个分类），按资源维度分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
+- MCP 工具共 54 个（只读 23 / 写入 31，13 个分类）：文章(5)、分类与标签(10)、专题与主题(10)、便签/友链/外链(15)、模型进化史(5)、关于页面与站点配置(4)、图床(1)、系统与统计(4，含 `change_password`)
+- 实时文档见管理后台 `/admin/api-docs`（89 个接口能力 / 16 个分类）与 `/admin/mcp-docs`（MCP 54 个工具 / 13 个分类），按资源维度分类展示并标注权限与最低角色；静态说明见 `docs/design/04_API_接口文档.md`
 - 图片上传：`POST /api/v1/admin/upload` 与 MCP `upload_image` 使用当前图床配置，返回 `{url, markdown, provider, path, filename}`（直接访问 URL 与 Markdown 图片链接）；图床配置通过后台「站点设置 → 图床配置」或 `GET/PUT /api/v1/admin/image-host`（仅管理令牌）读写
-- 面向 AI Agent 的 REST API JSON：`GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 88 个操作的路径、查询/路径参数、请求体字段、响应结构、安全认证方案与字段说明；MCP 侧通过 `POST /mcp` 的 `tools/list` 读取工具清单与输入 Schema。模型进化史创建/更新包含 `slug`、`cover_image`、`description`（创作背景）等字段，后台与 MCP 工具 Schema 均标注字段用途与填写说明（`upload_image` 可先上传封面，`description` 为创建背景而非作品内容描述）
+- 面向 AI Agent 的 REST API JSON：`GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 89 个操作的路径、查询/路径参数、请求体字段、响应结构、安全认证方案与字段说明；MCP 侧通过 `POST /mcp` 的 `tools/list` 读取工具清单与输入 Schema。模型进化史创建/更新包含 `slug`、`cover_image`、`description`（创作背景）等字段，后台与 MCP 工具 Schema 均标注字段用途与填写说明（`upload_image` 可先上传封面，`description` 为创建背景而非作品内容描述）
 - 文档分工：管理后台文档页面向人类了解平台能力与对接方式；`/openapi.json` 与 MCP `tools/list` 面向 Agent 读取字段级参数、请求与响应说明
 
 ## 数据迁移

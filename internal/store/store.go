@@ -104,6 +104,22 @@ func CheckPassword(hash, password string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 
+// UpdateUserPassword replaces the stored bcrypt hash for a user.
+func (s *Store) UpdateUserPassword(id int64, password string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	res, err := s.DB.Exec(`UPDATE users SET password_hash = ? WHERE id = ?`, string(hash), id)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err == nil && n == 0 {
+		return errors.New("用户不存在")
+	}
+	return nil
+}
+
 func (s *Store) SiteConfig() (map[string]any, error) {
 	var raw string
 	err := s.DB.QueryRow(`SELECT config_data FROM site_config WHERE id = 1`).Scan(&raw)

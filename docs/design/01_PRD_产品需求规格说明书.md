@@ -55,7 +55,7 @@ izone 是一个面向个人博主的技术博客系统，现已重构为 **Go �
 
 独立 React + Vite + Ant Design 5 + ProComponents 工程，挂载于 `/admin/`：
 
-- 管理员账号密码登录（HttpOnly 签名 Cookie，30 天有效）。
+- 管理员账号密码登录（HttpOnly 签名 Cookie，30 天有效）；「修改密码」页面校验当前密码后更新登录密码，新密码至少 8 个字符且不超过 72 字节。
 - 总览：内容统计卡片、今日/昨日/区间访问 KPI、每日统计表、小时分布、页面分布、热门文章排行。
 - 内容管理：文章（含 Markdown 编辑与预览、5:3 封面预览）、分类、标签、专题、主题、便签、友链、个人外链、模型进化史（上传/编辑单文件 HTML 作品与首屏封面、维护 slug 与创作背景、中文长度校验）。
 - 站点设置：关于页面（Markdown 实时预览）、站点配置、图床配置（提供商选择、密钥脱敏回显/留空保持、后台上传测试并展示 URL 与 Markdown 链接）。
@@ -66,7 +66,7 @@ izone 是一个面向个人博主的技术博客系统，现已重构为 **Go �
 ### 3.4 API 与 MCP
 
 - REST API：前缀 `/api/v1`，覆盖全部公开查询与后台管理 CRUD；统一 JSON 响应，错误格式 `{ "error": "..." }`。
-- MCP：`POST /mcp` 提供 HTTP JSON-RPC 2.0 协议（`initialize`、`tools/list`、`tools/call` 等），工具覆盖文章、分类、标签、专题、主题、便签、友链、外链、模型进化史、关于页面、站点配置、统计查询、Markdown 预览与图床上传（共 53 个工具 / 13 个分类）。
+- MCP：`POST /mcp` 提供 HTTP JSON-RPC 2.0 协议（`initialize`、`tools/list`、`tools/call` 等），工具覆盖文章、分类、标签、专题、主题、便签、友链、外链、模型进化史、关于页面、站点配置、统计查询、Markdown 预览、图床上传与管理员密码修改（共 54 个工具 / 13 个分类）。
 - 鉴权：管理后台页面登录使用后台内部会话 Cookie；REST 管理接口与 MCP 统一使用访问令牌 `Authorization: Bearer <token>`（支持 `X-API-Token` 兼容请求头）。访问令牌由管理后台创建，支持设置过期时间及两种角色：只读（仅查询只读接口/工具）、管理（全部接口/工具、令牌管理与图床配置）；MCP `tools/list` 按令牌角色过滤。接口文档、MCP 文档、OpenAPI 与静态 API 文档仅描述访问令牌认证。
 - 文档分层：管理后台文档页面向人类展示能力清单与对接方式；面向 AI Agent 的 REST API 提供 `GET /openapi.json`（OpenAPI 3.0.3 JSON，包含请求参数、请求体字段、响应结构、仅 BearerToken 的安全方案与说明），MCP 通过 `tools/list` 返回包含字段说明的工具 Schema。
 

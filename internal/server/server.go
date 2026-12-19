@@ -118,6 +118,7 @@ func (s *Server) Handler() http.Handler {
 		api.POST("/admin/login", a(s.handleAdminLogin))
 		api.POST("/admin/logout", a(s.handleAdminLogout))
 		api.GET("/admin/me", a(s.requireAdmin(s.handleAdminMe)))
+		api.PUT("/admin/password", a(s.requireAdmin(s.handleAdminChangePassword)))
 		api.GET("/admin/dashboard", a(s.requireAdmin(s.handleAdminDashboard)))
 		api.GET("/admin/stats/overview", a(s.requireAdmin(s.handleAdminStatsOverview)))
 		api.POST("/admin/markdown/preview", a(s.requireReadable(s.handleAdminMarkdownPreview)))

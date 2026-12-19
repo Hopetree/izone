@@ -223,6 +223,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 			Key: "auth_tokens", Name: "认证与访问令牌", Description: "当前账号与访问令牌创建、列表、轮换、吊销、删除（接口与 MCP 统一使用 Authorization: Bearer <访问令牌>）。",
 			Endpoints: []apiEndpointDoc{
 				docEndpoint("GET", "/admin/me", "获取当前账号", adminAuth, "返回当前访问令牌对应的管理员账号信息。"),
+				docEndpoint("PUT", "/admin/password", "修改当前管理员密码", adminAuth, "校验当前密码后更新管理员登录密码，需要管理权限；新密码至少 8 个字符且不超过 72 字节，不能与当前密码相同。请求体字段：current_password、new_password。"),
 				docEndpoint("GET", "/admin/tokens", "获取访问令牌列表", adminAuth, "返回已创建的访问令牌元数据（不含明文令牌），需要管理权限。"),
 				docEndpoint("POST", "/admin/tokens", "创建访问令牌", adminAuth, "创建访问令牌并仅在本次响应返回一次明文 token；可设置角色与过期时间。",
 					apiParam("name", "string", "令牌名称", true),

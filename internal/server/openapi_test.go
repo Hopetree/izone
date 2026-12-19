@@ -66,8 +66,8 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 			}
 		}
 	}
-	if operations != 88 {
-		t.Fatalf("openapi operations = %d, want 88", operations)
+	if operations != 89 {
+		t.Fatalf("openapi operations = %d, want 89", operations)
 	}
 
 	// Public example: GET /api/v1/articles has query params and response schema.
@@ -144,6 +144,12 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 	}
 	if spec.Paths["/api/v1/admin/upload"]["post"] == nil {
 		t.Errorf("missing upload operation")
+	}
+	if spec.Paths["/api/v1/admin/password"]["put"] == nil {
+		t.Errorf("missing change password operation")
+	}
+	if spec.Components.Schemas["ChangePasswordRequest"] == nil {
+		t.Errorf("missing ChangePasswordRequest schema")
 	}
 	// Token list requires admin role even for GET and documents 403.
 	tokenList := spec.Paths["/api/v1/admin/tokens"]["get"]
@@ -230,7 +236,7 @@ func TestDocsAdvertiseTokenOnlyAuth(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &apiDocs); err != nil {
 		t.Fatalf("decode api docs: %v", err)
 	}
-	if !strings.Contains(apiDocs.Auth, "Authorization: Bearer") || apiDocs.TotalEndpoints != 88 || len(apiDocs.Categories) != 16 {
+	if !strings.Contains(apiDocs.Auth, "Authorization: Bearer") || apiDocs.TotalEndpoints != 89 || len(apiDocs.Categories) != 16 {
 		t.Fatalf("unexpected API docs summary: auth=%q total=%d categories=%d", apiDocs.Auth, apiDocs.TotalEndpoints, len(apiDocs.Categories))
 	}
 	foundEvolution, foundImageHost := false, false
@@ -278,7 +284,7 @@ func TestDocsAdvertiseTokenOnlyAuth(t *testing.T) {
 		t.Fatalf("decode mcp docs: %v", err)
 	}
 	if len(mcpDocs.AuthMethods) != 1 || !strings.Contains(mcpDocs.AuthMethods[0], "Bearer") ||
-		mcpDocs.TotalTools != 53 || mcpDocs.ReadOnlyTools != 23 || mcpDocs.WriteTools != 30 || len(mcpDocs.Categories) != 13 {
+		mcpDocs.TotalTools != 54 || mcpDocs.ReadOnlyTools != 23 || mcpDocs.WriteTools != 31 || len(mcpDocs.Categories) != 13 {
 		t.Fatalf("unexpected MCP docs summary: auth=%v total=%d read=%d write=%d categories=%d",
 			mcpDocs.AuthMethods, mcpDocs.TotalTools, mcpDocs.ReadOnlyTools, mcpDocs.WriteTools, len(mcpDocs.Categories))
 	}

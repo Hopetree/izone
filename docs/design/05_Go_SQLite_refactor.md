@@ -19,7 +19,7 @@
 - 文章/分类/标签、专题 → 主题 → 文章层级、归档、搜索、标签云、关于、友链展示与在线申请、便签笔记、个人外链、导航菜单。
 - 模型进化史：作品元数据、首屏封面与单文件 HTML 作品存储于数据库 `evolution_works` 表并由后台上传维护，作品使用独立 `slug` 访问（`/evolution/<slug>/`），Go 提供沙箱化访问，前台展示首屏封面卡片并支持按输出平台/模型筛选。
 - RSS `/feed/`、Sitemap `/sitemap.xml`、robots、媒体文件服务。
-- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，53 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
+- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，54 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
 
 已移除：
 - 评论、用户注册/OAuth/通知、在线工具、导航网站、简历、流程图、端口大全、脚本分享、FeedHub/RSSHub、运动看板、时间线、打赏、项目页、文章关键词、首页轮播图、专题状态字段、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检。
@@ -36,11 +36,11 @@
    - 请求路径去除同步多次 SQLite 写入，改为内存队列 + 后台 worker 每 500ms / 128 条事件聚合单事务写入；队列满时才回退同步写入，优雅关闭时刷新队列。
    - 保持 30 分钟同访客去重、管理员与爬虫过滤、访客 Cookie（HTTPS 自动 Secure）；新增 `evolution` 页面键；修复区间 UV 为区间内去重访客（不再按日 UV 简单求和）；新增统计单元测试。
 6. **API 与 MCP**：
-   - 汇总并补齐平台公开/管理接口文档元数据（当前 88 个端点、16 个资源分类）；
-   - 实现 `POST /mcp` MCP HTTP JSON-RPC 2.0 服务（initialize / notifications / ping / tools-list / tools-call），当前 53 个工具（只读 23 / 写入 30，13 个分类）覆盖全部资源 CRUD、模型进化史、关于页、站点配置、统计、Markdown 预览与图床上传；
+   - 汇总并补齐平台公开/管理接口文档元数据（当前 89 个端点、16 个资源分类）；
+   - 实现 `POST /mcp` MCP HTTP JSON-RPC 2.0 服务（initialize / notifications / ping / tools-list / tools-call），当前 54 个工具（只读 23 / 写入 31，13 个分类）覆盖全部资源 CRUD、模型进化史、关于页、站点配置、统计、Markdown 预览与图床上传；
    - 新增数据库访问令牌体系（迁移 008 `api_tokens` + 009 `revoked_at`）：管理员可在后台创建、轮换（旧令牌立即失效并返回新明文）、吊销（立即失效并保留记录）与删除令牌，支持设置过期时间与只读/管理两种角色；数据库仅存 SHA-256 哈希、明文仅创建或轮换时返回一次；REST API 与 MCP 共用 `Authorization: Bearer <token>` 认证，只读令牌仅可查询只读接口/工具，管理令牌可执行全部操作及令牌管理；MCP `tools/list` 按令牌角色过滤工具列表；
    - 管理后台新增「开发与对接」菜单：访问令牌 `/admin/tokens`、接口文档 `/admin/api-docs`、MCP 对接 `/admin/mcp-docs`；文档页统一使用「对接方式 + 分类侧栏 + 能力清单表格（名称/分类/用途/权限/最低角色）」展示，用途列完整换行不省略，接口与 MCP 能力均按资源维度独立分类（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等），接口元数据与 MCP 工具同源生成；
-   - 面向 AI Agent 新增 `GET /openapi.json`（OpenAPI 3.0.3，亦支持 `/api/v1/openapi.json`），包含 88 个操作（57 个路径）的请求参数、请求体、响应结构、仅 `BearerToken` 的认证安全方案与 70 个带字段说明的 Schema；调用令牌支持过期、轮换与吊销，管理后台支持按角色/状态筛选、创建、轮换、吊销、删除；人类文档与 Agent 文档实现分层，接口/MCP 文档仅展示访问令牌认证。
+   - 面向 AI Agent 新增 `GET /openapi.json`（OpenAPI 3.0.3，亦支持 `/api/v1/openapi.json`），包含 89 个操作（58 个路径）的请求参数、请求体、响应结构、仅 `BearerToken` 的认证安全方案与 71 个带字段说明的 Schema；调用令牌支持过期、轮换与吊销，管理后台支持按角色/状态筛选、创建、轮换、吊销、删除；人类文档与 Agent 文档实现分层，接口/MCP 文档仅展示访问令牌认证。
 7. **模型进化史与图床**：
    - 模型进化史迁移 `010_evolution_works.sql`：删除 `web/public/static/evolution/` 静态资源，作品元数据与单文件 HTML 正文存数据库并迁入原静态作品种子；字段含标题（≤10 中文长度）、作品日期、输出平台、输出模型、说明（≤80）、可选事件标题（≤20）/事件日期（英文字母按 0.5 计）；新增公开列表/详情、后台 multipart/JSON 上传 CRUD（文件 `.html`/`.htm` ≤5MB）、`/evolution/<slug>/` CSP sandbox 作品访问与 5 个 MCP 工具；前台改为调用 `/api/v1/evolution-works` 并按输出平台/模型筛选。
    - 图床迁移 `011_image_host.sql`：新增 `image_host_config` 单例配置，支持 `local`（默认本地 media）、`s3`（AWS SigV4，兼容 R2/MinIO）、`github` 与 `custom`（自定义上传接口）；新增 `GET/PUT /api/v1/admin/image-host` 与后台「图床配置」页面（含上传测试）；`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage` 返回 `{url, markdown, provider, path, filename}`；GET 配置脱敏敏感字段、PUT 省略密钥时保留原值。
@@ -70,7 +70,7 @@
 13. **最终全面复核与 v3.0.0 收尾**：
    - 专题列表卡片参考旧版恢复标题居中、文章数量与分隔线简介，响应式布局恢复 6 / 4 / 3 / 2 列；专题文章三栏最大宽度调整为 1760px（272px / 自适应 / 268px，间距 24px）。
    - 管理后台文章列表标题与操作列「查看」支持跳转前台文章；移除文章详情面包屑；总览页面访问排行不再展示 slug；删除 `CLAUDE.md`、`.gitattributes`，`.gitignore` 忽略 `data/` 与 `media/` 等本地运行数据。
-   - 最终校验：`go vet ./...`、`go test ./...`、`go test -race ./...`、`web`/`admin` `npm run build` 均通过；使用无头 Chrome 在 1440×900、1024×768、768×1024、390×844 四个视口遍历 20 个公开路由、18 个管理后台路由与登录页共 156 项页面检查，无横向溢出与未处理运行时错误；OpenAPI 57 路径 / 88 操作 / 70 Schema 与接口、MCP 文档元数据保持一致，发布标签 `v3.0.0`。
+   - 最终校验：`go vet ./...`、`go test ./...`、`go test -race ./...`、`web`/`admin` `npm run build` 均通过；使用无头 Chrome 在 1440×900、1024×768、768×1024、390×844 四个视口遍历 20 个公开路由、18 个管理后台路由与登录页共 156 项页面检查，无横向溢出与未处理运行时错误；OpenAPI 58 路径 / 89 操作 / 71 Schema 与接口、MCP 文档元数据保持一致，发布标签 `v3.0.0`。
 
 14. **Docker Compose 部署参考模板**：
    - 新增参考模板 `docker-compose.example.yml`（不作为正式部署文件）：`izone` 服务本地构建 `Dockerfile` 并标记 `izone:latest`，`restart: unless-stopped`，通过 `env_file: .env` 读取环境变量并固定容器内 `IZONE_ADDR=:8000`、`IZONE_DB_PATH=/app/data/izone.db`、`IZONE_MEDIA_DIR=/app/media`；宿主机端口使用 `${IZONE_PORT:-8000}:8000`。部署时复制为本地 `docker-compose.yml`（已忽略提交）并按实际环境修改，再 `cp .env.example .env` 后执行 `docker compose up -d --build`。
@@ -82,12 +82,16 @@
    - 友链同步：迁移 `016_brand_logo_friend_link.sql` 将本站 TendCode 友链的旧 Logo 更新为 `/static/blog/img/brand-logo.png`，友链申请页「本站图标」同步展示新 Logo 地址；公共友链页与管理后台图片预览直接复用新图。
 
 16. **版本号展示与发布规范**：
-   - 新增根目录 `VERSION` 作为版本号唯一来源（当前 `v3.1.0-beta.5`）；管理后台 Vite 构建时读取 `../VERSION` 并通过 `__APP_VERSION__` 注入，侧栏底部显示版本徽标，不手工填写；`Dockerfile` 管理后台构建阶段复制 `VERSION`，保证镜像内版本号一致。
+   - 新增根目录 `VERSION` 作为版本号唯一来源（当前 `v3.1.0-beta.6`）；管理后台 Vite 构建时读取 `../VERSION` 并通过 `__APP_VERSION__` 注入，侧栏底部显示版本徽标，不手工填写；`Dockerfile` 管理后台构建阶段复制 `VERSION`，保证镜像内版本号一致。
    - 新增 `docs/design/06_版本与发布规范.md`：明确 `vMAJOR.MINOR.PATCH` 正式版、`vX.Y.Z-beta.N` 预发布与可选 `vX.Y.Z.postN`；`PATCH` 用于极小修复/微调、`MINOR` 用于中等及以上改动（尤其数据库迁移/数据表变化、部署方式、品牌升级）、`MAJOR` 仅用于架构级重构；`VERSION` 与 Git tag 必须逐字符一致。CI 增加 tag 触发、`VERSION` 格式校验与 tag 一致性校验。
    - 生产构建适配：`Dockerfile` 的 Go 构建阶段支持 `GOPROXY` 构建参数（默认官方代理，国内构建可传 `https://goproxy.cn,direct`）；移除 `COPY media/ /app/media/`，因为 `media/` 为运行时数据不入库，全新克隆不再因缺少未跟踪目录而构建失败；`tools/import_legacy_mysql.py` 在导入友链时将本站 TendCode 友链 Logo 自动归一化为 `/static/blog/img/brand-logo.png`（与迁移 016 结果一致）。
 
+17. **管理后台修改密码**：
+   - 新增 `PUT /api/v1/admin/password`（管理角色，校验 `current_password` 后使用 bcrypt 更新 `users.password_hash`）与 MCP 工具 `change_password`（系统与统计分类，写入工具）：新密码至少 8 个字符且不超过 72 字节、不能与当前密码相同；REST/OpenAPI 增加 `ChangePasswordRequest`，接口总数 89 个 / 58 路径 / 71 Schema，MCP 工具总数 54 个（只读 23 / 写入 31）。
+   - 管理后台新增 `/admin/password` 页面与菜单项「修改密码」，表单包含当前密码、新密码、确认新密码并做前端校验；生产部署升级至 `v3.1.0-beta.6` 后可直接在后台修改初始随机密码。
+
 ## 4. 后续可选事项
 
-- 管理员密码修改页面与登录限流等安全增强。
+- 登录限流、密码复杂度策略与安全审计等增强。
 - 反向代理 HTTPS / systemd 等生产部署示例可按实际运维环境单独维护。
 - MCP 工具可按使用反馈继续补充资源级细粒度参数或输出 Schema。
