@@ -73,7 +73,7 @@ export default function AboutPage() {
                 <div
                   className="markdown-preview"
                   style={{ minHeight: 520, maxHeight: 610, overflow: 'auto' }}
-                  dangerouslySetInnerHTML={{ __html: previewHtml || '<span style="color:#94a3b8">暂无内容</span>' }}
+                  dangerouslySetInnerHTML={{ __html: previewHtml || '<span style="color:var(--adm-text-3)">暂无内容</span>' }}
                 />
               </Card>
             </Col>

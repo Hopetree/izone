@@ -33,7 +33,7 @@ export default function ImageInput({ value, onChange, placeholder = '图片地�
               <img src={mediaUrl(value)} alt="预览" style={{ objectFit: imgFit }} />
             </div>
           ) : (
-            <img src={mediaUrl(value)} alt="预览" style={{ maxHeight: 110, maxWidth: '100%', borderRadius: 6, border: '1px solid #f0f0f0', padding: 4 }} />
+            <img src={mediaUrl(value)} alt="预览" style={{ maxHeight: 110, maxWidth: '100%', borderRadius: 6, border: '1px solid var(--adm-border)', padding: 4 }} />
           )}
         </div>
       ) : null}

@@ -85,6 +85,10 @@ body {
 
 /* ---------- Markdown preview ---------- */
 .markdown-preview {
+  padding: 16px;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: var(--adm-surface);
   font-size: 15px;
   line-height: 1.85;
   color: var(--adm-text);

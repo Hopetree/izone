@@ -266,12 +266,9 @@ export default function ArticleEdit() {
               <Col xs={24} lg={12}>
                 <div
                   className="markdown-preview"
-                  style={{
-                    minHeight: 520, maxHeight: 610, overflow: 'auto', padding: 16,
-                    border: '1px solid #f0f0f0', borderRadius: 8, background: '#fff',
-                  }}
+                  style={{ minHeight: 520, maxHeight: 610, overflow: 'auto' }}
                   dangerouslySetInnerHTML={{
-                    __html: previewHtml || '<div style="color:#94a3b8;font-size:13px">点击「预览」查看渲染效果</div>',
+                    __html: previewHtml || '<div style="color:var(--adm-text-3);font-size:13px">点击「预览」查看渲染效果</div>',
                   }}
                 />
               </Col>
