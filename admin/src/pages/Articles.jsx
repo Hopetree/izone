@@ -143,7 +143,7 @@ export default function Articles() {
         actionRef={actionRef}
         columns={columns}
         search={false}
-        options={{ density: false, fullScreen: false, setting: false }}
+        options={{ density: false, fullScreen: false, setting: false, reload: false }}
         request={async (params, sort) => {
           try {
             const sp = new URLSearchParams()

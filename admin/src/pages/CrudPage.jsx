@@ -265,7 +265,7 @@ export default function CrudPage({ configKey }) {
         dataSource={filteredRows}
         loading={loading}
         search={false}
-        options={{ density: false, fullScreen: false, setting: false }}
+        options={{ density: false, fullScreen: false, setting: false, reload: false }}
         pagination={{
           current: page,
           pageSize,
