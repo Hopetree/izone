@@ -122,6 +122,10 @@ export const crudConfigs = {
         { label: '待审核', value: 'false' },
         { label: '已通过', value: 'true' },
       ] },
+      { field: 'is_show', label: '展示状态', width: 120, options: [
+        { label: '展示中', value: 'true' },
+        { label: '已隐藏', value: 'false' },
+      ] },
     ],
     quickToggle: { field: 'is_active', activeText: '通过', inactiveText: '待审' },
   },
