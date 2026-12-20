@@ -386,7 +386,6 @@ export default function Dashboard() {
               <Card
                 className="dash-week-card"
                 title="两周访问对比（本周 / 上周）"
-                extra={<span className="dash-week-hint">周一为一周开始</span>}
               >
                 <WeeklyCompareChart week={weekCompare} todayDate={todayDate} />
                 <div className="dash-week-summary">
