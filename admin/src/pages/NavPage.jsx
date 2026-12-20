@@ -175,9 +175,9 @@ export default function NavPage() {
     try {
       await api.put('/admin/site-config', { site_nav_enabled: checked })
       setMenuEnabled(checked)
-      message.success(checked ? '已启用前台菜单显示' : '已关闭前台菜单显示')
+      message.success(checked ? '已启用导航' : '已关闭导航')
     } catch (e) {
-      message.error(e.message || '保存前台菜单开关失败')
+      message.error(e.message || '保存导航页面开关失败')
     } finally {
       setSavingMenu(false)
     }
@@ -472,11 +472,12 @@ export default function NavPage() {
 
   return (
     <PageContainer
+      className="nav-admin-page"
       title="导航页面"
       extra={[
-        <Tooltip key="menu-toggle" title="仅控制是否在前台导航菜单显示「导航」；关闭后仍可通过 /nav/ 直接访问页面与数据接口">
+        <Tooltip key="menu-toggle" title="关闭后前台菜单不显示「导航」，/nav/ 页面显示 404；不影响导航数据接口与后台管理">
           <span className="nav-admin-menu-toggle">
-            <span>前台菜单</span>
+            <span>启用导航</span>
             <Switch
               size="small"
               checked={menuEnabled}

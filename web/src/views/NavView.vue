@@ -1,5 +1,6 @@
 <template>
-  <div class="nav-page">
+  <NotFoundView v-if="siteReady && !navEnabled" />
+  <div v-else class="nav-page">
     <div class="container nav-page__inner">
       <div class="nav-hero">
         <div class="nav-hero__main">
@@ -25,7 +26,7 @@
         </label>
       </div>
 
-      <div v-if="loading" class="nav-state">正在加载导航…</div>
+      <div v-if="!siteReady || loading" class="nav-state">正在加载导航…</div>
 
       <div v-else-if="error" class="nav-state nav-state--error">
         <p>{{ error }}</p>
@@ -120,10 +121,13 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import NavSiteIcon from '../components/NavSiteIcon.vue'
+import NotFoundView from './NotFoundView.vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
+import { site, loadSite, siteNavEnabled } from '../state'
 
 const loading = ref(true)
+const siteReady = ref(false)
 const error = ref('')
 const nav = ref({ categories: [], total: 0 })
 const keyword = ref('')
@@ -136,6 +140,7 @@ useMeta({
   keywords: '导航,常用网站,工具导航,书签',
 })
 
+const navEnabled = computed(() => siteNavEnabled(site.config))
 const categories = computed(() => nav.value.categories || [])
 const allLinks = computed(() => categories.value.flatMap((cat) => cat.links || []))
 const filteredPinned = computed(() => {
@@ -220,8 +225,10 @@ function onKeydown(e) {
   }
 }
 
-onMounted(() => {
-  load()
+onMounted(async () => {
+  await loadSite()
+  siteReady.value = true
+  if (navEnabled.value) load()
   document.addEventListener('keydown', onKeydown)
 })
 

@@ -46,7 +46,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import Navbar from './components/Navbar.vue'
 import SiteFooter from './components/SiteFooter.vue'
-import { loadSite, ui } from './state'
+import { loadSite, site, siteNavEnabled, ui } from './state'
 
 const route = useRoute()
 const showFloat = ref(false)
@@ -55,7 +55,7 @@ const isHome = computed(() => route.path === '/')
 const isSubject = computed(() => route.path === '/subject/' || route.path.startsWith('/subject/article/'))
 const isNote = computed(() => route.path.startsWith('/note'))
 const isEvolution = computed(() => route.path.startsWith('/evolution'))
-const isNav = computed(() => route.path.startsWith('/nav'))
+const isNav = computed(() => route.path.startsWith('/nav') && siteNavEnabled(site.config))
 const mobileMoreActive = computed(() => ui.mobileNavOpen || !(isHome.value || isSubject.value || isNote.value || isEvolution.value))
 
 function toggleMore() {

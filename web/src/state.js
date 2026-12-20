@@ -21,6 +21,11 @@ export const site = reactive({
   menuLinks: [],
 })
 
+export function siteNavEnabled(config = site.config) {
+  const v = config?.site_nav_enabled
+  return !(v === false || v === 'false' || v === 0 || v === '0')
+}
+
 export const sidebar = reactive({
   loaded: false,
   loading: false,

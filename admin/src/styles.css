@@ -1326,6 +1326,9 @@ html[data-theme="dark"] .cap-note {
   .nav-admin-cat-tip { display: none; }
 }
 @media (max-width: 640px) {
+  .nav-admin-page .ant-page-header-heading { flex-wrap: wrap; row-gap: 8px; }
+  .nav-admin-page .ant-page-header-heading-extra { margin-left: 0; max-width: 100%; flex-wrap: wrap; }
+  .nav-admin-page .ant-page-header-heading-extra > .ant-space { flex-wrap: wrap; }
   .nav-admin-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nav-admin-toolbar { align-items: stretch; }
   .nav-admin-toolbar .ant-space { width: 100%; }
