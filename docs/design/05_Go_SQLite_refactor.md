@@ -109,6 +109,10 @@
    - 新增共享 `admin/src/components/MarkdownEditor.jsx`，文章编辑与关于页面统一为单卡片左右双栏 Markdown 编辑/预览布局，输入区与预览区固定同高（桌面 560px，移动端 420px），保留 `bodyInputRef` 供文章正文插入图片使用。
    - 合并 Dependabot PR #299–#303：`quic-go 0.59.1`、`golang.org/x/crypto 0.52.0`、`x/net 0.55.0`、`x/sys 0.45.0`、`x/text 0.37.0`、`react-router-dom 7.18.8`、Web 端 `vite 8.4.4` + `@vitejs/plugin-vue 6.1.2`；#304（Admin Vite 8 需同步升级 plugin-react）与 #305（ProComponents 3 需 Ant Design 6）暂不合并。
 
+23. **v3.2.2 管理总览排行修复**：
+   - `StatsOverview` 的文章阅读排行与页面访问排行查询上限统一为 10 条，OpenAPI Schema 说明同步为「最多 10 篇 / 最多 10 项」；前端表格增加最多 10 条兜底。
+   - 管理总览的两张排行卡片统一 `height: 100%`，表格行高固定 40px、容器最小高度统一，保证两侧即使数据条数不同高度也完全一致。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。
