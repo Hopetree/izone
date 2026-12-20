@@ -81,6 +81,76 @@ function WeekChange({ current, previous }) {
   return <span className={`week-change ${change.className}`}>{change.text}</span>
 }
 
+function WeeklyCompareChart({ week, todayDate }) {
+  const days = week.days || []
+  const maxValue = Math.max(1, ...days.map((d) => Math.max(d.current_pv || 0, d.previous_pv || 0)))
+  const yMax = Math.max(100, Math.ceil(maxValue / 100) * 100)
+  const tickMid = Math.round(yMax / 2)
+  const barHeight = (value) => {
+    if (!value) return '0%'
+    return `${Math.max(2, Math.round(value / yMax * 1000) / 10)}%`
+  }
+  return (
+    <div className="week-chart">
+      <div className="week-chart__legend">
+        <span><i className="week-dot week-dot--current" />本周</span>
+        <span><i className="week-dot week-dot--previous" />上周</span>
+      </div>
+      <div className="week-chart__body">
+        <div className="week-chart__y" aria-hidden="true">
+          <span>{yMax}</span>
+          <span>{tickMid}</span>
+          <span>0</span>
+        </div>
+        <div className="week-chart__main">
+          <div className="week-chart__plot">
+            <div className="week-chart__grid" aria-hidden="true"><span /><span /><span /></div>
+            <div className="week-chart__cols">
+              {days.map((day) => {
+                const isFuture = Boolean(todayDate && day.date > todayDate)
+                const isToday = day.date === todayDate
+                const change = weekChange(day.current_pv, day.previous_pv)
+                return (
+                  <Tooltip
+                    key={day.date}
+                    title={(
+                      <div className="week-tooltip">
+                        <strong>{day.weekday} · 本周 {day.date.slice(5)} / 上周 {day.previous_date.slice(5)}</strong>
+                        <span>本周：{isFuture ? '—' : `${day.current_pv} PV · UV ${day.current_uv}`}</span>
+                        <span>上周：{day.previous_pv} PV · UV {day.previous_uv}</span>
+                        <span>变化：{isFuture ? '—' : change.text}</span>
+                      </div>
+                    )}
+                  >
+                    <div className={`week-col ${isFuture ? 'is-future' : ''} ${isToday ? 'is-today' : ''}`}>
+                      <div className="week-bars">
+                        <span className="week-bar week-bar--current" style={{ height: isFuture ? '0%' : barHeight(day.current_pv) }} />
+                        <span className="week-bar week-bar--previous" style={{ height: barHeight(day.previous_pv) }} />
+                      </div>
+                    </div>
+                  </Tooltip>
+                )
+              })}
+            </div>
+          </div>
+          <div className="week-chart__labels">
+            {days.map((day) => {
+              const isFuture = Boolean(todayDate && day.date > todayDate)
+              const isToday = day.date === todayDate
+              return (
+                <div key={day.date} className={`week-x ${isFuture ? 'is-future' : ''} ${isToday ? 'is-today' : ''}`}>
+                  <span>{day.weekday}</span>
+                  <small>{day.date.slice(5)}</small>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const contentItems = [
   { key: 'articles', label: '文章总数', icon: <FileTextOutlined />, color: '#0ea5e9', to: '/articles' },
   { key: 'drafts', label: '草稿数量', icon: <EditOutlined />, color: '#f59e0b', to: '/articles' },
@@ -218,67 +288,6 @@ export default function Dashboard() {
     },
   ]
 
-  const weekColumns = [
-    {
-      title: '星期',
-      dataIndex: 'weekday',
-      width: 88,
-      render: (v, r) => {
-        const isFuture = todayDate && r.date > todayDate
-        return (
-          <div className={`week-day ${isFuture ? 'is-future' : ''}`}>
-            <span>
-              {v}
-              {r.date === todayDate ? <Tag color="blue" className="week-today-tag">今天</Tag> : null}
-            </span>
-            <small>{r.date ? r.date.slice(5) : ''}</small>
-          </div>
-        )
-      },
-    },
-    {
-      title: '本周',
-      dataIndex: 'current_pv',
-      width: 78,
-      align: 'right',
-      render: (_, r) => {
-        const isFuture = todayDate && r.date > todayDate
-        if (isFuture) return <span className="week-muted">—</span>
-        return (
-          <div className="week-cell">
-            <strong>{r.current_pv}</strong>
-            <small>UV {r.current_uv}</small>
-          </div>
-        )
-      },
-    },
-    {
-      title: '上周',
-      dataIndex: 'previous_pv',
-      width: 78,
-      align: 'right',
-      render: (_, r) => (
-        <div className="week-cell">
-          <strong>{r.previous_pv}</strong>
-          <small>UV {r.previous_uv}</small>
-        </div>
-      ),
-    },
-    {
-      title: '变化',
-      key: 'change',
-      width: 72,
-      align: 'right',
-      render: (_, r) => {
-        const isFuture = todayDate && r.date > todayDate
-        if (isFuture) return <span className="week-muted">—</span>
-        return <WeekChange current={r.current_pv} previous={r.previous_pv} />
-      },
-    },
-  ]
-
-  const weekData = (weekCompare.days || []).map((d) => ({ ...d, key: d.date }))
-
   return (
     <PageContainer title="管理总览">
       <div style={{ marginBottom: 12 }}>
@@ -381,15 +390,7 @@ export default function Dashboard() {
                 title="两周访问对比（本周 / 上周）"
                 extra={<span className="dash-week-hint">周一为一周开始</span>}
               >
-                <Table
-                  className="dash-week-table"
-                  size="small"
-                  rowKey="date"
-                  columns={weekColumns}
-                  dataSource={weekData}
-                  pagination={false}
-                  locale={{ emptyText: '暂无周访问数据' }}
-                />
+                <WeeklyCompareChart week={weekCompare} todayDate={todayDate} />
                 <div className="dash-week-summary">
                   <span>本周合计 <strong>{weekCompare.current_pv}</strong> PV</span>
                   <span>上周合计 <strong>{weekCompare.previous_pv}</strong> PV</span>

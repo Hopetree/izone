@@ -445,28 +445,38 @@ body {
 .dash-week-card { display: flex; flex-direction: column; flex: 0 0 auto; }
 .dash-week-card .ant-card-body { flex: 1; display: flex; flex-direction: column; padding: 12px 16px 14px; }
 .dash-week-hint { color: var(--adm-text-3); font-size: 12px; font-weight: 400; }
-.dash-week-table { flex: 1; }
-.dash-week-table .ant-table { font-size: 12px; }
-.dash-week-table .ant-table-thead > tr > th {
-  padding: 7px 6px !important;
-  font-size: 12px;
-  white-space: nowrap;
+.week-chart { display: flex; flex-direction: column; gap: 4px; }
+.week-chart__legend { display: flex; justify-content: flex-end; align-items: center; gap: 14px; color: var(--adm-text-3); font-size: 12px; }
+.week-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.week-dot--current { background: var(--adm-accent); }
+.week-dot--previous { background: var(--adm-text-3); opacity: .68; }
+.week-chart__body { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 6px; }
+.week-chart__y {
+  height: 170px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end;
+  color: var(--adm-text-3); font-size: 10px; line-height: 1; font-variant-numeric: tabular-nums;
 }
-.dash-week-table .ant-table-tbody > tr > td {
-  height: 40px !important;
-  padding: 4px 6px !important;
-  vertical-align: middle;
+.week-chart__main { min-width: 0; }
+.week-chart__plot { position: relative; height: 170px; }
+.week-chart__grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.week-chart__grid span { height: 0; border-top: 1px dashed var(--adm-border); }
+.week-chart__cols {
+  position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; padding: 0 2px;
 }
-.dash-week-table .ant-table-tbody > tr:hover > td { background: var(--adm-bg-soft) !important; }
-.week-day { display: flex; flex-direction: column; line-height: 1.2; }
-.week-day > span { display: inline-flex; align-items: center; gap: 4px; color: var(--adm-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.week-day > small { margin-top: 2px; color: var(--adm-text-3); font-size: 10.5px; font-variant-numeric: tabular-nums; }
-.week-day.is-future > span, .week-day.is-future > small { color: var(--adm-text-3); }
-.week-today-tag.ant-tag { margin: 0; padding: 0 4px; font-size: 10px; line-height: 16px; }
-.week-cell { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
-.week-cell strong { color: var(--adm-text); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.week-cell small { margin-top: 2px; color: var(--adm-text-3); font-size: 10.5px; font-variant-numeric: tabular-nums; }
-.week-muted { color: var(--adm-text-3); }
+.week-col { height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.week-bars { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+.week-bar { width: 11px; border-radius: 3px 3px 0 0; transition: height .25s ease; }
+.week-bar--current { background: linear-gradient(180deg, var(--adm-accent), var(--adm-accent-strong)); }
+.week-bar--previous { background: var(--adm-text-3); opacity: .62; }
+.week-col.is-future .week-bar--previous { opacity: .34; }
+.week-chart__labels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 5px; }
+.week-x { display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--adm-text-2); font-size: 11px; line-height: 1.2; }
+.week-x small { color: var(--adm-text-3); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.week-x.is-today { color: var(--adm-accent-strong); font-weight: 700; }
+.week-x.is-today small { color: var(--adm-accent-strong); }
+.week-x.is-future { color: var(--adm-text-3); }
+.week-x.is-future small { color: var(--adm-text-3); }
+.week-tooltip { display: flex; flex-direction: column; gap: 1px; font-size: 12px; }
+.week-tooltip strong { margin-bottom: 2px; }
 .week-change { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .week-change.is-up { color: #10b981; }
 .week-change.is-down { color: #ef4444; }
