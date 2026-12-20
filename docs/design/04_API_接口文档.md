@@ -1,12 +1,12 @@
 # API 接口文档
 
 > **项目名称**：izone（TendCode 个人博客）
-> **版本**：Go + SQLite 重构版（v3.2.4）
+> **版本**：Go + SQLite 重构版（v3.3.0）
 > **最后更新**：2026-12-20
 
 文档分为面向人类与面向 AI Agent 两层：
 
-- **人读文档**：管理后台 `/admin/api-docs`（接口文档，90 个接口能力 / 16 个分类）与 `/admin/mcp-docs`（MCP 对接，55 个工具能力 / 13 个分类），数据来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示。接口与 MCP 文档统一只展示访问令牌认证。
+- **人读文档**：管理后台 `/admin/api-docs`（接口文档，101 个接口能力 / 17 个分类）与 `/admin/mcp-docs`（MCP 对接，65 个工具能力 / 14 个分类），数据来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示。接口与 MCP 文档统一只展示访问令牌认证。
 - **Agent 文档**：REST API 提供 `GET /openapi.json`（OpenAPI 3.0.3 JSON，也支持 `/api/v1/openapi.json`），包含每个接口的请求参数、请求体字段、响应结构与说明；MCP 通过 `POST /mcp` 的 `tools/list` 返回含字段说明的输入 Schema 工具清单。详见第 5 节。
 
 ---
@@ -32,7 +32,8 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/site/config` | 获取合并默认值后的站点配置（名称、标题、SEO、备案、建站天数、站点地址、文章写作规范 `site_article_guidelines` 等） |
+| GET | `/site/config` | 获取合并默认值后的站点配置（名称、标题、SEO、备案、建站天数、站点地址、文章写作规范 `site_article_guidelines`、前台导航菜单开关 `site_nav_enabled` 等） |
+| GET | `/navigation` | 获取导航页面聚合数据：返回启用的导航分类及每个分类下启用的站点（按 `sort_order`、`id` 排序），含置顶常用标记与总站点数 |
 | GET | `/site/article-guidelines` | 获取站点文章写作规范（Agent Prompt）：返回 `{ site_article_guidelines, purpose, precedence }`；供创建/更新文章前读取，仅为默认参考，用户明确要求优先 |
 | GET | `/site/sidebar` | 获取侧边栏聚合数据：统计、分类、标签、昨日热榜 |
 | GET | `/menu-links` | 获取启用的个人外链 |
@@ -91,7 +92,7 @@
 
 > 下表标注的「权限」「最低角色」与管理后台能力清单一致：公开接口最低角色为无需令牌；管理只读接口最低角色为只读；写入、上传、图床配置管理与令牌管理最低角色为管理。
 >
-> 能力清单按资源维度拆分分类：文章、分类、标签、专题、主题、便签、友链、个人外链、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 16 个分类。后台资源具备列表、详情、创建、更新、删除接口，并叠加公开查询接口。
+> 能力清单按资源维度拆分分类：文章、分类、标签、专题、主题、便签、友链、个人外链、导航页面、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 17 个分类。后台资源具备列表、详情、创建、更新、删除接口，并叠加公开查询接口。
 
 ### 3.1 总览与访问令牌
 
@@ -154,6 +155,15 @@
 | 个人外链 | GET/POST | `/admin/menu-links` | 列表 / 创建（`name`、`icon`、`link`、`title`、`active`、`sort_order`） |
 | 个人外链 | GET/PUT/DELETE | `/admin/menu-links/{id}` | 详情 / 更新 / 删除 |
 
+### 3.6.1 导航页面管理
+
+| 资源 | 方法 | 路径 | 说明 |
+|------|------|------|------|
+| 导航分类 | GET/POST | `/admin/nav-categories` | 列表（含隐藏分类及 `link_count`）/ 创建（`name`、`color` `#RRGGBB`、`description`、`sort_order`、`is_show`） |
+| 导航分类 | GET/PUT/DELETE | `/admin/nav-categories/{id}` | 详情 / 更新 / 删除（分类下仍有站点时拒绝删除） |
+| 导航站点 | GET/POST | `/admin/nav-links` | 列表（含隐藏站点，按分类与排序值排序）/ 创建（`category_id`、`name`、`url` http/https、`icon`、`description`、`is_pinned`、`is_show`、`sort_order`） |
+| 导航站点 | GET/PUT/DELETE | `/admin/nav-links/{id}` | 详情 / 更新 / 删除 |
+
 ### 3.7 模型进化史管理
 
 | 方法 | 路径 | 说明 |
@@ -172,8 +182,8 @@
 |------|------|------|
 | GET | `/admin/about` | 获取关于页面 Markdown 原文 |
 | PUT | `/admin/about` | 更新关于页面：`{ "body": "..." }` |
-| GET | `/admin/site-config` | 获取站点配置（含 `site_article_guidelines`） |
-| PUT | `/admin/site-config` | 更新站点配置（自动忽略 `site_url`、`site_create_date_info` 等计算字段；可更新公开配置 `site_article_guidelines`） |
+| GET | `/admin/site-config` | 获取站点配置（含 `site_article_guidelines`、`site_nav_enabled`） |
+| PUT | `/admin/site-config` | 更新站点配置（可只传需要修改的字段并与已保存配置合并，自动忽略 `site_url`、`site_create_date_info` 等计算字段；可更新 `site_article_guidelines` 与 `site_nav_enabled`） |
 | GET | `/admin/image-host` | 获取图床配置（最低角色：管理）。返回 `{ provider, config, has_secret, updated_at }`；S3 `secret_key`、GitHub `token` 与 custom `headers` 不会返回明文 |
 | PUT | `/admin/image-host` | 更新图床配置（最低角色：管理）。请求体 `{ provider, config }`；`provider` 支持 `local`、`s3`、`github`、`custom`，同提供商省略密钥字段时保持已保存值不变；返回脱敏后的配置 |
 | POST | `/admin/upload` | 上传图片到当前图床（最低角色：管理）。`multipart/form-data` 字段 `file` 或 `image`（png/jpg/jpeg/gif/webp/ico，≤20MB），可选 `alt`；返回 `{ url, markdown, provider, path, filename }`，`markdown` 为 `![alt](url)` 图片链接 |
@@ -193,7 +203,7 @@
 
 - **端点**：`POST {站点地址}/mcp`（HTTP JSON-RPC 2.0，无 SSE；GET 返回 405）。
 - **认证**：仅使用 `Authorization: Bearer <访问令牌>`（在管理后台「开发与对接 → 访问令牌」创建，支持设置过期时间、只读 / 管理角色、轮换与吊销）。
-- **角色过滤**：`tools/list` 会按当前令牌角色过滤——只读令牌仅返回 24 个只读工具，管理令牌返回全部 55 个工具；只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
+- **角色过滤**：`tools/list` 会按当前令牌角色过滤——只读令牌仅返回 28 个只读工具，管理令牌返回全部 65 个工具；只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
 - **文章写作规范提示**：`initialize.instructions`、`create_article`、`update_article` 均提示创建/更新文章前先调用 `get_article_guidelines` 读取站点文章写作规范；该规范仅为默认参考，用户明确要求优先。
 - **协议版本**：支持 `2024-11-05`、`2025-03-26`、`2025-06-18`，服务端在 `initialize` 中协商返回。
 - **支持方法**：`initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`。
@@ -236,7 +246,7 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 `tools/call` 成功返回 `result.content[0].text` 为工具结果的 JSON 字符串；工具业务错误返回 `isError: true` 与错误说明文本。`upload_image` 按当前图床配置上传图片并返回 `{ url, markdown, provider, path, filename }`。
 
-### 4.2 工具列表（按资源分类，共 55 个：只读 24 / 写入 31，13 个分类）
+### 4.2 工具列表（按资源分类，共 65 个：只读 28 / 写入 37，14 个分类）
 
 能力清单按资源独立分类，每个工具在表格中展示名称、分类、用途、权限（只读/写入）与最低角色（只读/管理）：
 
@@ -256,11 +266,13 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 **个人外链（5）**：`list_menu_links`、`get_menu_link`、`create_menu_link`、`update_menu_link`、`delete_menu_link`。
 
+**导航页面（10）**：`list_nav_categories`、`get_nav_category`、`create_nav_category`、`update_nav_category`、`delete_nav_category`、`list_nav_links`、`get_nav_link`、`create_nav_link`、`update_nav_link`、`delete_nav_link`。
+
 **模型进化史（5）**：`list_evolution_works`、`get_evolution_work`（按 `slug` 查询）、`create_evolution_work`（先通过 `upload_image` 获取封面 URL，再传 `cover_image`；`description` 为创作背景，`slug` 默认取原文件名）、`update_evolution_work`（按记录 `id`，可改 `slug`）、`delete_evolution_work`（按记录 `id`）。各属性用途与填写说明在 MCP 工具 Schema 中逐项注明。
 
 **关于页面（2）**：`get_about`、`update_about`。
 
-**站点配置（3）**：`get_article_guidelines`（获取文章写作规范 Agent Prompt 及用途、优先级，只读）、`get_site_config`、`update_site_config`（含 `site_article_guidelines` 字段）。
+**站点配置（3）**：`get_article_guidelines`（获取文章写作规范 Agent Prompt 及用途、优先级，只读）、`get_site_config`、`update_site_config`（含 `site_article_guidelines`、`site_nav_enabled` 字段）。
 
 **图床（1）**：`upload_image`（将 Base64 图片上传到当前图床，返回直接 URL 与 Markdown 图片链接）。
 
@@ -284,8 +296,8 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 - `info`：标题、版本与面向 Agent 的使用说明。
 - `servers`：站点完整地址（`IZONE_SITE_URL`）。
-- `tags`：按资源维度划分的分类（文章、分类、标签、专题、主题、便签、友链、个人外链、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 16 个）。
-- `paths`：59 个路径、90 个操作（`get/post/put/delete`），每个操作包含：
+- `tags`：按资源维度划分的分类（文章、分类、标签、专题、主题、便签、友链、个人外链、导航页面、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 17 个）。
+- `paths`：64 个路径、101 个操作（`get/post/put/delete`），每个操作包含：
   - `summary` / `description` / `operationId` / `tags`
   - `parameters`：查询参数与路径参数（类型、必填、默认值、枚举、说明）
   - `requestBody`：JSON 请求体或 `multipart/form-data` 上传表单的字段 Schema 与必填项说明
@@ -293,7 +305,7 @@ curl -X POST 'http://localhost:8000/mcp' \
   - `security`：公开接口为空数组；管理接口仅使用 `BearerToken`（`Authorization: Bearer <访问令牌>`）
   - `x-permission`（只读 / 写入）与 `x-min-role`（无需令牌 / 只读 / 管理），与人类文档能力清单的「权限」「最低角色」一致
 - `components.securitySchemes`：仅 `BearerToken` 一种访问令牌认证方案。
-- `components.schemas`：74 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`ArticleGuidelines`、`EvolutionWork`（含 `slug`、`cover_image`、`description` 创作背景说明）、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`ChangePasswordRequest`、`APIToken`、`StatsOverview`、`WeekCompare`、`WeekCompareDay` 等）。
+- `components.schemas`：80 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`ArticleGuidelines`、`NavCategory`、`NavLink`、`NavCategoryWithLinks`、`NavigationResponse`、`EvolutionWork`（含 `slug`、`cover_image`、`description` 创作背景说明）、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`ChangePasswordRequest`、`APIToken`、`StatsOverview`、`WeekCompare`、`WeekCompareDay` 等）。
 
 ### 5.3 Agent 调用方式示例
 

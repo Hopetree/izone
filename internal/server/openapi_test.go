@@ -66,8 +66,8 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 			}
 		}
 	}
-	if operations != 90 {
-		t.Fatalf("openapi operations = %d, want 90", operations)
+	if operations != 101 {
+		t.Fatalf("openapi operations = %d, want 101", operations)
 	}
 
 	// Public example: GET /api/v1/articles has query params and response schema.
@@ -236,7 +236,7 @@ func TestDocsAdvertiseTokenOnlyAuth(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &apiDocs); err != nil {
 		t.Fatalf("decode api docs: %v", err)
 	}
-	if !strings.Contains(apiDocs.Auth, "Authorization: Bearer") || apiDocs.TotalEndpoints != 90 || len(apiDocs.Categories) != 16 {
+	if !strings.Contains(apiDocs.Auth, "Authorization: Bearer") || apiDocs.TotalEndpoints != 101 || len(apiDocs.Categories) != 17 {
 		t.Fatalf("unexpected API docs summary: auth=%q total=%d categories=%d", apiDocs.Auth, apiDocs.TotalEndpoints, len(apiDocs.Categories))
 	}
 	foundEvolution, foundImageHost := false, false
@@ -284,7 +284,7 @@ func TestDocsAdvertiseTokenOnlyAuth(t *testing.T) {
 		t.Fatalf("decode mcp docs: %v", err)
 	}
 	if len(mcpDocs.AuthMethods) != 1 || !strings.Contains(mcpDocs.AuthMethods[0], "Bearer") ||
-		mcpDocs.TotalTools != 55 || mcpDocs.ReadOnlyTools != 24 || mcpDocs.WriteTools != 31 || len(mcpDocs.Categories) != 13 {
+		mcpDocs.TotalTools != 65 || mcpDocs.ReadOnlyTools != 28 || mcpDocs.WriteTools != 37 || len(mcpDocs.Categories) != 14 {
 		t.Fatalf("unexpected MCP docs summary: auth=%v total=%d read=%d write=%d categories=%d",
 			mcpDocs.AuthMethods, mcpDocs.TotalTools, mcpDocs.ReadOnlyTools, mcpDocs.WriteTools, len(mcpDocs.Categories))
 	}

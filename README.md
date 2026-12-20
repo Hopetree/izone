@@ -17,8 +17,8 @@ TendCode 个人博客：**Go 单进程 + SQLite + Vue 3 公共前台 + React 管
 
 - **后端**：Go 1.27 + Gin + `modernc.org/sqlite`（纯 Go，无 CGO），SQLite WAL + FTS5 trigram 全文搜索
 - **公共前台**：Vue 3 + Vite，文章 / 分类 / 标签 / 专题 / 归档 / 搜索 / 便签 / 友链 / 模型进化史；Markdown 支持代码高亮与分组、提示块、Mermaid、TOC、图片灯箱
-- **管理后台**：React 18 + Ant Design 5 + ProComponents，内容管理、模型进化史作品与封面上传、图床配置（本地 / S3 / GitHub / 自定义）、访问统计、修改密码
-- **开放接口**：访问令牌（只读 / 管理，支持过期、轮换、吊销）、REST API `/api/v1`、OpenAPI `/openapi.json`、MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，55 个工具）
+- **管理后台**：React 18 + Ant Design 5 + ProComponents，内容管理、导航页面（分类 / 常用网站）、模型进化史作品与封面上传、图床配置（本地 / S3 / GitHub / 自定义）、访问统计、修改密码
+- **开放接口**：访问令牌（只读 / 管理，支持过期、轮换、吊销）、REST API `/api/v1`、OpenAPI `/openapi.json`、MCP 服务 `POST /mcp`（HTTP JSON-RPC 2.0，65 个工具）
 - **体验**：亮色 / 暗色 / 随系统三态主题，桌面 / 平板 / 手机响应式，统一 Ant Design 图标体系；支持 RSS `/feed/`、Sitemap、robots.txt
 
 ## 📸 页面预览

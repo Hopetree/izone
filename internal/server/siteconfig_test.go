@@ -124,3 +124,68 @@ func TestRemovedSiteConfigFields(t *testing.T) {
 		t.Fatalf("MCP update_site_config did not save valid field: %s", callResp.Result.Content[0].Text)
 	}
 }
+
+func TestSiteNavEnabledConfig(t *testing.T) {
+	st, _, h := setupTestServer(t)
+	if err := st.SaveSiteConfig(map[string]any{"site_logo_name": "KeepName"}); err != nil {
+		t.Fatalf("seed site config: %v", err)
+	}
+
+	readPublic := func() map[string]any {
+		t.Helper()
+		rec := doRequest(h, http.MethodGet, "/api/v1/site/config", "", "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("public site config status = %d body=%s", rec.Code, rec.Body.String())
+		}
+		var out map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("decode public site config: %v", err)
+		}
+		return out
+	}
+
+	cfg := readPublic()
+	if v, ok := cfg["site_nav_enabled"].(bool); !ok || !v {
+		t.Fatalf("default site_nav_enabled = %#v, want true", cfg["site_nav_enabled"])
+	}
+
+	adminToken, _, err := st.CreateAPIToken("nav-config-admin", store.TokenRoleAdmin, nil)
+	if err != nil {
+		t.Fatalf("create admin token: %v", err)
+	}
+	// Partial update merges with stored config and toggles only menu visibility.
+	rec := doRequest(h, http.MethodPut, "/api/v1/admin/site-config", `{"site_nav_enabled":false}`, adminToken)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("update site_nav_enabled status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	raw, err := st.SiteConfig()
+	if err != nil {
+		t.Fatalf("read stored config: %v", err)
+	}
+	if raw["site_logo_name"] != "KeepName" {
+		t.Fatalf("partial site config update lost existing field: %#v", raw)
+	}
+	if v, ok := raw["site_nav_enabled"].(bool); !ok || v {
+		t.Fatalf("stored site_nav_enabled = %#v, want false", raw["site_nav_enabled"])
+	}
+	cfg = readPublic()
+	if v, ok := cfg["site_nav_enabled"].(bool); !ok || v {
+		t.Fatalf("public site_nav_enabled after disable = %#v, want false", cfg["site_nav_enabled"])
+	}
+	// Disabling menu must not affect public navigation page/data API.
+	rec = doRequest(h, http.MethodGet, "/api/v1/navigation", "", "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("navigation API should remain accessible when menu disabled: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	// MCP update_site_config also supports the boolean field.
+	call := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_site_config","arguments":{"site_nav_enabled":true}}}`
+	rec = doRequest(h, http.MethodPost, "/mcp", call, adminToken)
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `"isError":true`) {
+		t.Fatalf("MCP update site_nav_enabled failed: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	cfg = readPublic()
+	if v, ok := cfg["site_nav_enabled"].(bool); !ok || !v {
+		t.Fatalf("public site_nav_enabled after MCP enable = %#v, want true", cfg["site_nav_enabled"])
+	}
+}

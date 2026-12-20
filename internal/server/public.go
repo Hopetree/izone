@@ -38,6 +38,7 @@ func (s *Server) siteConfig() map[string]any {
 		"site_icp_number":         s.cfg.SiteICPNumber,
 		"site_http_type":          "http",
 		"site_article_guidelines": defaultArticleGuidelines,
+		"site_nav_enabled":        true,
 	}
 	for k, v := range stored {
 		if isRemovedSiteConfigKey(k) {

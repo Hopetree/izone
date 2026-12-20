@@ -2,7 +2,7 @@
 
 > **项目名称**：izone（TendCode 个人博客）
 > **数据库**：SQLite 3（`modernc.org/sqlite`，WAL 模式）
-> **最后更新**：2026-12-19
+> **最后更新**：2026-12-20
 
 ---
 
@@ -32,6 +32,7 @@
 | `014_evolution_seed_background.sql` | 将原静态种子作品的 `description` 更新为创作背景说明（替代原作品内容描述） |
 | `015_clear_legacy_media_defaults.sql` | 清理文章/专题/友链中旧 Django 默认封面与 Logo 路径（改为空字符串，由前端 CSS 占位展示） |
 | `016_brand_logo_friend_link.sql` | 将本站 TendCode 友链 Logo 从旧图片更新为 `/static/blog/img/brand-logo.png` |
+| `017_navigation.sql` | 新增导航页面分类表 `nav_categories` 与站点表 `nav_links`（分类与站点都支持排序、显隐；站点支持常用推荐、图标、简介与分类外键约束） |
 
 ---
 
@@ -45,9 +46,10 @@ subjects (1) ──< topics (ON DELETE CASCADE)
 articles >──< tags  via article_tags (双向 CASCADE)
 
 articles (1) ──< article_daily_views (ON DELETE CASCADE)
+nav_categories (1) ──< nav_links (category_id, ON DELETE RESTRICT)
 独立统计表：page_daily_views、daily_visitors、visit_hourly
 单例表：about_blog、site_config、image_host_config
-独立配置：friend_links、menu_links、notes、evolution_works
+独立配置：friend_links、menu_links、nav_categories、nav_links、notes、evolution_works
 全文检索：articles_fts（虚表，content='articles'）
 ```
 
@@ -257,6 +259,37 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 ```
 
 触发器 `articles_fts_ai`（INSERT）、`articles_fts_ad`（DELETE）、`articles_fts_au`（UPDATE OF title, body, summary）保持索引与 `articles` 同步。
+
+### 3.18 `nav_categories` 导航分类
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 分类 ID |
+| name | TEXT | NOT NULL | 分类名称 |
+| color | TEXT | NOT NULL DEFAULT '#38bdf8' | 分类标记颜色（`#RRGGBB`） |
+| description | TEXT | NOT NULL DEFAULT '' | 分类描述 |
+| sort_order | INTEGER | NOT NULL DEFAULT 99 | 排序值，越小越靠前 |
+| is_show | INTEGER | NOT NULL DEFAULT 1 | 是否在前台展示 |
+| created_at | TEXT | NOT NULL | 创建时间 |
+| updated_at | TEXT | NOT NULL | 更新时间 |
+
+### 3.19 `nav_links` 导航站点
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 站点 ID |
+| category_id | INTEGER | NOT NULL REFERENCES nav_categories(id) ON DELETE RESTRICT | 所属分类 |
+| name | TEXT | NOT NULL | 站点名称 |
+| url | TEXT | NOT NULL | 站点链接（校验 http:// 或 https://） |
+| icon | TEXT | NOT NULL DEFAULT '' | 站点图标 URL/路径；空时前台使用名称缩写与主题色图标 |
+| description | TEXT | NOT NULL DEFAULT '' | 站点简介 |
+| is_pinned | INTEGER | NOT NULL DEFAULT 0 | 是否加入常用推荐 |
+| is_show | INTEGER | NOT NULL DEFAULT 1 | 是否在前台展示 |
+| sort_order | INTEGER | NOT NULL DEFAULT 99 | 分类内排序值，越小越靠前 |
+| created_at | TEXT | NOT NULL | 创建时间 |
+| updated_at | TEXT | NOT NULL | 更新时间 |
+
+索引：`idx_nav_links_category(category_id, sort_order, id)`、`idx_nav_links_show(is_show, is_pinned)`。公开接口 `GET /api/v1/navigation` 仅返回启用分类及其启用站点，并跳过没有启用站点的分类。
 
 ---
 

@@ -72,7 +72,7 @@ func TestMCPTokenRolesFilteringAndAuth(t *testing.T) {
 		t.Fatalf("expired token status = %d, want 401", rec.Code)
 	}
 
-	// Readonly token: initialize + filtered tools/list (24 read-only tools).
+	// Readonly token: initialize + filtered tools/list (28 read-only tools).
 	initBody := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`
 	rec := doRequest(h, http.MethodPost, "/mcp", initBody, readonlyToken)
 	if rec.Code != http.StatusOK {
@@ -105,11 +105,11 @@ func TestMCPTokenRolesFilteringAndAuth(t *testing.T) {
 		}
 		return len(resp.Result.Tools)
 	}
-	if n := countTools(readonlyToken); n != 24 {
-		t.Fatalf("readonly tools count = %d, want 24", n)
+	if n := countTools(readonlyToken); n != 28 {
+		t.Fatalf("readonly tools count = %d, want 28", n)
 	}
-	if n := countTools(adminToken); n != 55 {
-		t.Fatalf("admin tools count = %d, want 55", n)
+	if n := countTools(adminToken); n != 65 {
+		t.Fatalf("admin tools count = %d, want 65", n)
 	}
 
 	// Notification returns 202 without body.

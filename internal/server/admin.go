@@ -946,10 +946,19 @@ func (s *Server) handleAdminUpdateSiteConfig(w http.ResponseWriter, r *http.Requ
 		writeError(w, http.StatusBadRequest, "请求格式错误")
 		return
 	}
+	stored, err := s.store.SiteConfig()
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	for _, computed := range []string{"site_url", "site_create_date_info", "site_create_year", "this_year", "site_cnzz_protocol", "site_la51_protocol", "site_verification"} {
 		delete(data, computed)
+		delete(stored, computed)
 	}
-	if err := s.store.SaveSiteConfig(data); err != nil {
+	for k, v := range data {
+		stored[k] = v
+	}
+	if err := s.store.SaveSiteConfig(stored); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}

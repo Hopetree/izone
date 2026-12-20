@@ -1,7 +1,7 @@
 <template>
-  <div class="site-shell">
+  <div class="site-shell" :class="{ 'site-shell--nav': isNav }">
     <Navbar />
-    <main class="site-main">
+    <main class="site-main" :class="{ 'site-main--nav': isNav }">
       <router-view />
     </main>
     <SiteFooter v-if="!hideFooter" />
@@ -55,6 +55,7 @@ const isHome = computed(() => route.path === '/')
 const isSubject = computed(() => route.path === '/subject/' || route.path.startsWith('/subject/article/'))
 const isNote = computed(() => route.path.startsWith('/note'))
 const isEvolution = computed(() => route.path.startsWith('/evolution'))
+const isNav = computed(() => route.path.startsWith('/nav'))
 const mobileMoreActive = computed(() => ui.mobileNavOpen || !(isHome.value || isSubject.value || isNote.value || isEvolution.value))
 
 function toggleMore() {

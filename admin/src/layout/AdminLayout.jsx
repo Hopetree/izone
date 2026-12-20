@@ -23,6 +23,7 @@ import {
   ExperimentOutlined,
   CloudUploadOutlined,
   LockOutlined,
+  CompassOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -62,6 +63,7 @@ const menuRoutes = [
       { path: '/evolution-works', name: '模型进化史', icon: <ExperimentOutlined /> },
       { path: '/friend-links', name: '友链管理', icon: <LinkOutlined /> },
       { path: '/menu-links', name: '个人外链', icon: <GlobalOutlined /> },
+      { path: '/nav', name: '导航页面', icon: <CompassOutlined /> },
     ],
   },
   {

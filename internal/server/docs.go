@@ -184,6 +184,14 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 			}, crudEndpointDocs("个人外链", "menu-links", "请求体字段：name、icon、link、title、active、sort_order。")...),
 		},
 		{
+			Key: "navigation", Name: "导航页面", Description: "公开导航页聚合数据，以及后台导航分类与导航站点增删改查。",
+			Endpoints: append(append([]apiEndpointDoc{
+				docEndpoint("GET", "/navigation", "获取导航页面数据", publicAuth, "返回启用的导航分类及各分类下启用的站点（按 sort_order、id 排序），包含站点名称、链接、图标、简介、is_pinned 常用标记等；隐藏分类和隐藏站点不会返回。"),
+			},
+				crudEndpointDocs("导航分类", "nav-categories", "请求体字段：name、color（#RRGGBB，默认 #38bdf8）、description、sort_order、is_show。")...),
+				crudEndpointDocs("导航站点", "nav-links", "请求体字段：category_id、name、url（http/https）、icon、description、is_pinned、is_show、sort_order。")...),
+		},
+		{
 			Key: "evolution_works", Name: "模型进化史", Description: "模型进化史作品公开列表/详情、单文件 HTML 作品访问与后台上传/增删改查（前台使用 slug 访问）。",
 			Endpoints: []apiEndpointDoc{
 				docEndpoint("GET", "/evolution-works", "获取模型进化史作品列表", publicAuth, "按作品日期倒序返回全部作品元数据（不含作品 HTML 内容），包含记录 id、访问 slug、封面 cover_image、创作背景 description、事件字段等。"),
@@ -207,11 +215,11 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 		{
 			Key: "site_config", Name: "站点配置", Description: "站点配置、文章写作规范、侧边栏聚合数据与后台站点配置读写。",
 			Endpoints: []apiEndpointDoc{
-				docEndpoint("GET", "/site/config", "获取站点配置", publicAuth, "包含站点名称、标题、SEO、备案、建站天数、文章写作规范（site_article_guidelines，Agent Prompt）等合并默认值后的配置。"),
+				docEndpoint("GET", "/site/config", "获取站点配置", publicAuth, "包含站点名称、标题、SEO、备案、建站天数、文章写作规范（site_article_guidelines，Agent Prompt）、前台导航菜单开关（site_nav_enabled，仅控制菜单显示，不影响页面与数据访问）等合并默认值后的配置。"),
 				docEndpoint("GET", "/site/article-guidelines", "获取文章写作规范", publicAuth, "返回站点文章写作规范（Agent Prompt，site_article_guidelines）及用途、优先级说明；供创建/更新文章前读取，属于参考建议，仅在用户未明确提出要求时生效，用户明确要求优先。"),
 				docEndpoint("GET", "/site/sidebar", "获取侧边栏数据", publicAuth, "返回内容统计、分类、标签与昨日热榜文章。"),
-				docEndpoint("GET", "/admin/site-config", "获取站点配置", adminAuth, "返回合并默认值与计算字段后的站点配置（含 site_article_guidelines）。"),
-				docEndpoint("PUT", "/admin/site-config", "更新站点配置", adminAuth, "请求体为站点配置键值对象，自动忽略 site_url、site_create_date_info 等计算字段；可更新公开配置 site_article_guidelines。"),
+				docEndpoint("GET", "/admin/site-config", "获取站点配置", adminAuth, "返回合并默认值与计算字段后的站点配置（含 site_article_guidelines、site_nav_enabled）。"),
+				docEndpoint("PUT", "/admin/site-config", "更新站点配置", adminAuth, "请求体为站点配置键值对象（可只传需要修改的字段，与已保存配置合并），自动忽略 site_url、site_create_date_info 等计算字段；可更新公开配置 site_article_guidelines 与 site_nav_enabled。"),
 			},
 		},
 		{
@@ -329,6 +337,7 @@ func (s *Server) buildMCPDocs() mcpDocsResponse {
 		{"notes", "便签"},
 		{"friend_links", "友链"},
 		{"menu_links", "个人外链"},
+		{"navigation", "导航页面"},
 		{"evolution_works", "模型进化史"},
 		{"about", "关于页面"},
 		{"site_config", "站点配置"},

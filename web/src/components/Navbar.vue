@@ -16,6 +16,7 @@
           <router-link class="nav-link" :class="{ active: isActive('/archive') }" to="/archive/">归档</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/note') }" to="/note/">便签笔记</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/evolution') }" to="/evolution/">模型进化史</router-link>
+          <router-link v-if="siteNavEnabled" class="nav-link" :class="{ active: isActive('/nav') }" to="/nav/">导航</router-link>
           <div
             v-if="site.menuLinks.length"
             class="nav-dropdown"
@@ -90,6 +91,10 @@ const menuOpen = ref(false)
 const themeOpen = ref(false)
 const keyword = ref('')
 const hidden = ref(false)
+const siteNavEnabled = computed(() => {
+  const v = site.config.site_nav_enabled
+  return !(v === false || v === 'false' || v === 0 || v === '0')
+})
 let lastY = 0
 
 const themeOptions = [

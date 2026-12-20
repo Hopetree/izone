@@ -1,8 +1,8 @@
 # 架构设计文档（TDD）
 
 > **项目名称**：izone（TendCode 个人博客）
-> **版本**：Go + SQLite 重构版（v3.2.4）
-> **最后更新**：2026-12-19
+> **版本**：Go + SQLite 重构版（v3.3.0）
+> **最后更新**：2026-12-20
 
 ---
 
@@ -138,17 +138,18 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 
 
 - 端点：`POST /mcp`，HTTP JSON-RPC 2.0；无 SSE 长连接。支持 `initialize`（协议版本协商 2024-11-05 / 2025-03-26 / 2025-06-18）、`notifications/*`、`ping`、`tools/list`、`tools/call`。
 - 鉴权：仅使用访问令牌 `Authorization: Bearer <token>`（兼容 `X-API-Token`）；访问令牌与管理 API 共用，支持只读/管理角色与过期时间。MCP 文档（`GET /api/v1/admin/docs/mcp` 与管理后台 MCP 对接页）只介绍访问令牌。
-- 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（24 个），管理令牌返回全部 55 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
-- 工具按资源维度覆盖 13 个分类：文章（5）、分类（5）、标签（5）、专题（5）、主题（5）、便签（5）、友链（5）、个人外链（5）、模型进化史（5）、关于页面（2）、站点配置（3，`get_article_guidelines`/`get_site_config`/`update_site_config`）、图床（1，`upload_image`）、系统与统计（4，`get_dashboard`/`get_stats_overview`/`markdown_preview`/`change_password`），共 55 个；直接调用 `internal/store` / 服务逻辑，不经过内部 HTTP 自调用。
+- 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（28 个），管理令牌返回全部 65 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
+- 工具按资源维度覆盖 14 个分类：文章（5）、分类（5）、标签（5）、专题（5）、主题（5）、便签（5）、友链（5）、个人外链（5）、导航页面（10，`list/get/create/update/delete_nav_categories` 与 `list/get/create/update/delete_nav_links`）、模型进化史（5）、关于页面（2）、站点配置（3，`get_article_guidelines`/`get_site_config`/`update_site_config`）、图床（1，`upload_image`）、系统与统计（4，`get_dashboard`/`get_stats_overview`/`markdown_preview`/`change_password`），共 65 个；直接调用 `internal/store` / 服务逻辑，不经过内部 HTTP 自调用。
 - 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回；`upload_image` 按当前图床配置上传并返回 `{url, markdown, provider, path, filename}`。
 - 管理后台 `/admin/tokens` 管理访问令牌（创建 / 轮换 / 吊销 / 删除，支持按角色、状态筛选），`/admin/password` 修改管理员登录密码（调用 `PUT /api/v1/admin/password`）；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按资源维度分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等各自独立成类）；MCP 工具列表与文档同源生成，避免文档漂移。
 
 ### 7.3 文档分层与 OpenAPI
 
 - 人读文档：管理后台 `/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取分类与能力元数据，使用 `CapabilityList` 按资源分类展示能力表格（名称 / 分类 / 用途 / 权限 / 最低角色），用途列完整换行展示，不省略。
-- 人读文档元数据：`docs.go` 当前提供 90 个端点 / 16 个分类与 55 个 MCP 工具 / 13 个分类；`auth` 与 `auth_methods` 仅描述访问令牌 `Authorization: Bearer <访问令牌>`，不包含管理员 Cookie 登录接口或 Cookie 认证说明。
-- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 90 个操作（59 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 74 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
+- 人读文档元数据：`docs.go` 当前提供 101 个端点 / 17 个分类与 65 个 MCP 工具 / 14 个分类；`auth` 与 `auth_methods` 仅描述访问令牌 `Authorization: Bearer <访问令牌>`，不包含管理员 Cookie 登录接口或 Cookie 认证说明。
+- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 101 个操作（64 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 80 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
 - 站点文章写作规范：`site_config.config_data` 的 `site_article_guidelines` 字段（`internal/server/article_guidelines_default.md` 通过 `//go:embed` 代码内置默认 Agent Prompt，读取时与数据库覆盖值合并，保存后以数据库为准，无需数据库迁移）；`GET /api/v1/site/article-guidelines` 与 MCP `get_article_guidelines` 返回 `{ site_article_guidelines, purpose, precedence }`，创建/更新文章 REST 与 MCP 工具说明均提示先读取该规范，明确其仅为参考建议、用户明确要求优先。
+- 导航页面：`internal/store/navigation.go` 管理 `nav_categories` 与 `nav_links` 表（迁移 017），`GET /api/v1/navigation` 仅返回启用分类与启用站点并跳过空分类，`/api/v1/admin/nav-categories` 与 `/api/v1/admin/nav-links` 提供后台 CRUD；站点 URL 强制 http(s)、分类删除在仍有站点时拒绝、分类颜色校验 `#RRGGBB`。前台菜单入口由 `siteConfig` 默认值 `site_nav_enabled: true` 控制，`PUT /api/v1/admin/site-config` 支持只传需要修改的字段并与已保存配置合并（保留其他字段），关闭时仅隐藏 Navbar 的「导航」链接，不影响 `/nav/` 与数据接口；MCP `update_site_config` 同样支持布尔字段 `site_nav_enabled`。
 - 新增或修改接口时需同步维护 `openAPIOperationDetails` / `oaSchemas()` 和文档元数据，`internal/server/openapi_test.go` 会校验操作数量、仅 BearerToken 安全方案、200 响应说明、请求/响应 Schema 与 `$ref` 可解析。
 
 ### 7.4 上传、图床与模型进化史

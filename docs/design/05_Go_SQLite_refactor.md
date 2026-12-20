@@ -19,7 +19,7 @@
 - 文章/分类/标签、专题 → 主题 → 文章层级、归档、搜索、标签云、关于、友链展示与在线申请、便签笔记、个人外链、导航菜单。
 - 模型进化史：作品元数据、首屏封面与单文件 HTML 作品存储于数据库 `evolution_works` 表并由后台上传维护，作品使用独立 `slug` 访问（`/evolution/<slug>/`），Go 提供沙箱化访问，前台展示首屏封面卡片并支持按输出平台/模型筛选。
 - RSS `/feed/`、Sitemap `/sitemap.xml`、robots、媒体文件服务。
-- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，55 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
+- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，65 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
 
 已移除：
 - 评论、用户注册/OAuth/通知、在线工具、导航网站、简历、流程图、端口大全、脚本分享、FeedHub/RSSHub、运动看板、时间线、打赏、项目页、文章关键词、首页轮播图、专题状态字段、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检。
@@ -36,11 +36,11 @@
    - 请求路径去除同步多次 SQLite 写入，改为内存队列 + 后台 worker 每 500ms / 128 条事件聚合单事务写入；队列满时才回退同步写入，优雅关闭时刷新队列。
    - 保持 30 分钟同访客去重、管理员与爬虫过滤、访客 Cookie（HTTPS 自动 Secure）；新增 `evolution` 页面键；修复区间 UV 为区间内去重访客（不再按日 UV 简单求和）；新增统计单元测试。
 6. **API 与 MCP**：
-   - 汇总并补齐平台公开/管理接口文档元数据（当前 90 个端点、16 个资源分类）；
-   - 实现 `POST /mcp` MCP HTTP JSON-RPC 2.0 服务（initialize / notifications / ping / tools-list / tools-call），当前 55 个工具（只读 24 / 写入 31，13 个分类）覆盖全部资源 CRUD、模型进化史、关于页、站点配置、统计、Markdown 预览与图床上传；
+   - 汇总并补齐平台公开/管理接口文档元数据（当前 101 个端点、17 个资源分类）；
+   - 实现 `POST /mcp` MCP HTTP JSON-RPC 2.0 服务（initialize / notifications / ping / tools-list / tools-call），当前 65 个工具（只读 28 / 写入 37，14 个分类）覆盖全部资源 CRUD、模型进化史、关于页、站点配置、统计、Markdown 预览与图床上传；
    - 新增数据库访问令牌体系（迁移 008 `api_tokens` + 009 `revoked_at`）：管理员可在后台创建、轮换（旧令牌立即失效并返回新明文）、吊销（立即失效并保留记录）与删除令牌，支持设置过期时间与只读/管理两种角色；数据库仅存 SHA-256 哈希、明文仅创建或轮换时返回一次；REST API 与 MCP 共用 `Authorization: Bearer <token>` 认证，只读令牌仅可查询只读接口/工具，管理令牌可执行全部操作及令牌管理；MCP `tools/list` 按令牌角色过滤工具列表；
    - 管理后台新增「开发与对接」菜单：访问令牌 `/admin/tokens`、接口文档 `/admin/api-docs`、MCP 对接 `/admin/mcp-docs`；文档页统一使用「对接方式 + 分类侧栏 + 能力清单表格（名称/分类/用途/权限/最低角色）」展示，用途列完整换行不省略，接口与 MCP 能力均按资源维度独立分类（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等），接口元数据与 MCP 工具同源生成；
-   - 面向 AI Agent 新增 `GET /openapi.json`（OpenAPI 3.0.3，亦支持 `/api/v1/openapi.json`），包含 90 个操作（59 个路径）的请求参数、请求体、响应结构、仅 `BearerToken` 的认证安全方案与 74 个带字段说明的 Schema；调用令牌支持过期、轮换与吊销，管理后台支持按角色/状态筛选、创建、轮换、吊销、删除；人类文档与 Agent 文档实现分层，接口/MCP 文档仅展示访问令牌认证。
+   - 面向 AI Agent 新增 `GET /openapi.json`（OpenAPI 3.0.3，亦支持 `/api/v1/openapi.json`），包含 101 个操作（64 个路径）的请求参数、请求体、响应结构、仅 `BearerToken` 的认证安全方案与 80 个带字段说明的 Schema；调用令牌支持过期、轮换与吊销，管理后台支持按角色/状态筛选、创建、轮换、吊销、删除；人类文档与 Agent 文档实现分层，接口/MCP 文档仅展示访问令牌认证。
 7. **模型进化史与图床**：
    - 模型进化史迁移 `010_evolution_works.sql`：删除 `web/public/static/evolution/` 静态资源，作品元数据与单文件 HTML 正文存数据库并迁入原静态作品种子；字段含标题（≤10 中文长度）、作品日期、输出平台、输出模型、说明（≤80）、可选事件标题（≤20）/事件日期（英文字母按 0.5 计）；新增公开列表/详情、后台 multipart/JSON 上传 CRUD（文件 `.html`/`.htm` ≤5MB）、`/evolution/<slug>/` CSP sandbox 作品访问与 5 个 MCP 工具；前台改为调用 `/api/v1/evolution-works` 并按输出平台/模型筛选。
    - 图床迁移 `011_image_host.sql`：新增 `image_host_config` 单例配置，支持 `local`（默认本地 media）、`s3`（AWS SigV4，兼容 R2/MinIO）、`github` 与 `custom`（自定义上传接口）；新增 `GET/PUT /api/v1/admin/image-host` 与后台「图床配置」页面（含上传测试）；`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage` 返回 `{url, markdown, provider, path, filename}`；GET 配置脱敏敏感字段、PUT 省略密钥时保留原值。
@@ -130,6 +130,13 @@
    - `site_article_guidelines` 默认值通过 `internal/server/article_guidelines_default.md` + `//go:embed` 内置于代码（优化后的 izone 博客文章写作规范 Agent Prompt），无需数据库迁移；读取时与 `site_config.config_data` 合并，用户保存后以数据库值为准，可清空覆盖。
    - 公开接口 `GET /api/v1/site/article-guidelines` 返回 `{ site_article_guidelines, purpose, precedence }`；`GET /api/v1/site/config`、`GET/PUT /api/v1/admin/site-config` 同步暴露/支持更新字段；管理后台「站点配置」页新增文章写作规范编辑框与公开可读提示。
    - 新增 MCP 工具 `get_article_guidelines`（站点配置分类，只读），`get_site_config`/`update_site_config` 纳入字段；MCP `initialize.instructions` 与 `create_article`/`update_article` 描述、REST 文章创建/更新接口说明均提示先读取该规范，明确其仅为参考建议、用户明确要求优先。OpenAPI 新增 `ArticleGuidelines` Schema（共 74 个 Schema、90 个操作、59 个路径），MCP 共 55 个工具（只读 24 / 写入 31）。
+
+28. **v3.3.0 站点导航页面（方案 B · 启动台）**：
+   - 新增迁移 `017_navigation.sql`：创建 `nav_categories`（名称、颜色、描述、排序、显隐）与 `nav_links`（分类外键、名称、URL、图标、简介、常用推荐、显隐、排序、时间戳）两表及索引；采用独立于友链/个人外链的站点收藏模型。
+   - 后端新增 `internal/store/navigation.go`、`internal/server/navigation.go` 与路由：公开 `GET /api/v1/navigation` 返回启用的分类及站点聚合；后台 `/api/v1/admin/nav-categories`、`/api/v1/admin/nav-links` 提供分类/站点 CRUD（URL 校验 http(s)、颜色校验 `#RRGGBB`、分类重名校验、有站点的分类禁止删除）。
+   - 公共前台新增 `/nav/` 页面：深色 Launchpad 启动台风格（午夜墨蓝底、搜索优先、分类侧栏、常用快捷条与三列站点卡片），支持 `/` 与 `⌘K` 聚焦搜索、分类筛选、`Esc` 清空搜索；图标支持上传/URL 图片并自动回退到名称缩写和主题色块；桌面/平板/手机自适应。
+   - 管理后台新增「其他内容 → 导航页面」`/admin/nav`：4 个独立统计卡片（参考管理总览）、左侧分类列表（拖拽排序、隐藏标记、编辑/新增/删除）、右侧站点表格（搜索/分类/展示状态筛选、图标预览、18px 首列左边距、排序值、常用推荐、展示开关、编辑/删除），分类与站点弹窗表单支持图标上传/URL 预览；亮/暗主题与 1440/1280/1024/768/390 响应式验证通过；管理台提供「前台菜单」启用开关（`site_nav_enabled`），仅控制前台导航菜单显示，不影响 `/nav/` 页面与数据接口访问。
+   - 同步 REST/MCP 文档与 OpenAPI：MCP 新增 `navigation` 分类 10 个工具（导航分类与导航站点 CRUD），MCP 工具总数 65（只读 28 / 写入 37，14 个分类）；REST 端点总数 101（17 个分类），OpenAPI 64 个路径 / 101 个操作 / 80 个 Schema。
 
 ## 4. 后续可选事项
 

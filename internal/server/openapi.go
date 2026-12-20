@@ -262,6 +262,69 @@ func oaSchemas() map[string]any {
 		"created_at": oaStr("创建时间"),
 	}, "id", "title", "content"))
 
+	set("NavCategory", oaObj("导航站点分类", map[string]any{
+		"id":          oaInt("导航分类 ID"),
+		"name":        oaStr("分类名称"),
+		"color":       oaStr("分类标记颜色 #RRGGBB"),
+		"description": oaStr("分类描述"),
+		"sort_order":  oaInt("排序值，越小越靠前"),
+		"is_show":     oaBool("是否在前台展示"),
+		"link_count":  oaInt("该分类下的站点数量"),
+		"created_at":  oaStr("创建时间"),
+		"updated_at":  oaStr("更新时间"),
+	}, "id", "name", "color", "sort_order", "is_show"))
+
+	set("NavLink", oaObj("导航站点条目", map[string]any{
+		"id":             oaInt("导航站点 ID"),
+		"category_id":    oaInt("所属导航分类 ID"),
+		"category_name":  oaStr("所属分类名称"),
+		"category_color": oaStr("所属分类标记颜色"),
+		"name":           oaStr("站点名称"),
+		"url":            oaStr("站点链接（http:// 或 https://）"),
+		"icon":           oaStr("站点图标 URL 或路径；空时前台按名称生成缩写图标"),
+		"description":    oaStr("站点简介"),
+		"is_pinned":      oaBool("是否加入常用推荐"),
+		"is_show":        oaBool("是否在前台展示"),
+		"sort_order":     oaInt("分类内排序值，越小越靠前"),
+		"created_at":     oaStr("创建时间"),
+		"updated_at":     oaStr("更新时间"),
+	}, "id", "category_id", "name", "url", "is_pinned", "is_show", "sort_order"))
+
+	set("NavCategoryWithLinks", oaObj("导航分类及其站点列表", map[string]any{
+		"id":          oaInt("导航分类 ID"),
+		"name":        oaStr("分类名称"),
+		"color":       oaStr("分类标记颜色 #RRGGBB"),
+		"description": oaStr("分类描述"),
+		"sort_order":  oaInt("排序值，越小越靠前"),
+		"is_show":     oaBool("是否在前台展示"),
+		"link_count":  oaInt("该分类下当前返回的站点数量"),
+		"links":       oaArrayRef("NavLink", "该分类下启用的站点列表（按 sort_order、id 排序）"),
+	}, "id", "name", "color", "links"))
+
+	set("NavigationResponse", oaObj("公开导航页面聚合数据", map[string]any{
+		"categories": oaArrayRef("NavCategoryWithLinks", "启用的导航分类（仅包含有启用站点的分类）"),
+		"total":      oaInt("返回的导航站点总数"),
+	}, "categories", "total"))
+
+	set("NavCategoryInput", oaObj("导航分类创建/更新请求体", map[string]any{
+		"name":        oaStr("分类名称，必填"),
+		"color":       oaStr("分类标记颜色 #RRGGBB，默认 #38bdf8"),
+		"description": oaStr("分类描述"),
+		"sort_order":  oaInt("排序值，越小越靠前，默认 99"),
+		"is_show":     oaBool("是否在前台展示，默认 true"),
+	}, "name"))
+
+	set("NavLinkInput", oaObj("导航站点创建/更新请求体", map[string]any{
+		"category_id": oaInt("所属导航分类 ID，必填"),
+		"name":        oaStr("站点名称，必填"),
+		"url":         oaStr("站点链接，必填，必须以 http:// 或 https:// 开头"),
+		"icon":        oaStr("站点图标 URL 或路径，可留空"),
+		"description": oaStr("站点简介"),
+		"is_pinned":   oaBool("是否加入常用推荐，默认 false"),
+		"is_show":     oaBool("是否在前台展示，默认 true"),
+		"sort_order":  oaInt("分类内排序值，越小越靠前，默认 99"),
+	}, "category_id", "name", "url"))
+
 	set("NoteAdmin", oaObj("后台便签", map[string]any{
 		"id":         oaInt("便签 ID"),
 		"title":      oaStr("标题"),
@@ -341,6 +404,7 @@ func oaSchemas() map[string]any {
 		"site_icp_number":         oaStr("ICP 备案号"),
 		"site_http_type":          oaStr("站点协议 http 或 https"),
 		"site_article_guidelines": oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；仅在用户未明确提出要求时作为默认基础规范，用户明确要求优先"),
+		"site_nav_enabled":        oaBool("是否在前台导航菜单显示「导航」入口（默认 true；仅控制菜单显示，不影响 /nav/ 页面与数据接口访问）"),
 		"site_create_date_info":   oaStr("建站天数描述（只读计算字段）"),
 		"site_create_year":        oaInt("建站年份（只读计算字段）"),
 		"this_year":               oaInt("当前年份（只读计算字段）"),
@@ -615,6 +679,7 @@ func oaSchemas() map[string]any {
 		"site_icp_number":         oaStr("ICP 备案号"),
 		"site_http_type":          oaStr("站点协议 http 或 https"),
 		"site_article_guidelines": oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；属于公开配置，请勿写入密钥或内部敏感信息"),
+		"site_nav_enabled":        oaBool("是否在前台导航菜单显示「导航」入口，默认 true；仅控制菜单显示，不影响 /nav/ 页面与数据接口访问"),
 	}))
 
 	set("TokenCreateRequest", oaObj("创建访问令牌请求体", map[string]any{
@@ -796,6 +861,12 @@ func oaAdminResourceOperation(method, path string) *oaOpDetails {
 		"menu-links": {
 			item: "MenuLink", input: "MenuLinkInput", list: oaArrayRef("MenuLink", "个人外链列表"), listDesc: "获取全部个人外链（后台，含停用项）",
 		},
+		"nav-categories": {
+			item: "NavCategory", input: "NavCategoryInput", list: oaArrayRef("NavCategory", "导航分类列表"), listDesc: "获取全部导航分类（后台，含隐藏分类）",
+		},
+		"nav-links": {
+			item: "NavLink", input: "NavLinkInput", list: oaArrayRef("NavLink", "导航站点列表"), listDesc: "获取全部导航站点（后台，含隐藏站点）",
+		},
 	}
 	def, ok := defs[parts[0]]
 	if !ok {
@@ -841,6 +912,8 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 	// ---------- public ----------
 	case "GET /api/v1/site/config":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("站点配置（含默认值与计算字段）", oaRef("SiteConfig"))}}
+	case "GET /api/v1/navigation":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("公开导航页面数据（启用的分类与站点）", oaRef("NavigationResponse"))}}
 	case "GET /api/v1/site/article-guidelines":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("站点文章写作规范（Agent Prompt）及用途、优先级说明", oaRef("ArticleGuidelines"))}}
 	case "GET /api/v1/site/sidebar":
@@ -1202,7 +1275,7 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 		"openapi": "3.0.3",
 		"info": map[string]any{
 			"title":       "izone REST API",
-			"version":     "3.2.4",
+			"version":     "3.3.0",
 			"description": "izone 个人博客（Go + SQLite）REST API 的机器可读 OpenAPI 3.0.3 描述，面向 AI Agent：包含全部接口的路径、查询/路径参数、请求体字段、响应结构与认证方式。管理接口统一使用访问令牌认证：Authorization: Bearer <访问令牌>；操作扩展 x-permission（只读/写入）与 x-min-role（无需令牌/只读/管理）说明令牌角色要求。人类可读的能力清单位于管理后台 /admin/api-docs，MCP 工具清单可通过 POST /mcp 的 tools/list 获取。",
 		},
 		"servers": []map[string]any{{"url": strings.TrimRight(s.cfg.SiteURL, "/")}},

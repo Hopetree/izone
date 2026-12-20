@@ -490,6 +490,102 @@ func buildMCPTools() []*mcpTool {
 		Run:         mcpToolDeleteMenuLink,
 	})
 
+	// ---------- navigation ----------
+	add(&mcpTool{
+		Name: "list_nav_categories", Title: "获取导航分类列表", Category: "navigation", CategoryLabel: "导航页面", ReadOnly: true,
+		Description: "获取全部导航站点分类（含隐藏分类）及每个分类下的站点数量。",
+		InputSchema: mcpObjectSchema(map[string]any{}),
+		Run:         mcpToolListNavCategories,
+	})
+	add(&mcpTool{
+		Name: "get_nav_category", Title: "获取导航分类详情", Category: "navigation", CategoryLabel: "导航页面", ReadOnly: true,
+		Description: "按分类 ID 获取导航分类信息。",
+		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("导航分类 ID")}, "id"),
+		Run:         mcpToolGetNavCategory,
+	})
+	add(&mcpTool{
+		Name: "create_nav_category", Title: "创建导航分类", Category: "navigation", CategoryLabel: "导航页面",
+		Description: "创建导航站点分类。color 为分类标记颜色（#RRGGBB，默认 #38bdf8），is_show 控制前台是否展示该分类。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"name":        mcpStringProp("分类名称"),
+			"color":       mcpStringProp("分类标记颜色 #RRGGBB，默认 #38bdf8"),
+			"description": mcpStringProp("分类描述"),
+			"sort_order":  mcpIntProp("排序值，越小越靠前，默认 99"),
+			"is_show":     mcpBoolProp("是否在前台展示，默认 true"),
+		}, "name"),
+		Run: mcpToolCreateNavCategory,
+	})
+	add(&mcpTool{
+		Name: "update_nav_category", Title: "更新导航分类", Category: "navigation", CategoryLabel: "导航页面",
+		Description: "按分类 ID 更新导航分类信息，只需传入需要修改的字段。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id":          mcpIntProp("导航分类 ID"),
+			"name":        mcpStringProp("分类名称"),
+			"color":       mcpStringProp("分类标记颜色 #RRGGBB"),
+			"description": mcpStringProp("分类描述"),
+			"sort_order":  mcpIntProp("排序值"),
+			"is_show":     mcpBoolProp("是否在前台展示"),
+		}, "id"),
+		Run: mcpToolUpdateNavCategory,
+	})
+	add(&mcpTool{
+		Name: "delete_nav_category", Title: "删除导航分类", Category: "navigation", CategoryLabel: "导航页面",
+		Description: "按分类 ID 删除导航分类；分类下仍有站点时会被拒绝。",
+		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("导航分类 ID")}, "id"),
+		Run:         mcpToolDeleteNavCategory,
+	})
+	add(&mcpTool{
+		Name: "list_nav_links", Title: "获取导航站点列表", Category: "navigation", CategoryLabel: "导航页面", ReadOnly: true,
+		Description: "获取全部导航站点（含隐藏与未置顶站点），可按分类 ID 筛选，结果按分类与排序值排序。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"category_id": mcpIntProp("分类 ID 筛选，不传返回全部"),
+		}),
+		Run: mcpToolListNavLinks,
+	})
+	add(&mcpTool{
+		Name: "get_nav_link", Title: "获取导航站点详情", Category: "navigation", CategoryLabel: "导航页面", ReadOnly: true,
+		Description: "按站点 ID 获取导航站点信息。",
+		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("导航站点 ID")}, "id"),
+		Run:         mcpToolGetNavLink,
+	})
+	add(&mcpTool{
+		Name: "create_nav_link", Title: "创建导航站点", Category: "navigation", CategoryLabel: "导航页面",
+		Description: "创建导航站点条目。链接必须以 http:// 或 https:// 开头，必须指定已有分类；is_pinned 为常用推荐标记，is_show 控制前台展示。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"category_id": mcpIntProp("所属导航分类 ID"),
+			"name":        mcpStringProp("站点名称"),
+			"url":         mcpStringProp("站点链接，必须以 http:// 或 https:// 开头"),
+			"icon":        mcpStringProp("站点图标 URL 或路径，留空时前台使用名称缩写图标"),
+			"description": mcpStringProp("站点简介"),
+			"is_pinned":   mcpBoolProp("是否加入常用推荐，默认 false"),
+			"is_show":     mcpBoolProp("是否在前台展示，默认 true"),
+			"sort_order":  mcpIntProp("分类内排序值，越小越靠前，默认 99"),
+		}, "category_id", "name", "url"),
+		Run: mcpToolCreateNavLink,
+	})
+	add(&mcpTool{
+		Name: "update_nav_link", Title: "更新导航站点", Category: "navigation", CategoryLabel: "导航页面",
+		Description: "按站点 ID 更新导航站点信息，只需传入需要修改的字段。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id":          mcpIntProp("导航站点 ID"),
+			"category_id": mcpIntProp("所属导航分类 ID"),
+			"name":        mcpStringProp("站点名称"),
+			"url":         mcpStringProp("站点链接"),
+			"icon":        mcpStringProp("站点图标 URL 或路径"),
+			"description": mcpStringProp("站点简介"),
+			"is_pinned":   mcpBoolProp("是否加入常用推荐"),
+			"is_show":     mcpBoolProp("是否在前台展示"),
+			"sort_order":  mcpIntProp("分类内排序值"),
+		}, "id"),
+		Run: mcpToolUpdateNavLink,
+	})
+	add(&mcpTool{
+		Name: "delete_nav_link", Title: "删除导航站点", Category: "navigation", CategoryLabel: "导航页面",
+		Description: "按站点 ID 删除导航站点。",
+		InputSchema: mcpObjectSchema(map[string]any{"id": mcpIntProp("导航站点 ID")}, "id"),
+		Run:         mcpToolDeleteNavLink,
+	})
+
 	// ---------- about / site config ----------
 	add(&mcpTool{
 		Name: "get_about", Title: "获取关于页面", Category: "about", CategoryLabel: "关于页面", ReadOnly: true,
@@ -513,7 +609,7 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "get_site_config", Title: "获取站点配置", Category: "site_config", CategoryLabel: "站点配置", ReadOnly: true,
-		Description: "获取合并默认值后的站点配置；其中 site_article_guidelines 为站点文章写作规范（Agent Prompt），创建/更新文章前也可调用 get_article_guidelines 获取。",
+		Description: "获取合并默认值后的站点配置；其中 site_article_guidelines 为站点文章写作规范（Agent Prompt），创建/更新文章前也可调用 get_article_guidelines 获取；site_nav_enabled 控制前台菜单是否显示导航入口。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolGetSiteConfig,
 	})
@@ -531,6 +627,7 @@ func buildMCPTools() []*mcpTool {
 			"site_icp_number":         mcpStringProp("ICP 备案号"),
 			"site_http_type":          mcpStringProp("站点协议：http 或 https"),
 			"site_article_guidelines": mcpStringProp("文章写作规范（Agent Prompt），供创建/更新文章前参考；属于公开配置，请勿写入密钥或内部敏感信息"),
+			"site_nav_enabled":        mcpBoolProp("是否在前台导航菜单显示「导航」入口，默认 true；仅控制菜单显示，不影响 /nav/ 页面与数据访问"),
 		}),
 		Run: mcpToolUpdateSiteConfig,
 	})
@@ -1747,6 +1844,220 @@ func mcpToolDeleteMenuLink(s *Server, args map[string]any) (any, error) {
 	return map[string]any{"deleted": true, "id": id}, nil
 }
 
+// ---------- navigation tools ----------
+
+func mcpToolListNavCategories(s *Server, _ map[string]any) (any, error) {
+	return s.store.ListNavCategories(false)
+}
+
+func mcpToolGetNavCategory(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	c, err := s.store.GetNavCategory(id)
+	if err != nil {
+		return nil, err
+	}
+	if c == nil {
+		return nil, errors.New("导航分类不存在")
+	}
+	return c, nil
+}
+
+func applyNavCategoryArgs(c *store.NavCategory, args map[string]any) error {
+	for key, target := range map[string]*string{
+		"name": &c.Name, "color": &c.Color, "description": &c.Description,
+	} {
+		v, ok, err := mcpGetString(args, key)
+		if err != nil {
+			return err
+		}
+		if ok {
+			*target = v
+		}
+	}
+	if v, ok, err := mcpGetBool(args, "is_show"); err != nil {
+		return err
+	} else if ok {
+		c.IsShow = v
+	}
+	if v, ok, err := mcpGetInt(args, "sort_order"); err != nil {
+		return err
+	} else if ok {
+		c.SortOrder = v
+	}
+	return nil
+}
+
+func mcpToolCreateNavCategory(s *Server, args map[string]any) (any, error) {
+	c := store.NavCategory{Color: "#38bdf8", IsShow: true, SortOrder: 99}
+	if err := applyNavCategoryArgs(&c, args); err != nil {
+		return nil, err
+	}
+	if err := normalizeNavCategory(&c); err != nil {
+		return nil, err
+	}
+	id, err := s.store.SaveNavCategory(&c, 0)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.GetNavCategory(id)
+}
+
+func mcpToolUpdateNavCategory(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	c, err := s.store.GetNavCategory(id)
+	if err != nil {
+		return nil, err
+	}
+	if c == nil {
+		return nil, errors.New("导航分类不存在")
+	}
+	if err := applyNavCategoryArgs(c, args); err != nil {
+		return nil, err
+	}
+	if err := normalizeNavCategory(c); err != nil {
+		return nil, err
+	}
+	if _, err := s.store.SaveNavCategory(c, id); err != nil {
+		return nil, err
+	}
+	return s.store.GetNavCategory(id)
+}
+
+func mcpToolDeleteNavCategory(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	if c, err := s.store.GetNavCategory(id); err != nil {
+		return nil, err
+	} else if c == nil {
+		return nil, errors.New("导航分类不存在")
+	}
+	if err := s.store.DeleteNavCategory(id); err != nil {
+		return nil, err
+	}
+	return map[string]any{"deleted": true, "id": id}, nil
+}
+
+func mcpToolListNavLinks(s *Server, args map[string]any) (any, error) {
+	categoryID, err := mcpInt64Or(args, "category_id", 0)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.ListNavLinks(false, categoryID)
+}
+
+func mcpToolGetNavLink(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	l, err := s.store.GetNavLink(id)
+	if err != nil {
+		return nil, err
+	}
+	if l == nil {
+		return nil, errors.New("导航站点不存在")
+	}
+	return l, nil
+}
+
+func applyNavLinkArgs(l *store.NavLink, args map[string]any) error {
+	for key, target := range map[string]*string{
+		"name": &l.Name, "url": &l.URL, "icon": &l.Icon, "description": &l.Description,
+	} {
+		v, ok, err := mcpGetString(args, key)
+		if err != nil {
+			return err
+		}
+		if ok {
+			*target = v
+		}
+	}
+	if v, ok, err := mcpGetInt64(args, "category_id"); err != nil {
+		return err
+	} else if ok {
+		l.CategoryID = v
+	}
+	if v, ok, err := mcpGetBool(args, "is_pinned"); err != nil {
+		return err
+	} else if ok {
+		l.IsPinned = v
+	}
+	if v, ok, err := mcpGetBool(args, "is_show"); err != nil {
+		return err
+	} else if ok {
+		l.IsShow = v
+	}
+	if v, ok, err := mcpGetInt(args, "sort_order"); err != nil {
+		return err
+	} else if ok {
+		l.SortOrder = v
+	}
+	return nil
+}
+
+func mcpToolCreateNavLink(s *Server, args map[string]any) (any, error) {
+	l := store.NavLink{IsShow: true, SortOrder: 99}
+	if err := applyNavLinkArgs(&l, args); err != nil {
+		return nil, err
+	}
+	if err := normalizeNavLink(&l); err != nil {
+		return nil, err
+	}
+	id, err := s.store.SaveNavLink(&l, 0)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.GetNavLink(id)
+}
+
+func mcpToolUpdateNavLink(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	l, err := s.store.GetNavLink(id)
+	if err != nil {
+		return nil, err
+	}
+	if l == nil {
+		return nil, errors.New("导航站点不存在")
+	}
+	if err := applyNavLinkArgs(l, args); err != nil {
+		return nil, err
+	}
+	if err := normalizeNavLink(l); err != nil {
+		return nil, err
+	}
+	if _, err := s.store.SaveNavLink(l, id); err != nil {
+		return nil, err
+	}
+	return s.store.GetNavLink(id)
+}
+
+func mcpToolDeleteNavLink(s *Server, args map[string]any) (any, error) {
+	id, err := mcpRequiredID(args)
+	if err != nil {
+		return nil, err
+	}
+	if l, err := s.store.GetNavLink(id); err != nil {
+		return nil, err
+	} else if l == nil {
+		return nil, errors.New("导航站点不存在")
+	}
+	if err := s.store.DeleteNavLink(id); err != nil {
+		return nil, err
+	}
+	return map[string]any{"deleted": true, "id": id}, nil
+}
+
 // ---------- about / site config tools ----------
 
 func mcpToolGetAbout(s *Server, _ map[string]any) (any, error) {
@@ -1802,6 +2113,11 @@ func mcpToolUpdateSiteConfig(s *Server, args map[string]any) (any, error) {
 		if ok {
 			stored[key] = v
 		}
+	}
+	if v, ok, err := mcpGetBool(args, "site_nav_enabled"); err != nil {
+		return nil, err
+	} else if ok {
+		stored["site_nav_enabled"] = v
 	}
 	if err := s.store.SaveSiteConfig(stored); err != nil {
 		return nil, err

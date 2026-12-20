@@ -17,6 +17,7 @@ const McpDocs = lazy(() => import('./pages/McpDocs'))
 const Tokens = lazy(() => import('./pages/Tokens'))
 const EvolutionWorks = lazy(() => import('./pages/EvolutionWorks'))
 const ImageHost = lazy(() => import('./pages/ImageHost'))
+const NavPage = lazy(() => import('./pages/NavPage'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
 
 function PageFallback() {
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="tokens" element={<Tokens />} />
             <Route path="evolution-works" element={<EvolutionWorks />} />
             <Route path="image-host" element={<ImageHost />} />
+            <Route path="nav" element={<NavPage />} />
             <Route path="password" element={<ChangePassword />} />
             <Route path="api-docs" element={<ApiDocs />} />
             <Route path="mcp-docs" element={<McpDocs />} />
