@@ -1,7 +1,7 @@
 # 架构设计文档（TDD）
 
 > **项目名称**：izone（TendCode 个人博客）
-> **版本**：Go + SQLite 重构版（v3.3.1-beta.2）
+> **版本**：Go + SQLite 重构版（v3.4.0-beta.1）
 > **最后更新**：2026-12-20
 
 ---
@@ -149,7 +149,7 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 
 - 人读文档元数据：`docs.go` 当前提供 101 个端点 / 17 个分类与 65 个 MCP 工具 / 14 个分类；`auth` 与 `auth_methods` 仅描述访问令牌 `Authorization: Bearer <访问令牌>`，不包含管理员 Cookie 登录接口或 Cookie 认证说明。
 - Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 101 个操作（64 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 80 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
 - 站点文章写作规范：`site_config.config_data` 的 `site_article_guidelines` 字段（`internal/server/article_guidelines_default.md` 通过 `//go:embed` 代码内置默认 Agent Prompt，读取时与数据库覆盖值合并，保存后以数据库为准，无需数据库迁移）；`GET /api/v1/site/article-guidelines` 与 MCP `get_article_guidelines` 返回 `{ site_article_guidelines, purpose, precedence }`，创建/更新文章 REST 与 MCP 工具说明均提示先读取该规范，明确其仅为参考建议、用户明确要求优先。
-- 导航页面：`internal/store/navigation.go` 管理 `nav_categories` 与 `nav_links` 表（迁移 017），`GET /api/v1/navigation` 仅返回启用分类与启用站点并跳过空分类，`/api/v1/admin/nav-categories` 与 `/api/v1/admin/nav-links` 提供后台 CRUD；站点 URL 强制 http(s)、分类删除在仍有站点时拒绝、分类颜色校验 `#RRGGBB`。前台导航开关由 `siteConfig` 默认值 `site_nav_enabled: true` 控制，`PUT /api/v1/admin/site-config` 支持只传需要修改的字段并与已保存配置合并（保留其他字段）；关闭时隐藏 Navbar 的「导航」链接且 `/nav/` 路由显示「当前页面未开放」提示页，但不影响 `GET /api/v1/navigation` 与后台管理；MCP `update_site_config` 同样支持布尔字段 `site_nav_enabled`。
+- 导航页面：`internal/store/navigation.go` 管理 `nav_categories` 与 `nav_links` 表（迁移 017），`GET /api/v1/navigation` 仅返回启用分类与启用站点并跳过空分类，`/api/v1/admin/nav-categories` 与 `/api/v1/admin/nav-links` 提供后台 CRUD；站点 URL 强制 http(s)、分类删除在仍有站点时拒绝、分类颜色校验 `#RRGGBB`。管理后台 `/admin/nav` 默认展示模式，按与 `GET /api/v1/navigation` 相同的规则（仅启用分类与启用站点、跳过空分类，并按分类/站点排序）在前端渲染与 `/nav/` 一致的 Launchpad 页面与搜索/筛选交互；可切换管理模式进行分类/站点 CRUD、排序与显隐维护。前台导航开关由 `siteConfig` 默认值 `site_nav_enabled: true` 控制，`PUT /api/v1/admin/site-config` 支持只传需要修改的字段并与已保存配置合并（保留其他字段）；关闭时隐藏 Navbar 的「导航」链接且 `/nav/` 路由显示「当前页面未开放」提示页，但不影响 `GET /api/v1/navigation` 与后台管理；MCP `update_site_config` 同样支持布尔字段 `site_nav_enabled`。
 - 新增或修改接口时需同步维护 `openAPIOperationDetails` / `oaSchemas()` 和文档元数据，`internal/server/openapi_test.go` 会校验操作数量、仅 BearerToken 安全方案、200 响应说明、请求/响应 Schema 与 `$ref` 可解析。
 
 ### 7.4 上传、图床与模型进化史

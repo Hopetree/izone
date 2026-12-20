@@ -1,7 +1,7 @@
 # API 接口文档
 
 > **项目名称**：izone（TendCode 个人博客）
-> **版本**：Go + SQLite 重构版（v3.3.1-beta.2）
+> **版本**：Go + SQLite 重构版（v3.4.0-beta.1）
 > **最后更新**：2026-12-20
 
 文档分为面向人类与面向 AI Agent 两层：

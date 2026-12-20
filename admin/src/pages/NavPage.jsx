@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  App as AntdApp, Button, Card, Empty, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tooltip,
+  App as AntdApp, Button, Card, Empty, Form, Input, InputNumber, Modal, Segmented, Select, Space, Switch, Table, Tooltip,
 } from 'antd'
 import {
-  DeleteOutlined, EditOutlined, ExportOutlined, HolderOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, StarFilled, StarOutlined,
+  CompassOutlined, DeleteOutlined, EditOutlined, ExportOutlined, EyeOutlined, HolderOutlined, PlusOutlined, ReloadOutlined,
+  SearchOutlined, SettingOutlined, StarFilled, StarOutlined,
 } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
@@ -95,6 +96,265 @@ function NavSiteIcon({ link }) {
   )
 }
 
+function NavPreviewIcon({ link, small = false }) {
+  const [broken, setBroken] = useState(false)
+  useEffect(() => { setBroken(false) }, [link?.icon])
+  const src = mediaUrl(link?.icon || '')
+  const hasImage = Boolean(src && !broken)
+  return (
+    <span
+      className={`nav-site-icon${small ? ' nav-site-icon--sm' : ''}`}
+      style={{ background: hasImage ? '#ffffff' : hashColor(link?.name) }}
+      aria-hidden="true"
+    >
+      {hasImage ? (
+        <img
+          src={src}
+          alt={link?.name || ''}
+          loading="lazy"
+          decoding="async"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <span className="nav-site-icon__fallback">{monogram(link?.name)}</span>
+      )}
+    </span>
+  )
+}
+
+function linkMatchesKeyword(link, kw) {
+  if (!kw) return true
+  return [link.name, displayDomain(link.url), link.description]
+    .some((value) => String(value || '').toLowerCase().includes(kw))
+}
+
+function padCount(n) {
+  return String(n).padStart(2, '0')
+}
+
+function NavPreview({ categories, links, loading }) {
+  const [keyword, setKeyword] = useState('')
+  const [activeCategory, setActiveCategory] = useState('all')
+  const searchInputRef = useRef(null)
+
+  const visibleCategories = useMemo(() => {
+    const sortedLinks = [...links].sort((a, b) => (
+      (Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)) || (a.id - b.id)
+    ))
+    return [...categories]
+      .filter((cat) => cat.is_show)
+      .sort((a, b) => (
+        (Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0)) || (a.id - b.id)
+      ))
+      .map((cat) => ({
+        ...cat,
+        links: sortedLinks.filter((link) => link.is_show && link.category_id === cat.id),
+      }))
+      .filter((cat) => cat.links.length > 0)
+  }, [categories, links])
+
+  const total = useMemo(
+    () => visibleCategories.reduce((sum, cat) => sum + cat.links.length, 0),
+    [visibleCategories]
+  )
+  const allLinks = useMemo(
+    () => visibleCategories.flatMap((cat) => cat.links),
+    [visibleCategories]
+  )
+
+  const railCategories = useMemo(() => [
+    { id: 'all', name: '全部', color: '#38bdf8', count: total },
+    ...visibleCategories.map((cat) => ({
+      id: cat.id,
+      name: cat.name,
+      color: cat.color || '#38bdf8',
+      count: cat.links.length,
+    })),
+  ], [visibleCategories, total])
+
+  const filteredPinned = useMemo(() => {
+    const kw = keyword.trim().toLowerCase()
+    return allLinks.filter((link) => {
+      if (!link.is_pinned) return false
+      if (activeCategory !== 'all' && link.category_id !== activeCategory) return false
+      return linkMatchesKeyword(link, kw)
+    })
+  }, [allLinks, activeCategory, keyword])
+
+  const showPinned = filteredPinned.length > 0 && activeCategory === 'all' && !keyword.trim()
+
+  const sections = useMemo(() => {
+    const kw = keyword.trim().toLowerCase()
+    return visibleCategories
+      .filter((cat) => activeCategory === 'all' || cat.id === activeCategory)
+      .map((cat) => ({
+        ...cat,
+        links: cat.links.filter((link) => linkMatchesKeyword(link, kw)),
+      }))
+      .filter((cat) => cat.links.length > 0)
+  }, [visibleCategories, activeCategory, keyword])
+
+  useEffect(() => {
+    if (activeCategory !== 'all' && !visibleCategories.some((cat) => cat.id === activeCategory)) {
+      setActiveCategory('all')
+    }
+  }, [visibleCategories, activeCategory])
+
+  useEffect(() => {
+    function onKeydown(e) {
+      const el = e.target
+      const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+      if ((e.key === '/' && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+      } else if (e.key === 'Escape' && keyword) {
+        setKeyword('')
+      }
+    }
+    document.addEventListener('keydown', onKeydown)
+    return () => document.removeEventListener('keydown', onKeydown)
+  }, [keyword])
+
+  function clearSearch() {
+    setKeyword('')
+    setActiveCategory('all')
+    requestAnimationFrame(() => searchInputRef.current?.focus())
+  }
+
+  return (
+    <div className="nav-preview">
+      <div className="nav-page">
+        <div className="nav-page__inner">
+          <div className="nav-hero">
+            <div className="nav-hero__main">
+              <h1>今天要去哪里？</h1>
+            </div>
+            {!loading && total > 0 ? (
+              <div className="nav-hero__meta">
+                <strong>{total}</strong>
+                <span>个站点 · {visibleCategories.length} 个分类</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="nav-launch">
+            <label className="nav-search-box">
+              <SearchOutlined className="nav-search-box__icon" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="搜索站点…"
+                autoComplete="off"
+                aria-label="搜索导航站点"
+              />
+              <span className="nav-keyhints" aria-hidden="true"><kbd>/</kbd><kbd>⌘ K</kbd></span>
+            </label>
+          </div>
+
+          {loading ? (
+            <div className="nav-state">正在加载导航…</div>
+          ) : total === 0 ? (
+            <div className="nav-state nav-state--empty">
+              <CompassOutlined className="nav-state__icon" />
+              <h2>暂无导航站点</h2>
+              <a className="nav-state-btn" href="/" target="_blank" rel="noopener noreferrer">返回首页</a>
+            </div>
+          ) : (
+            <div className="nav-layout">
+              <aside className="nav-rail" aria-label="导航分类">
+                <div className="nav-rail__title">分类</div>
+                {railCategories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={`nav-cat-btn${activeCategory === cat.id ? ' is-active' : ''}`}
+                    onClick={() => setActiveCategory(cat.id)}
+                  >
+                    <span className="nav-cat-dot" style={{ background: cat.color }} />
+                    <span className="nav-cat-name">{cat.name}</span>
+                    <span className="nav-cat-count">{cat.count}</span>
+                  </button>
+                ))}
+              </aside>
+
+              <div className="nav-content">
+                {sections.length ? (
+                  <>
+                    {showPinned ? (
+                      <section className="nav-section nav-section--pinned">
+                        <div className="nav-section-head">
+                          <h2>常用</h2>
+                          <span className="nav-section-rule" />
+                        </div>
+                        <div className="nav-pin-row">
+                          {filteredPinned.map((link) => (
+                            <a
+                              key={link.id}
+                              className="nav-pin-card"
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <NavPreviewIcon link={link} small />
+                              <span className="nav-pin-text">
+                                <strong>{link.name}</strong>
+                                <small>{displayDomain(link.url)}</small>
+                              </span>
+                            </a>
+                          ))}
+                        </div>
+                      </section>
+                    ) : null}
+                    {sections.map((cat) => (
+                      <section key={cat.id} className="nav-section">
+                        <div className="nav-section-head">
+                          <h2>{cat.name}</h2>
+                          <span className="nav-section-count">{padCount(cat.links.length)}</span>
+                          <span className="nav-section-rule" />
+                        </div>
+                        <div className="nav-grid">
+                          {cat.links.map((link) => (
+                            <a
+                              key={link.id}
+                              className="nav-tile"
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <NavPreviewIcon link={link} />
+                              <span className="nav-tile__body">
+                                <span className="nav-tile__name">{link.name}</span>
+                                <span className="nav-tile__domain">{displayDomain(link.url)}</span>
+                                <span className="nav-tile__desc">{link.description || '常用站点'}</span>
+                              </span>
+                              {link.is_pinned ? (
+                                <span className="nav-tile__star" title="常用推荐" aria-label="常用推荐">★</span>
+                              ) : (
+                                <span className="nav-tile__arrow" aria-hidden="true">↗</span>
+                              )}
+                            </a>
+                          ))}
+                        </div>
+                      </section>
+                    ))}
+                  </>
+                ) : (
+                  <div className="nav-state nav-state--noresult">
+                    <p>没有找到匹配的站点</p>
+                    <button type="button" className="nav-state-btn" onClick={clearSearch}>清空搜索</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function OrderInput({ value, onCommit }) {
   const [draft, setDraft] = useState(value ?? 99)
   useEffect(() => { setDraft(value ?? 99) }, [value])
@@ -139,6 +399,7 @@ export default function NavPage() {
   const [savingLink, setSavingLink] = useState(false)
   const [menuEnabled, setMenuEnabled] = useState(true)
   const [savingMenu, setSavingMenu] = useState(false)
+  const [viewMode, setViewMode] = useState('display')
 
   const loadCategories = useCallback(async () => {
     const res = await api.get('/admin/nav-categories')
@@ -482,9 +743,19 @@ export default function NavPage() {
 
   return (
     <PageContainer
-      className="nav-admin-page"
+      className={`nav-admin-page${viewMode === 'display' ? ' nav-admin-page--display' : ''}`}
       title="导航页面"
       extra={[
+        <Segmented
+          key="view-mode"
+          className="nav-admin-mode-switch"
+          value={viewMode}
+          onChange={setViewMode}
+          options={[
+            { value: 'display', label: '展示模式', icon: <EyeOutlined /> },
+            { value: 'manage', label: '管理模式', icon: <SettingOutlined /> },
+          ]}
+        />,
         <Tooltip key="menu-toggle" title="关闭后前台菜单不显示「导航」，/nav/ 页面显示「当前页面未开放」；不影响导航数据接口与后台管理">
           <span className="nav-admin-menu-toggle">
             <span>启用导航</span>
@@ -498,10 +769,22 @@ export default function NavPage() {
             />
           </span>
         </Tooltip>,
-        <Button key="create-cat" icon={<PlusOutlined />} onClick={openCreateCategory}>新建分类</Button>,
-        <Button key="create-link" type="primary" icon={<PlusOutlined />} onClick={openCreateLink}>新增站点</Button>,
-      ]}
+        viewMode === 'manage' ? (
+          <Button key="create-cat" icon={<PlusOutlined />} onClick={openCreateCategory}>新建分类</Button>
+        ) : null,
+        viewMode === 'manage' ? (
+          <Button key="create-link" type="primary" icon={<PlusOutlined />} onClick={openCreateLink}>新增站点</Button>
+        ) : null,
+      ].filter(Boolean)}
     >
+      {viewMode === 'display' ? (
+        <NavPreview
+          categories={categories}
+          links={links}
+          loading={loading}
+        />
+      ) : (
+        <>
       <div className="nav-admin-summary">
         <div className="nav-admin-metric">
           <span className="nav-admin-metric__icon" style={{ color: '#0ea5e9', background: '#0ea5e918' }}>◈</span>
@@ -648,6 +931,8 @@ export default function NavPage() {
           />
         </Card>
       </div>
+        </>
+      )}
 
       <Modal
         title={editingCategory ? '编辑导航分类' : '新建导航分类'}
