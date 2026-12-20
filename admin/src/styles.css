@@ -396,6 +396,17 @@ body {
   background: var(--adm-bg-soft); color: var(--adm-text-3); font-size: 12px; font-weight: 700;
 }
 .dash-rank.is-top { background: var(--adm-accent-soft); color: var(--adm-accent-strong); }
+.dash-ranking-table { min-height: 439px; }
+.dash-ranking-table .ant-table-thead > tr > th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.dash-ranking-table .ant-table-tbody > tr > td {
+  height: 40px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  vertical-align: middle;
+}
 .dash-ratio { display: flex; align-items: center; gap: 8px; }
 .dash-ratio .ant-progress { margin: 0; flex: 1; min-width: 0; }
 .dash-ratio span { flex: 0 0 42px; text-align: right; color: var(--adm-text-3); font-size: 12px; }

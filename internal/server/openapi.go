@@ -456,8 +456,8 @@ func oaSchemas() map[string]any {
 		"total_visitors":      oaInt("累计去重访客数"),
 		"total_articles":      oaInt("文章总数"),
 		"daily":               oaArrayRef("DailyStat", "每日统计明细（按日期升序）"),
-		"pages":               oaArrayRef("PageStat", "页面浏览量排行（最多 12 项）"),
-		"top_articles":        oaArrayRef("TopArticleStat", "热门文章排行（最多 8 篇）"),
+		"pages":               oaArrayRef("PageStat", "页面浏览量排行（最多 10 项）"),
+		"top_articles":        oaArrayRef("TopArticleStat", "热门文章排行（最多 10 篇）"),
 		"hourly_today":        oaArray(oaInt("次数"), "今日 0-23 时浏览量"),
 		"hourly_yesterday":    oaArray(oaInt("次数"), "昨日 0-23 时浏览量"),
 	}, "days", "today", "yesterday", "range", "daily", "pages", "top_articles", "hourly_today", "hourly_yesterday"))

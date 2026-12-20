@@ -280,7 +280,7 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 
 	// Page breakdown for the selected range.
 	pageRows, err := s.DB.Query(`SELECT page, SUM(views) AS v FROM page_daily_views WHERE date >= ? AND date <= ?
-		GROUP BY page ORDER BY v DESC LIMIT 12`, startDate, today)
+		GROUP BY page ORDER BY v DESC LIMIT 10`, startDate, today)
 	if err != nil {
 		return nil, err
 	}
@@ -303,7 +303,7 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 		LEFT JOIN article_daily_views d ON d.article_id = a.id AND d.date >= ? AND d.date <= ?
 		GROUP BY a.id
 		ORDER BY range_views DESC, a.views DESC
-		LIMIT 8`, startDate, today)
+		LIMIT 10`, startDate, today)
 	if err != nil {
 		return nil, err
 	}
