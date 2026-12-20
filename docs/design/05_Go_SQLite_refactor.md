@@ -19,7 +19,7 @@
 - 文章/分类/标签、专题 → 主题 → 文章层级、归档、搜索、标签云、关于、友链展示与在线申请、便签笔记、个人外链、导航菜单。
 - 模型进化史：作品元数据、首屏封面与单文件 HTML 作品存储于数据库 `evolution_works` 表并由后台上传维护，作品使用独立 `slug` 访问（`/evolution/<slug>/`），Go 提供沙箱化访问，前台展示首屏封面卡片并支持按输出平台/模型筛选。
 - RSS `/feed/`、Sitemap `/sitemap.xml`、robots、媒体文件服务。
-- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，54 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
+- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，55 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
 
 已移除：
 - 评论、用户注册/OAuth/通知、在线工具、导航网站、简历、流程图、端口大全、脚本分享、FeedHub/RSSHub、运动看板、时间线、打赏、项目页、文章关键词、首页轮播图、专题状态字段、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检。
@@ -36,11 +36,11 @@
    - 请求路径去除同步多次 SQLite 写入，改为内存队列 + 后台 worker 每 500ms / 128 条事件聚合单事务写入；队列满时才回退同步写入，优雅关闭时刷新队列。
    - 保持 30 分钟同访客去重、管理员与爬虫过滤、访客 Cookie（HTTPS 自动 Secure）；新增 `evolution` 页面键；修复区间 UV 为区间内去重访客（不再按日 UV 简单求和）；新增统计单元测试。
 6. **API 与 MCP**：
-   - 汇总并补齐平台公开/管理接口文档元数据（当前 89 个端点、16 个资源分类）；
-   - 实现 `POST /mcp` MCP HTTP JSON-RPC 2.0 服务（initialize / notifications / ping / tools-list / tools-call），当前 54 个工具（只读 23 / 写入 31，13 个分类）覆盖全部资源 CRUD、模型进化史、关于页、站点配置、统计、Markdown 预览与图床上传；
+   - 汇总并补齐平台公开/管理接口文档元数据（当前 90 个端点、16 个资源分类）；
+   - 实现 `POST /mcp` MCP HTTP JSON-RPC 2.0 服务（initialize / notifications / ping / tools-list / tools-call），当前 55 个工具（只读 24 / 写入 31，13 个分类）覆盖全部资源 CRUD、模型进化史、关于页、站点配置、统计、Markdown 预览与图床上传；
    - 新增数据库访问令牌体系（迁移 008 `api_tokens` + 009 `revoked_at`）：管理员可在后台创建、轮换（旧令牌立即失效并返回新明文）、吊销（立即失效并保留记录）与删除令牌，支持设置过期时间与只读/管理两种角色；数据库仅存 SHA-256 哈希、明文仅创建或轮换时返回一次；REST API 与 MCP 共用 `Authorization: Bearer <token>` 认证，只读令牌仅可查询只读接口/工具，管理令牌可执行全部操作及令牌管理；MCP `tools/list` 按令牌角色过滤工具列表；
    - 管理后台新增「开发与对接」菜单：访问令牌 `/admin/tokens`、接口文档 `/admin/api-docs`、MCP 对接 `/admin/mcp-docs`；文档页统一使用「对接方式 + 分类侧栏 + 能力清单表格（名称/分类/用途/权限/最低角色）」展示，用途列完整换行不省略，接口与 MCP 能力均按资源维度独立分类（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等），接口元数据与 MCP 工具同源生成；
-   - 面向 AI Agent 新增 `GET /openapi.json`（OpenAPI 3.0.3，亦支持 `/api/v1/openapi.json`），包含 89 个操作（58 个路径）的请求参数、请求体、响应结构、仅 `BearerToken` 的认证安全方案与 71 个带字段说明的 Schema；调用令牌支持过期、轮换与吊销，管理后台支持按角色/状态筛选、创建、轮换、吊销、删除；人类文档与 Agent 文档实现分层，接口/MCP 文档仅展示访问令牌认证。
+   - 面向 AI Agent 新增 `GET /openapi.json`（OpenAPI 3.0.3，亦支持 `/api/v1/openapi.json`），包含 90 个操作（59 个路径）的请求参数、请求体、响应结构、仅 `BearerToken` 的认证安全方案与 74 个带字段说明的 Schema；调用令牌支持过期、轮换与吊销，管理后台支持按角色/状态筛选、创建、轮换、吊销、删除；人类文档与 Agent 文档实现分层，接口/MCP 文档仅展示访问令牌认证。
 7. **模型进化史与图床**：
    - 模型进化史迁移 `010_evolution_works.sql`：删除 `web/public/static/evolution/` 静态资源，作品元数据与单文件 HTML 正文存数据库并迁入原静态作品种子；字段含标题（≤10 中文长度）、作品日期、输出平台、输出模型、说明（≤80）、可选事件标题（≤20）/事件日期（英文字母按 0.5 计）；新增公开列表/详情、后台 multipart/JSON 上传 CRUD（文件 `.html`/`.htm` ≤5MB）、`/evolution/<slug>/` CSP sandbox 作品访问与 5 个 MCP 工具；前台改为调用 `/api/v1/evolution-works` 并按输出平台/模型筛选。
    - 图床迁移 `011_image_host.sql`：新增 `image_host_config` 单例配置，支持 `local`（默认本地 media）、`s3`（AWS SigV4，兼容 R2/MinIO）、`github` 与 `custom`（自定义上传接口）；新增 `GET/PUT /api/v1/admin/image-host` 与后台「图床配置」页面（含上传测试）；`POST /api/v1/admin/upload` 与 MCP `upload_image` 共用 `uploadImage` 返回 `{url, markdown, provider, path, filename}`；GET 配置脱敏敏感字段、PUT 省略密钥时保留原值。
@@ -125,6 +125,11 @@
    - beta.1：`.dash-stats-grid` 桌面端固定高度 720px；每日访问统计卡片绝对定位铺满左栏，表格区域自适应滚动，默认近 14 天可完整显示 14 条记录且无纵向滚动；近 30 天保持内部滚动。右侧堆叠区固定同高：时段卡片按内容固定，周对比卡片 `flex: 1` 填充剩余高度，图表绘图区使用弹性网格自适应；窄桌面（992–1180px）收紧图例/柱宽/汇总字号，保证 992px 以上左右高度完全一致且内容不溢出；移动端仍为单列自适应布局。
    - beta.2：实测 14 条记录表格内容高度为 587px（表头 39px + 14 行约 548px），加上卡片头部与内边距共 105px，将 `.dash-stats-grid` 固定高度从 720px 收紧为 **692px**，底部多余 28px 空白归零，恰好完整展示 14 条记录；右侧两张卡片同步收缩到 692px 总高（时段卡片 361.7px + 间距 16px + 周对比卡片 314.3px），`week` 图表绘图区自动缩减但仍保留完整刻度、柱子、标签与汇总，992px 以上左右高度保持完全一致。
    - beta.3：右侧堆叠区改为 `grid-template-rows: 314px minmax(0, 1fr)`，时段卡片高度由 362px 缩减为 314px（小时图高度 142px），省出的高度分配给周对比卡片（314px → 362px，绘图区约 170px），并移除标题栏「周一为一周开始」说明小字；同时将周对比图例与绘图区间距调整为 14px、卡片底部内边距调整为 24px，使右侧两张卡片底部统计距边框与顶部内容间距一致（约 24px）；总高度仍保持 692px，992px 以上左右对齐、移动端单列自适应。
+
+27. **站点文章写作规范配置与 Agent 工具**：
+   - `site_article_guidelines` 默认值通过 `internal/server/article_guidelines_default.md` + `//go:embed` 内置于代码（优化后的 izone 博客文章写作规范 Agent Prompt），无需数据库迁移；读取时与 `site_config.config_data` 合并，用户保存后以数据库值为准，可清空覆盖。
+   - 公开接口 `GET /api/v1/site/article-guidelines` 返回 `{ site_article_guidelines, purpose, precedence }`；`GET /api/v1/site/config`、`GET/PUT /api/v1/admin/site-config` 同步暴露/支持更新字段；管理后台「站点配置」页新增文章写作规范编辑框与公开可读提示。
+   - 新增 MCP 工具 `get_article_guidelines`（站点配置分类，只读），`get_site_config`/`update_site_config` 纳入字段；MCP `initialize.instructions` 与 `create_article`/`update_article` 描述、REST 文章创建/更新接口说明均提示先读取该规范，明确其仅为参考建议、用户明确要求优先。OpenAPI 新增 `ArticleGuidelines` Schema（共 74 个 Schema、90 个操作、59 个路径），MCP 共 55 个工具（只读 24 / 写入 31）。
 
 ## 4. 后续可选事项
 

@@ -93,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	{
 		// ---------- public API ----------
 		api.GET("/site/config", a(s.handleSiteConfig))
+		api.GET("/site/article-guidelines", a(s.handleArticleGuidelines))
 		api.GET("/site/sidebar", a(s.handleSidebar))
 		api.GET("/menu-links", a(s.handleMenuLinks))
 		api.GET("/topics", a(s.handleTopics))

@@ -129,7 +129,7 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "create_article", Title: "创建文章", Category: "articles", CategoryLabel: "文章",
-		Description: "创建文章，支持 Markdown 正文、分类、标签、专题、置顶与发布状态；slug 留空时自动生成，摘要留空时自动提取。",
+		Description: "创建文章，支持 Markdown 正文、分类、标签、专题、置顶与发布状态；slug 留空时自动生成，摘要留空时自动提取。创建前请先调用 get_article_guidelines 读取站点文章写作规范（参考建议）；若用户对本次文章提出了明确要求，以用户要求为准。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"title":             mcpStringProp("文章标题"),
 			"body":              mcpStringProp("Markdown 正文"),
@@ -148,7 +148,7 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "update_article", Title: "更新文章", Category: "articles", CategoryLabel: "文章",
-		Description: "按文章 ID 更新文章，只需传入需要修改的字段。",
+		Description: "按文章 ID 更新文章，只需传入需要修改的字段。更新前请先调用 get_article_guidelines 读取站点文章写作规范（参考建议）；若用户对本次文章提出了明确要求，以用户要求为准。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":                mcpIntProp("文章 ID"),
 			"title":             mcpStringProp("文章标题"),
@@ -506,8 +506,14 @@ func buildMCPTools() []*mcpTool {
 		Run: mcpToolUpdateAbout,
 	})
 	add(&mcpTool{
+		Name: "get_article_guidelines", Title: "获取文章写作规范", Category: "site_config", CategoryLabel: "站点配置", ReadOnly: true,
+		Description: "获取站点文章写作规范（Agent Prompt）及用途、优先级说明。创建或更新文章前应先读取本规范作为默认参考；仅在用户没有明确提出写作要求时生效，用户针对本次文章的明确要求优先覆盖本规范。",
+		InputSchema: mcpObjectSchema(map[string]any{}),
+		Run:         mcpToolGetArticleGuidelines,
+	})
+	add(&mcpTool{
 		Name: "get_site_config", Title: "获取站点配置", Category: "site_config", CategoryLabel: "站点配置", ReadOnly: true,
-		Description: "获取合并默认值后的站点配置。",
+		Description: "获取合并默认值后的站点配置；其中 site_article_guidelines 为站点文章写作规范（Agent Prompt），创建/更新文章前也可调用 get_article_guidelines 获取。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolGetSiteConfig,
 	})
@@ -515,15 +521,16 @@ func buildMCPTools() []*mcpTool {
 		Name: "update_site_config", Title: "更新站点配置", Category: "site_config", CategoryLabel: "站点配置",
 		Description: "更新站点配置字段，只需传入需要修改的字段；计算字段（站点地址、建站天数等）会被忽略。",
 		InputSchema: mcpObjectSchema(map[string]any{
-			"site_logo_name":   mcpStringProp("站点名称"),
-			"site_base_title":  mcpStringProp("首页标题"),
-			"site_end_title":   mcpStringProp("标题后缀"),
-			"site_description": mcpStringProp("站点描述"),
-			"site_keywords":    mcpStringProp("站点关键词"),
-			"site_create_date": mcpStringProp("建站日期 YYYY-MM-DD"),
-			"site_github":      mcpStringProp("GitHub 地址"),
-			"site_icp_number":  mcpStringProp("ICP 备案号"),
-			"site_http_type":   mcpStringProp("站点协议：http 或 https"),
+			"site_logo_name":          mcpStringProp("站点名称"),
+			"site_base_title":         mcpStringProp("首页标题"),
+			"site_end_title":          mcpStringProp("标题后缀"),
+			"site_description":        mcpStringProp("站点描述"),
+			"site_keywords":           mcpStringProp("站点关键词"),
+			"site_create_date":        mcpStringProp("建站日期 YYYY-MM-DD"),
+			"site_github":             mcpStringProp("GitHub 地址"),
+			"site_icp_number":         mcpStringProp("ICP 备案号"),
+			"site_http_type":          mcpStringProp("站点协议：http 或 https"),
+			"site_article_guidelines": mcpStringProp("文章写作规范（Agent Prompt），供创建/更新文章前参考；属于公开配置，请勿写入密钥或内部敏感信息"),
 		}),
 		Run: mcpToolUpdateSiteConfig,
 	})
@@ -1767,8 +1774,12 @@ func mcpToolUpdateAbout(s *Server, args map[string]any) (any, error) {
 func mcpSiteConfigKeys() []string {
 	return []string{
 		"site_logo_name", "site_base_title", "site_end_title", "site_description", "site_keywords",
-		"site_create_date", "site_github", "site_icp_number", "site_http_type",
+		"site_create_date", "site_github", "site_icp_number", "site_http_type", "site_article_guidelines",
 	}
+}
+
+func mcpToolGetArticleGuidelines(s *Server, _ map[string]any) (any, error) {
+	return s.articleGuidelinesInfo(), nil
 }
 
 func mcpToolGetSiteConfig(s *Server, _ map[string]any) (any, error) {
@@ -2097,7 +2108,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 				"name":    mcpServerName,
 				"version": mcpServerVersion,
 			},
-			"instructions": "izone 个人博客管理 MCP 服务：提供文章、分类、标签、专题、主题、便签、友链、外链、关于页面、站点配置、统计查询、Markdown 预览与图片上传等工具。工具列表与调用权限会按访问令牌角色过滤：只读令牌仅可查询，管理令牌可执行写入操作。",
+			"instructions": "izone 个人博客管理 MCP 服务：提供文章、分类、标签、专题、主题、便签、友链、外链、关于页面、站点配置、统计查询、Markdown 预览与图片上传等工具。创建或更新文章前请先调用 get_article_guidelines 读取站点文章写作规范（参考建议；用户明确要求优先覆盖）。工具列表与调用权限会按访问令牌角色过滤：只读令牌仅可查询，管理令牌可执行写入操作。",
 		}
 		writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, result))
 	case "ping":

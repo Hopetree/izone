@@ -100,6 +100,19 @@ export default function SiteConfig() {
                   />
                 </Form.Item>
               </Col>
+              <Col span={24}>
+                <Form.Item
+                  label="文章写作规范（Agent Prompt）"
+                  name="site_article_guidelines"
+                  extra="供 Agent / 自动化工具创建或更新文章前读取的默认参考规范；仅在用户未明确提出要求时生效，用户明确要求优先。该字段会通过公开接口返回，请勿填写密钥或内部敏感信息。"
+                >
+                  <Input.TextArea
+                    rows={16}
+                    placeholder="例如：文章结构、标题约定、Markdown 扩展语法、封面与元数据规范等"
+                    style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}
+                  />
+                </Form.Item>
+              </Col>
             </Row>
           </Form>
         </Card>

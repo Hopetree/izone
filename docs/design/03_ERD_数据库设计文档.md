@@ -173,7 +173,7 @@ articles (1) ──< article_daily_views (ON DELETE CASCADE)
 | 字段 | 类型 | 约束 |
 |------|------|------|
 | id | INTEGER | PK CHECK (id = 1) |
-| config_data | TEXT | NOT NULL（JSON 对象字符串） |
+| config_data | TEXT | NOT NULL（JSON 对象字符串；可保存 `site_article_guidelines` 文章写作规范 Agent Prompt 覆盖值，默认值由代码内置提供） |
 
 ### 3.12 `menu_links` 个人外链
 

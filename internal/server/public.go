@@ -28,15 +28,16 @@ func isRemovedSiteConfigKey(key string) bool {
 func (s *Server) siteConfig() map[string]any {
 	stored, _ := s.store.SiteConfig()
 	defaults := map[string]any{
-		"site_logo_name":   s.cfg.SiteLogoName,
-		"site_base_title":  s.cfg.SiteBaseTitle,
-		"site_end_title":   s.cfg.SiteEndTitle,
-		"site_description": s.cfg.SiteDescription,
-		"site_keywords":    s.cfg.SiteKeywords,
-		"site_create_date": s.cfg.SiteCreateDate,
-		"site_github":      s.cfg.SiteGithub,
-		"site_icp_number":  s.cfg.SiteICPNumber,
-		"site_http_type":   "http",
+		"site_logo_name":          s.cfg.SiteLogoName,
+		"site_base_title":         s.cfg.SiteBaseTitle,
+		"site_end_title":          s.cfg.SiteEndTitle,
+		"site_description":        s.cfg.SiteDescription,
+		"site_keywords":           s.cfg.SiteKeywords,
+		"site_create_date":        s.cfg.SiteCreateDate,
+		"site_github":             s.cfg.SiteGithub,
+		"site_icp_number":         s.cfg.SiteICPNumber,
+		"site_http_type":          "http",
+		"site_article_guidelines": defaultArticleGuidelines,
 	}
 	for k, v := range stored {
 		if isRemovedSiteConfigKey(k) {
@@ -76,6 +77,24 @@ func siteCreateDay(startStr string) (string, int) {
 
 func (s *Server) handleSiteConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.siteConfig())
+}
+
+const (
+	articleGuidelinesPurpose    = "站点级文章写作基础规范（Agent Prompt），供 Agent / 自动化工具在创建或更新文章前读取。"
+	articleGuidelinesPrecedence = "仅在用户没有明确提出写作要求时作为默认基础规范；用户针对本次文章的明确要求优先覆盖本规范。"
+)
+
+func (s *Server) articleGuidelinesInfo() map[string]any {
+	guidelines, _ := s.siteConfig()["site_article_guidelines"].(string)
+	return map[string]any{
+		"site_article_guidelines": guidelines,
+		"purpose":                 articleGuidelinesPurpose,
+		"precedence":              articleGuidelinesPrecedence,
+	}
+}
+
+func (s *Server) handleArticleGuidelines(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.articleGuidelinesInfo())
 }
 
 func (s *Server) handleSidebar(w http.ResponseWriter, r *http.Request) {

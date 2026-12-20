@@ -331,20 +331,26 @@ func oaSchemas() map[string]any {
 	}, "article", "subject", "tag", "note"))
 
 	set("SiteConfig", oaObj("站点配置（合并默认值与计算字段）", map[string]any{
-		"site_logo_name":        oaStr("站点名称"),
-		"site_base_title":       oaStr("首页标题"),
-		"site_end_title":        oaStr("标题后缀"),
-		"site_description":      oaStr("站点描述"),
-		"site_keywords":         oaStr("站点关键词"),
-		"site_create_date":      oaStr("建站日期 YYYY-MM-DD"),
-		"site_github":           oaStr("GitHub 地址"),
-		"site_icp_number":       oaStr("ICP 备案号"),
-		"site_http_type":        oaStr("站点协议 http 或 https"),
-		"site_create_date_info": oaStr("建站天数描述（只读计算字段）"),
-		"site_create_year":      oaInt("建站年份（只读计算字段）"),
-		"this_year":             oaInt("当前年份（只读计算字段）"),
-		"site_url":              oaStr("站点完整地址（只读计算字段）"),
+		"site_logo_name":          oaStr("站点名称"),
+		"site_base_title":         oaStr("首页标题"),
+		"site_end_title":          oaStr("标题后缀"),
+		"site_description":        oaStr("站点描述"),
+		"site_keywords":           oaStr("站点关键词"),
+		"site_create_date":        oaStr("建站日期 YYYY-MM-DD"),
+		"site_github":             oaStr("GitHub 地址"),
+		"site_icp_number":         oaStr("ICP 备案号"),
+		"site_http_type":          oaStr("站点协议 http 或 https"),
+		"site_article_guidelines": oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；仅在用户未明确提出要求时作为默认基础规范，用户明确要求优先"),
+		"site_create_date_info":   oaStr("建站天数描述（只读计算字段）"),
+		"site_create_year":        oaInt("建站年份（只读计算字段）"),
+		"this_year":               oaInt("当前年份（只读计算字段）"),
+		"site_url":                oaStr("站点完整地址（只读计算字段）"),
 	}))
+	set("ArticleGuidelines", oaObj("站点文章写作规范（Agent Prompt）及说明", map[string]any{
+		"site_article_guidelines": oaStr("站点文章写作规范 Markdown（Agent Prompt）；作为创建/更新文章前的默认参考规范"),
+		"purpose":                 oaStr("该规范的用途说明"),
+		"precedence":              oaStr("适用优先级：仅在用户未明确给出写作要求时作为默认基础规范，用户针对本次文章的明确要求优先覆盖本规范"),
+	}, "site_article_guidelines", "purpose", "precedence"))
 
 	set("SidebarResponse", oaObj("侧边栏聚合数据", map[string]any{
 		"stats":      oaRef("SiteStats"),
@@ -528,7 +534,7 @@ func oaSchemas() map[string]any {
 		"path": oaStr("前台路由路径，如 /、/archive/、/evolution/；文章路径由详情接口统计"),
 	}, "path"))
 
-	set("ArticleInput", oaObj("文章创建/更新请求体", map[string]any{
+	set("ArticleInput", oaObj("文章创建/更新请求体（创建或更新前建议先调用 GET /site/article-guidelines 读取站点文章写作规范；用户明确要求优先）", map[string]any{
 		"title":             oaStr("文章标题，必填"),
 		"summary":           oaStr("文章摘要，留空自动从正文提取"),
 		"body":              oaStr("Markdown 正文，必填"),
@@ -599,15 +605,16 @@ func oaSchemas() map[string]any {
 	}, "body"))
 
 	set("SiteConfigInput", oaObj("更新站点配置请求体（键值对象，计算字段会被忽略）", map[string]any{
-		"site_logo_name":   oaStr("站点名称"),
-		"site_base_title":  oaStr("首页标题"),
-		"site_end_title":   oaStr("标题后缀"),
-		"site_description": oaStr("站点描述"),
-		"site_keywords":    oaStr("站点关键词"),
-		"site_create_date": oaStr("建站日期 YYYY-MM-DD"),
-		"site_github":      oaStr("GitHub 地址"),
-		"site_icp_number":  oaStr("ICP 备案号"),
-		"site_http_type":   oaStr("站点协议 http 或 https"),
+		"site_logo_name":          oaStr("站点名称"),
+		"site_base_title":         oaStr("首页标题"),
+		"site_end_title":          oaStr("标题后缀"),
+		"site_description":        oaStr("站点描述"),
+		"site_keywords":           oaStr("站点关键词"),
+		"site_create_date":        oaStr("建站日期 YYYY-MM-DD"),
+		"site_github":             oaStr("GitHub 地址"),
+		"site_icp_number":         oaStr("ICP 备案号"),
+		"site_http_type":          oaStr("站点协议 http 或 https"),
+		"site_article_guidelines": oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；属于公开配置，请勿写入密钥或内部敏感信息"),
 	}))
 
 	set("TokenCreateRequest", oaObj("创建访问令牌请求体", map[string]any{
@@ -834,6 +841,8 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 	// ---------- public ----------
 	case "GET /api/v1/site/config":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("站点配置（含默认值与计算字段）", oaRef("SiteConfig"))}}
+	case "GET /api/v1/site/article-guidelines":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("站点文章写作规范（Agent Prompt）及用途、优先级说明", oaRef("ArticleGuidelines"))}}
 	case "GET /api/v1/site/sidebar":
 		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("侧边栏统计、分类、标签与昨日热榜", oaRef("SidebarResponse"))}}
 	case "GET /api/v1/menu-links":
@@ -1193,7 +1202,7 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 		"openapi": "3.0.3",
 		"info": map[string]any{
 			"title":       "izone REST API",
-			"version":     "3.2.4-beta.3",
+			"version":     "3.2.4",
 			"description": "izone 个人博客（Go + SQLite）REST API 的机器可读 OpenAPI 3.0.3 描述，面向 AI Agent：包含全部接口的路径、查询/路径参数、请求体字段、响应结构与认证方式。管理接口统一使用访问令牌认证：Authorization: Bearer <访问令牌>；操作扩展 x-permission（只读/写入）与 x-min-role（无需令牌/只读/管理）说明令牌角色要求。人类可读的能力清单位于管理后台 /admin/api-docs，MCP 工具清单可通过 POST /mcp 的 tools/list 获取。",
 		},
 		"servers": []map[string]any{{"url": strings.TrimRight(s.cfg.SiteURL, "/")}},
