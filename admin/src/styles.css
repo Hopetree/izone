@@ -431,7 +431,7 @@ body {
   grid-template-columns: minmax(0, 15fr) minmax(0, 9fr);
   gap: 16px;
   align-items: stretch;
-  height: 720px;
+  height: 692px;
   margin-top: 16px;
 }
 .dash-daily-pane { position: relative; min-width: 0; min-height: 0; }
