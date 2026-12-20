@@ -35,6 +35,17 @@ const PAGE_LABELS = {
 }
 
 const EMPTY_SUMMARY = { pv: 0, uv: 0, article_views: 0, page_views: 0 }
+const EMPTY_WEEK_COMPARE = {
+  current_start: '',
+  current_end: '',
+  previous_start: '',
+  previous_end: '',
+  current_pv: 0,
+  previous_pv: 0,
+  current_uv: 0,
+  previous_uv: 0,
+  days: [],
+}
 const EMPTY_STATS = {
   days: 14,
   today: EMPTY_SUMMARY,
@@ -47,8 +58,27 @@ const EMPTY_STATS = {
   daily: [],
   pages: [],
   top_articles: [],
+  week_compare: EMPTY_WEEK_COMPARE,
   hourly_today: Array(24).fill(0),
   hourly_yesterday: Array(24).fill(0),
+}
+
+function weekChange(current, previous) {
+  if (!previous) {
+    if (!current) return { text: '—', className: 'is-flat' }
+    return { text: '新增', className: 'is-up' }
+  }
+  const pct = ((current - previous) / previous) * 100
+  if (Math.abs(pct) < 0.05) return { text: '0.0%', className: 'is-flat' }
+  return {
+    text: `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`,
+    className: pct > 0 ? 'is-up' : 'is-down',
+  }
+}
+
+function WeekChange({ current, previous }) {
+  const change = weekChange(current, previous)
+  return <span className={`week-change ${change.className}`}>{change.text}</span>
 }
 
 const contentItems = [
@@ -114,6 +144,8 @@ export default function Dashboard() {
   }, [days])
 
   const { today, yesterday, range, daily, pages, top_articles: topArticles } = stats
+  const weekCompare = stats.week_compare || EMPTY_WEEK_COMPARE
+  const todayDate = daily.length ? daily[daily.length - 1].date : ''
   const totalPagesPv = Math.max(1, range.page_views || 0)
   const maxPv = Math.max(1, ...daily.map((d) => d.pv))
   const dailyData = [...daily].reverse().map((d, idx) => ({
@@ -186,6 +218,67 @@ export default function Dashboard() {
     },
   ]
 
+  const weekColumns = [
+    {
+      title: '星期',
+      dataIndex: 'weekday',
+      width: 88,
+      render: (v, r) => {
+        const isFuture = todayDate && r.date > todayDate
+        return (
+          <div className={`week-day ${isFuture ? 'is-future' : ''}`}>
+            <span>
+              {v}
+              {r.date === todayDate ? <Tag color="blue" className="week-today-tag">今天</Tag> : null}
+            </span>
+            <small>{r.date ? r.date.slice(5) : ''}</small>
+          </div>
+        )
+      },
+    },
+    {
+      title: '本周',
+      dataIndex: 'current_pv',
+      width: 78,
+      align: 'right',
+      render: (_, r) => {
+        const isFuture = todayDate && r.date > todayDate
+        if (isFuture) return <span className="week-muted">—</span>
+        return (
+          <div className="week-cell">
+            <strong>{r.current_pv}</strong>
+            <small>UV {r.current_uv}</small>
+          </div>
+        )
+      },
+    },
+    {
+      title: '上周',
+      dataIndex: 'previous_pv',
+      width: 78,
+      align: 'right',
+      render: (_, r) => (
+        <div className="week-cell">
+          <strong>{r.previous_pv}</strong>
+          <small>UV {r.previous_uv}</small>
+        </div>
+      ),
+    },
+    {
+      title: '变化',
+      key: 'change',
+      width: 72,
+      align: 'right',
+      render: (_, r) => {
+        const isFuture = todayDate && r.date > todayDate
+        if (isFuture) return <span className="week-muted">—</span>
+        return <WeekChange current={r.current_pv} previous={r.previous_pv} />
+      },
+    },
+  ]
+
+  const weekData = (weekCompare.days || []).map((d) => ({ ...d, key: d.date }))
+
   return (
     <PageContainer title="管理总览">
       <div style={{ marginBottom: 12 }}>
@@ -245,9 +338,10 @@ export default function Dashboard() {
           </Col>
         </Row>
 
-        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-          <Col xs={24} lg={15}>
+        <div className="dash-stats-grid">
+          <div className="dash-daily-pane">
             <Card
+              className="dash-daily-card"
               title="每日访问统计"
               extra={(
                 <Segmented
@@ -262,26 +356,49 @@ export default function Dashboard() {
                 />
               )}
             >
-              <Table
-                size="small"
-                rowKey="date"
-                columns={dailyColumns}
-                dataSource={dailyData}
-                pagination={false}
-                scroll={{ y: 328, x: 640 }}
-              />
-            </Card>
-          </Col>
-          <Col xs={24} lg={9}>
-            <Card title="时段访问分布（今日 / 昨日）" style={{ height: '100%' }}>
-              <HourlyChart today={stats.hourly_today || []} yesterday={stats.hourly_yesterday || []} />
-              <div className="dash-hourly-note">
-                <span>今日合计 <strong>{today.pv}</strong> PV</span>
-                <span>昨日合计 <strong>{yesterday.pv}</strong> PV</span>
+              <div className="dash-daily-table">
+                <Table
+                  size="small"
+                  rowKey="date"
+                  columns={dailyColumns}
+                  dataSource={dailyData}
+                  pagination={false}
+                />
               </div>
             </Card>
-          </Col>
-        </Row>
+          </div>
+          <div className="dash-side-pane">
+            <div className="dash-side-stack">
+              <Card className="dash-hourly-card" title="时段访问分布（今日 / 昨日）">
+                <HourlyChart today={stats.hourly_today || []} yesterday={stats.hourly_yesterday || []} />
+                <div className="dash-hourly-note">
+                  <span>今日合计 <strong>{today.pv}</strong> PV</span>
+                  <span>昨日合计 <strong>{yesterday.pv}</strong> PV</span>
+                </div>
+              </Card>
+              <Card
+                className="dash-week-card"
+                title="两周访问对比（本周 / 上周）"
+                extra={<span className="dash-week-hint">周一为一周开始</span>}
+              >
+                <Table
+                  className="dash-week-table"
+                  size="small"
+                  rowKey="date"
+                  columns={weekColumns}
+                  dataSource={weekData}
+                  pagination={false}
+                  locale={{ emptyText: '暂无周访问数据' }}
+                />
+                <div className="dash-week-summary">
+                  <span>本周合计 <strong>{weekCompare.current_pv}</strong> PV</span>
+                  <span>上周合计 <strong>{weekCompare.previous_pv}</strong> PV</span>
+                  <span>环比 <WeekChange current={weekCompare.current_pv} previous={weekCompare.previous_pv} /></span>
+                </div>
+              </Card>
+            </div>
+          </div>
+        </div>
 
         <Row gutter={[16, 16]} style={{ marginTop: 16 }} align="stretch">
           <Col xs={24} lg={15}>

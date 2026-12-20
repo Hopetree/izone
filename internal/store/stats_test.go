@@ -124,3 +124,90 @@ func TestRecordAnalyticsBatchSkipsMissingArticleAndFutureRows(t *testing.T) {
 		}
 	}
 }
+
+func TestStatsOverviewWeekCompareMondayStart(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer db.Close()
+	st := store.New(db)
+
+	now := store.NowDateTime()
+	offset := (int(now.Weekday()) + 6) % 7 // Monday=0
+	monday := now.AddDate(0, 0, -offset)
+	previousMonday := monday.AddDate(0, 0, -7)
+	dateFmt := "2006-01-02"
+
+	previousTotal := 0
+	for i := 0; i < 7; i++ {
+		date := previousMonday.AddDate(0, 0, i).Format(dateFmt)
+		views := (i + 1) * 10
+		previousTotal += views
+		if _, err := db.Exec(`INSERT INTO page_daily_views(date, page, views) VALUES (?, 'home', ?)`, date, views); err != nil {
+			t.Fatalf("seed previous week page views: %v", err)
+		}
+	}
+	if _, err := db.Exec(`INSERT INTO daily_visitors(date, visitor_id) VALUES (?, 'prev-a'), (?, 'prev-a'), (?, 'prev-b')`,
+		previousMonday.Format(dateFmt), previousMonday.AddDate(0, 0, 1).Format(dateFmt), previousMonday.AddDate(0, 0, 4).Format(dateFmt)); err != nil {
+		t.Fatalf("seed previous week visitors: %v", err)
+	}
+
+	currentTotal := 0
+	for i := 0; i <= offset; i++ {
+		date := monday.AddDate(0, 0, i).Format(dateFmt)
+		views := (i + 1) * 20
+		currentTotal += views
+		if _, err := db.Exec(`INSERT INTO page_daily_views(date, page, views) VALUES (?, 'home', ?)`, date, views); err != nil {
+			t.Fatalf("seed current week page views: %v", err)
+		}
+	}
+	if _, err := db.Exec(`INSERT INTO daily_visitors(date, visitor_id) VALUES (?, 'cur-a')`, monday.Format(dateFmt)); err != nil {
+		t.Fatalf("seed current week visitors: %v", err)
+	}
+	if offset >= 1 {
+		if _, err := db.Exec(`INSERT INTO daily_visitors(date, visitor_id) VALUES (?, 'cur-a')`, monday.AddDate(0, 0, 1).Format(dateFmt)); err != nil {
+			t.Fatalf("seed current week visitors: %v", err)
+		}
+	}
+	if offset >= 2 {
+		if _, err := db.Exec(`INSERT INTO daily_visitors(date, visitor_id) VALUES (?, 'cur-b')`, monday.AddDate(0, 0, 2).Format(dateFmt)); err != nil {
+			t.Fatalf("seed current week visitors: %v", err)
+		}
+	}
+
+	overview, err := st.StatsOverview(7)
+	if err != nil {
+		t.Fatalf("stats overview: %v", err)
+	}
+	wc := overview.WeeklyCompare
+	if wc.CurrentStart != monday.Format(dateFmt) || wc.CurrentEnd != monday.AddDate(0, 0, 6).Format(dateFmt) {
+		t.Fatalf("current week range = %s..%s, want Monday..Sunday", wc.CurrentStart, wc.CurrentEnd)
+	}
+	if wc.PreviousStart != previousMonday.Format(dateFmt) || wc.PreviousEnd != monday.AddDate(0, 0, -1).Format(dateFmt) {
+		t.Fatalf("previous week range = %s..%s", wc.PreviousStart, wc.PreviousEnd)
+	}
+	if len(wc.Days) != 7 {
+		t.Fatalf("week compare days = %d, want 7", len(wc.Days))
+	}
+	first := wc.Days[0]
+	if first.Weekday != "周一" || first.Date != monday.Format(dateFmt) || first.PreviousDate != previousMonday.Format(dateFmt) {
+		t.Fatalf("first day metadata = %+v", first)
+	}
+	if first.CurrentPV != 20 || first.PreviousPV != 10 || first.CurrentUV != 1 || first.PreviousUV != 1 {
+		t.Fatalf("first day values = %+v, want currentPV=20 prevPV=10 currentUV=1 prevUV=1", first)
+	}
+	if wc.Days[6].Weekday != "周日" {
+		t.Fatalf("last weekday = %q, want 周日", wc.Days[6].Weekday)
+	}
+	if wc.CurrentPV != currentTotal || wc.PreviousPV != previousTotal {
+		t.Fatalf("weekly PV totals = %d/%d, want %d/%d", wc.CurrentPV, wc.PreviousPV, currentTotal, previousTotal)
+	}
+	wantCurrentUV := 1
+	if offset >= 2 {
+		wantCurrentUV = 2
+	}
+	if wc.CurrentUV != wantCurrentUV || wc.PreviousUV != 2 {
+		t.Fatalf("weekly UV = %d/%d, want %d/2", wc.CurrentUV, wc.PreviousUV, wantCurrentUV)
+	}
+}

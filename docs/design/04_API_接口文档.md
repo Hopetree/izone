@@ -99,7 +99,7 @@
 | GET | `/admin/me` | 当前访问令牌对应的管理员信息 |
 | PUT | `/admin/password` | 修改当前管理员登录密码（最低角色：管理）。请求体：`current_password`、`new_password`；新密码至少 8 个字符、最多 72 字节且不能与当前密码相同；响应 `{ "ok": true }` |
 | GET | `/admin/dashboard` | 内容统计：文章、草稿、分类、标签、专题、便签、友链 |
-| GET | `/admin/stats/overview?days=14` | 访问统计概览（`days` 1-90）：今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、文章阅读、页面浏览、每日明细、页面分布、热门文章、今日/昨日小时分布 |
+| GET | `/admin/stats/overview?days=14` | 访问统计概览（`days` 1-90）：今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、文章阅读、页面浏览、每日明细、页面分布、热门文章、按周一为一周开始的本周/上周 7 天对比（`week_compare`）、今日/昨日小时分布 |
 | GET | `/admin/tokens` | 获取访问令牌列表（仅元数据，不含明文；最低角色：管理） |
 | POST | `/admin/tokens` | 创建访问令牌（最低角色：管理）。请求体：`name`、`role`（`readonly` / `admin`）、`expires_in_days`（1-3650，0 或省略且不传 `expires_at` 表示永不过期）或 `expires_at`（`YYYY-MM-DD HH:mm:ss`，必须晚于当前时间）。响应 `{ token, item }`，`token` 明文仅本次返回 |
 | POST | `/admin/tokens/{id}/rotate` | 轮换访问令牌（最低角色：管理）。生成新的令牌明文并立即替换旧令牌，旧令牌立即失效；名称、角色与过期时间保持不变。响应 `{ token, item }`。已吊销或已过期的令牌不可轮换（返回 400） |
@@ -291,7 +291,7 @@ curl -X POST 'http://localhost:8000/mcp' \
   - `security`：公开接口为空数组；管理接口仅使用 `BearerToken`（`Authorization: Bearer <访问令牌>`）
   - `x-permission`（只读 / 写入）与 `x-min-role`（无需令牌 / 只读 / 管理），与人类文档能力清单的「权限」「最低角色」一致
 - `components.securitySchemes`：仅 `BearerToken` 一种访问令牌认证方案。
-- `components.schemas`：71 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`EvolutionWork`（含 `slug`、`cover_image`、`description` 创作背景说明）、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`ChangePasswordRequest`、`APIToken`、`StatsOverview` 等）。
+- `components.schemas`：73 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`EvolutionWork`（含 `slug`、`cover_image`、`description` 创作背景说明）、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`ChangePasswordRequest`、`APIToken`、`StatsOverview`、`WeekCompare`、`WeekCompareDay` 等）。
 
 ### 5.3 Agent 调用方式示例
 

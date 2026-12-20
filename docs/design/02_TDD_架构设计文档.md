@@ -121,6 +121,7 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 
 - 今日/昨日 PV = 文章阅读数 + 非文章页面浏览数；UV = 当日 `daily_visitors` 去重数。
 - 区间 PV / 文章阅读 / 页面浏览为区间内每日求和；**区间 UV 为区间内 `COUNT(DISTINCT visitor_id)`**（不是每日 UV 简单相加）；所有区间统计查询均带 `date <= 今日` 上界，避免异常未来日期污染查询结果。
 - 累计访客为全库 `daily_visitors` 去重访客数；累计文章阅读来自 `SUM(articles.views)`。
+- 两周访问对比（`week_compare`）：以 `Asia/Shanghai` 当前日期所在周的周一为一周开始，输出本周周一至周日与上周同星期日的 7 天明细（每日 PV、UV）及两周合计 PV / 去重 UV；即使 `days=7` 也会额外加载上周数据，未来日期按无数据显示为 0。
 
 ---
 
@@ -146,7 +147,7 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 
 
 - 人读文档：管理后台 `/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取分类与能力元数据，使用 `CapabilityList` 按资源分类展示能力表格（名称 / 分类 / 用途 / 权限 / 最低角色），用途列完整换行展示，不省略。
 - 人读文档元数据：`docs.go` 当前提供 89 个端点 / 16 个分类与 54 个 MCP 工具 / 13 个分类；`auth` 与 `auth_methods` 仅描述访问令牌 `Authorization: Bearer <访问令牌>`，不包含管理员 Cookie 登录接口或 Cookie 认证说明。
-- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 89 个操作（58 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 71 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
+- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 89 个操作（58 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 73 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
 - 新增或修改接口时需同步维护 `openAPIOperationDetails` / `oaSchemas()` 和文档元数据，`internal/server/openapi_test.go` 会校验操作数量、仅 BearerToken 安全方案、200 响应说明、请求/响应 Schema 与 `$ref` 可解析。
 
 ### 7.4 上传、图床与模型进化史

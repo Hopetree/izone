@@ -446,6 +446,26 @@ func oaSchemas() map[string]any {
 		"range_views": oaInt("区间内阅读量"),
 		"total_views": oaInt("累计阅读量"),
 	}, "id", "title", "category", "range_views", "total_views"))
+	set("WeekCompareDay", oaObj("两周访问对比单日数据（周一至周日）", map[string]any{
+		"weekday":       oaStr("星期（周一至周日）"),
+		"date":          oaStr("本周对应日期 YYYY-MM-DD"),
+		"previous_date": oaStr("上周对应日期 YYYY-MM-DD"),
+		"current_pv":    oaInt("本周当日浏览量 PV"),
+		"previous_pv":   oaInt("上周当日浏览量 PV"),
+		"current_uv":    oaInt("本周当日独立访客 UV"),
+		"previous_uv":   oaInt("上周当日独立访客 UV"),
+	}, "weekday", "date", "previous_date", "current_pv", "previous_pv", "current_uv", "previous_uv"))
+	set("WeekCompare", oaObj("本周与上周访问对比（每周一为一周开始）", map[string]any{
+		"current_start":  oaStr("本周开始日期（周一）"),
+		"current_end":    oaStr("本周结束日期（周日）"),
+		"previous_start": oaStr("上周开始日期（周一）"),
+		"previous_end":   oaStr("上周结束日期（周日）"),
+		"current_pv":     oaInt("本周合计浏览量 PV"),
+		"previous_pv":    oaInt("上周合计浏览量 PV"),
+		"current_uv":     oaInt("本周去重独立访客 UV"),
+		"previous_uv":    oaInt("上周去重独立访客 UV"),
+		"days":           oaArrayRef("WeekCompareDay", "周一至周日 7 天对比明细"),
+	}, "current_start", "current_end", "previous_start", "previous_end", "current_pv", "previous_pv", "current_uv", "previous_uv", "days"))
 	set("StatsOverview", oaObj("访问统计概览", map[string]any{
 		"days":                oaInt("统计天数"),
 		"today":               oaRef("StatsSummary"),
@@ -458,9 +478,10 @@ func oaSchemas() map[string]any {
 		"daily":               oaArrayRef("DailyStat", "每日统计明细（按日期升序）"),
 		"pages":               oaArrayRef("PageStat", "页面浏览量排行（最多 10 项）"),
 		"top_articles":        oaArrayRef("TopArticleStat", "热门文章排行（最多 10 篇）"),
+		"week_compare":        oaRef("WeekCompare"),
 		"hourly_today":        oaArray(oaInt("次数"), "今日 0-23 时浏览量"),
 		"hourly_yesterday":    oaArray(oaInt("次数"), "昨日 0-23 时浏览量"),
-	}, "days", "today", "yesterday", "range", "daily", "pages", "top_articles", "hourly_today", "hourly_yesterday"))
+	}, "days", "today", "yesterday", "range", "daily", "pages", "top_articles", "week_compare", "hourly_today", "hourly_yesterday"))
 
 	set("MarkdownPreview", oaObj("Markdown 渲染结果", map[string]any{
 		"html":        oaStr("渲染后的 HTML"),
