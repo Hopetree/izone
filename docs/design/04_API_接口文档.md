@@ -1,7 +1,7 @@
 # API 接口文档
 
 > **项目名称**：izone（TendCode 个人博客）
-> **版本**：Go + SQLite 重构版（v3.3.1-beta.1）
+> **版本**：Go + SQLite 重构版（v3.3.1-beta.2）
 > **最后更新**：2026-12-20
 
 文档分为面向人类与面向 AI Agent 两层：
@@ -32,7 +32,7 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/site/config` | 获取合并默认值后的站点配置（名称、标题、SEO、备案、建站天数、站点地址、文章写作规范 `site_article_guidelines`、前台导航页面开关 `site_nav_enabled`（关闭后菜单不显示且 `/nav/` 显示 404，不影响数据接口）等） |
+| GET | `/site/config` | 获取合并默认值后的站点配置（名称、标题、SEO、备案、建站天数、站点地址、文章写作规范 `site_article_guidelines`、前台导航页面开关 `site_nav_enabled`（关闭后菜单不显示且 `/nav/` 显示「当前页面未开放」，不影响数据接口）等） |
 | GET | `/navigation` | 获取导航页面聚合数据：返回启用的导航分类及每个分类下启用的站点（按 `sort_order`、`id` 排序），含置顶常用标记与总站点数 |
 | GET | `/site/article-guidelines` | 获取站点文章写作规范（Agent Prompt）：返回 `{ site_article_guidelines, purpose, precedence }`；供创建/更新文章前读取，仅为默认参考，用户明确要求优先 |
 | GET | `/site/sidebar` | 获取侧边栏聚合数据：统计、分类、标签、昨日热榜 |
@@ -272,7 +272,7 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 **关于页面（2）**：`get_about`、`update_about`。
 
-**站点配置（3）**：`get_article_guidelines`（获取文章写作规范 Agent Prompt 及用途、优先级，只读）、`get_site_config`、`update_site_config`（含 `site_article_guidelines`、`site_nav_enabled` 字段；后者关闭后前台菜单不显示导航且 `/nav/` 显示 404，不影响数据接口）。
+**站点配置（3）**：`get_article_guidelines`（获取文章写作规范 Agent Prompt 及用途、优先级，只读）、`get_site_config`、`update_site_config`（含 `site_article_guidelines`、`site_nav_enabled` 字段；后者关闭后前台菜单不显示导航且 `/nav/` 显示「当前页面未开放」，不影响数据接口）。
 
 **图床（1）**：`upload_image`（将 Base64 图片上传到当前图床，返回直接 URL 与 Markdown 图片链接）。
 

@@ -609,7 +609,7 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "get_site_config", Title: "获取站点配置", Category: "site_config", CategoryLabel: "站点配置", ReadOnly: true,
-		Description: "获取合并默认值后的站点配置；其中 site_article_guidelines 为站点文章写作规范（Agent Prompt），创建/更新文章前也可调用 get_article_guidelines 获取；site_nav_enabled 控制前台导航页面是否启用（关闭时菜单不显示「导航」且 /nav/ 页面显示 404），不影响导航数据接口与后台管理。",
+		Description: "获取合并默认值后的站点配置；其中 site_article_guidelines 为站点文章写作规范（Agent Prompt），创建/更新文章前也可调用 get_article_guidelines 获取；site_nav_enabled 控制前台导航页面是否启用（关闭时菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」），不影响导航数据接口与后台管理。",
 		InputSchema: mcpObjectSchema(map[string]any{}),
 		Run:         mcpToolGetSiteConfig,
 	})
@@ -627,7 +627,7 @@ func buildMCPTools() []*mcpTool {
 			"site_icp_number":         mcpStringProp("ICP 备案号"),
 			"site_http_type":          mcpStringProp("站点协议：http 或 https"),
 			"site_article_guidelines": mcpStringProp("文章写作规范（Agent Prompt），供创建/更新文章前参考；属于公开配置，请勿写入密钥或内部敏感信息"),
-			"site_nav_enabled":        mcpBoolProp("是否启用前台导航页面，默认 true；关闭后菜单不显示「导航」且 /nav/ 页面显示 404，不影响导航数据接口与后台管理"),
+			"site_nav_enabled":        mcpBoolProp("是否启用前台导航页面，默认 true；关闭后菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
 		}),
 		Run: mcpToolUpdateSiteConfig,
 	})

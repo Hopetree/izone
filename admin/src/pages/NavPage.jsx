@@ -3,7 +3,7 @@ import {
   App as AntdApp, Button, Card, Empty, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tooltip,
 } from 'antd'
 import {
-  DeleteOutlined, EditOutlined, HolderOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, StarFilled, StarOutlined,
+  DeleteOutlined, EditOutlined, ExportOutlined, HolderOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, StarFilled, StarOutlined,
 } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
@@ -83,9 +83,10 @@ function NavSiteIcon({ link }) {
   const [broken, setBroken] = useState(false)
   useEffect(() => { setBroken(false) }, [link?.icon])
   const src = mediaUrl(link?.icon || '')
+  const hasImage = Boolean(src && !broken)
   return (
-    <span className="nav-admin-site-icon" style={{ background: hashColor(link?.name) }}>
-      {src && !broken ? (
+    <span className="nav-admin-site-icon" style={{ background: hasImage ? '#ffffff' : hashColor(link?.name) }}>
+      {hasImage ? (
         <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
       ) : (
         <span>{monogram(link?.name)}</span>
@@ -383,16 +384,25 @@ export default function NavPage() {
       key: 'site',
       width: 245,
       render: (_, record) => (
-        <div className="nav-admin-site-cell">
+        <a
+          className="nav-admin-site-cell nav-admin-site-link"
+          href={record.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`打开 ${record.name}`}
+        >
           <NavSiteIcon link={record} />
           <div className="nav-admin-site-text">
             <div className="nav-admin-site-name">
               {record.name}
               {record.is_pinned ? <StarFilled className="nav-admin-site-star" /> : null}
             </div>
-            <div className="nav-admin-site-domain">{displayDomain(record.url)}</div>
+            <div className="nav-admin-site-domain">
+              <span>{displayDomain(record.url)}</span>
+              <ExportOutlined className="nav-admin-site-open" />
+            </div>
           </div>
-        </div>
+        </a>
       ),
     },
     {
@@ -475,7 +485,7 @@ export default function NavPage() {
       className="nav-admin-page"
       title="导航页面"
       extra={[
-        <Tooltip key="menu-toggle" title="关闭后前台菜单不显示「导航」，/nav/ 页面显示 404；不影响导航数据接口与后台管理">
+        <Tooltip key="menu-toggle" title="关闭后前台菜单不显示「导航」，/nav/ 页面显示「当前页面未开放」；不影响导航数据接口与后台管理">
           <span className="nav-admin-menu-toggle">
             <span>启用导航</span>
             <Switch

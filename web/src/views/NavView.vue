@@ -1,5 +1,11 @@
 <template>
-  <NotFoundView v-if="siteReady && !navEnabled" />
+  <div v-if="siteReady && !navEnabled" class="container">
+    <div class="state-page">
+      <EmptyState icon="compass" title="当前页面未开放">
+        <router-link class="btn btn--primary" to="/"><AppIcon name="home" />返回首页</router-link>
+      </EmptyState>
+    </div>
+  </div>
   <div v-else class="nav-page">
     <div class="container nav-page__inner">
       <div class="nav-hero">
@@ -121,7 +127,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import NavSiteIcon from '../components/NavSiteIcon.vue'
-import NotFoundView from './NotFoundView.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
 import { site, loadSite, siteNavEnabled } from '../state'

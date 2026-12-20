@@ -49,6 +49,7 @@ const initials = computed(() => {
 })
 
 const bgColor = computed(() => {
+  if (src.value && !failed.value) return '#ffffff'
   const s = String(props.link?.name || '')
   let hash = 0
   for (let i = 0; i < s.length; i += 1) hash = (hash * 31 + s.charCodeAt(i)) >>> 0

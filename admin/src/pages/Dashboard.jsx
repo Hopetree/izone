@@ -398,36 +398,32 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <Row gutter={[16, 16]} style={{ marginTop: 16 }} align="stretch">
-          <Col xs={24} lg={15}>
-            <Card title={`文章阅读排行（近 ${days} 天）`} style={{ height: '100%' }}>
-              <div className="dash-ranking-table">
-                <Table
-                  size="small"
-                  rowKey="id"
-                  columns={topArticleColumns}
-                  dataSource={(topArticles || []).slice(0, 10)}
-                  pagination={false}
-                  scroll={{ x: 560 }}
-                />
-              </div>
-            </Card>
-          </Col>
-          <Col xs={24} lg={9}>
-            <Card title={`页面访问排行（近 ${days} 天）`} style={{ height: '100%' }}>
-              <div className="dash-ranking-table">
-                <Table
-                  size="small"
-                  rowKey="page"
-                  columns={pageColumns}
-                  dataSource={(pages || []).slice(0, 10)}
-                  pagination={false}
-                  locale={{ emptyText: '暂无页面访问数据' }}
-                />
-              </div>
-            </Card>
-          </Col>
-        </Row>
+        <div className="dash-ranking-grid">
+          <Card title={`文章阅读排行（近 ${days} 天）`} style={{ height: '100%' }}>
+            <div className="dash-ranking-table">
+              <Table
+                size="small"
+                rowKey="id"
+                columns={topArticleColumns}
+                dataSource={(topArticles || []).slice(0, 10)}
+                pagination={false}
+                scroll={{ x: 560 }}
+              />
+            </div>
+          </Card>
+          <Card title={`页面访问排行（近 ${days} 天）`} style={{ height: '100%' }}>
+            <div className="dash-ranking-table">
+              <Table
+                size="small"
+                rowKey="page"
+                columns={pageColumns}
+                dataSource={pages || []}
+                pagination={false}
+                locale={{ emptyText: '暂无页面访问数据' }}
+              />
+            </div>
+          </Card>
+        </div>
       </Spin>
 
     </PageContainer>
