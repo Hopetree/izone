@@ -102,49 +102,47 @@ function WeeklyCompareChart({ week, todayDate }) {
           <span>{tickMid}</span>
           <span>0</span>
         </div>
-        <div className="week-chart__main">
-          <div className="week-chart__plot">
-            <div className="week-chart__grid" aria-hidden="true"><span /><span /><span /></div>
-            <div className="week-chart__cols">
-              {days.map((day) => {
-                const isFuture = Boolean(todayDate && day.date > todayDate)
-                const isToday = day.date === todayDate
-                const change = weekChange(day.current_pv, day.previous_pv)
-                return (
-                  <Tooltip
-                    key={day.date}
-                    title={(
-                      <div className="week-tooltip">
-                        <strong>{day.weekday} · 本周 {day.date.slice(5)} / 上周 {day.previous_date.slice(5)}</strong>
-                        <span>本周：{isFuture ? '—' : `${day.current_pv} PV · UV ${day.current_uv}`}</span>
-                        <span>上周：{day.previous_pv} PV · UV {day.previous_uv}</span>
-                        <span>变化：{isFuture ? '—' : change.text}</span>
-                      </div>
-                    )}
-                  >
-                    <div className={`week-col ${isFuture ? 'is-future' : ''} ${isToday ? 'is-today' : ''}`}>
-                      <div className="week-bars">
-                        <span className="week-bar week-bar--current" style={{ height: isFuture ? '0%' : barHeight(day.current_pv) }} />
-                        <span className="week-bar week-bar--previous" style={{ height: barHeight(day.previous_pv) }} />
-                      </div>
-                    </div>
-                  </Tooltip>
-                )
-              })}
-            </div>
-          </div>
-          <div className="week-chart__labels">
+        <div className="week-chart__plot">
+          <div className="week-chart__grid" aria-hidden="true"><span /><span /><span /></div>
+          <div className="week-chart__cols">
             {days.map((day) => {
               const isFuture = Boolean(todayDate && day.date > todayDate)
               const isToday = day.date === todayDate
+              const change = weekChange(day.current_pv, day.previous_pv)
               return (
-                <div key={day.date} className={`week-x ${isFuture ? 'is-future' : ''} ${isToday ? 'is-today' : ''}`}>
-                  <span>{day.weekday}</span>
-                  <small>{day.date.slice(5)}</small>
-                </div>
+                <Tooltip
+                  key={day.date}
+                  title={(
+                    <div className="week-tooltip">
+                      <strong>{day.weekday} · 本周 {day.date.slice(5)} / 上周 {day.previous_date.slice(5)}</strong>
+                      <span>本周：{isFuture ? '—' : `${day.current_pv} PV · UV ${day.current_uv}`}</span>
+                      <span>上周：{day.previous_pv} PV · UV {day.previous_uv}</span>
+                      <span>变化：{isFuture ? '—' : change.text}</span>
+                    </div>
+                  )}
+                >
+                  <div className={`week-col ${isFuture ? 'is-future' : ''} ${isToday ? 'is-today' : ''}`}>
+                    <div className="week-bars">
+                      <span className="week-bar week-bar--current" style={{ height: isFuture ? '0%' : barHeight(day.current_pv) }} />
+                      <span className="week-bar week-bar--previous" style={{ height: barHeight(day.previous_pv) }} />
+                    </div>
+                  </div>
+                </Tooltip>
               )
             })}
           </div>
+        </div>
+        <div className="week-chart__labels">
+          {days.map((day) => {
+            const isFuture = Boolean(todayDate && day.date > todayDate)
+            const isToday = day.date === todayDate
+            return (
+              <div key={day.date} className={`week-x ${isFuture ? 'is-future' : ''} ${isToday ? 'is-today' : ''}`}>
+                <span>{day.weekday}</span>
+                <small>{day.date.slice(5)}</small>
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>
@@ -392,8 +390,8 @@ export default function Dashboard() {
               >
                 <WeeklyCompareChart week={weekCompare} todayDate={todayDate} />
                 <div className="dash-week-summary">
-                  <span>本周合计 <strong>{weekCompare.current_pv}</strong> PV</span>
-                  <span>上周合计 <strong>{weekCompare.previous_pv}</strong> PV</span>
+                  <span>本周 <strong>{weekCompare.current_pv}</strong> PV</span>
+                  <span>上周 <strong>{weekCompare.previous_pv}</strong> PV</span>
                   <span>环比 <WeekChange current={weekCompare.current_pv} previous={weekCompare.previous_pv} /></span>
                 </div>
               </Card>
