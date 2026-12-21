@@ -153,6 +153,11 @@
    - 管理模式保留原有分类拖拽排序、分类/站点 CRUD、排序、显隐、常用推荐与「启用导航」开关；展示模式只保留模式切换与「启用导航」开关，隐藏新建分类/站点按钮。
    - 同步更新 `AGENTS.md`、PRD、TDD 文档说明。
 
+32. **v3.4.0-beta.2 侧边栏统计调整**：
+   - 前台「博客空间」统计卡片移除「便签」统计，改为「文章 / 专题 / 分类 / 标签」四项，顺序固定为先分类后标签。
+   - 后端 `GET /api/v1/site/sidebar` 返回的 `SiteStats` 字段由 `article/subject/tag/note` 调整为 `article/subject/category/tag`，分类数与标签数取自全部分类与标签；OpenAPI `SiteStats` Schema 同步更新（必填字段 `article/subject/category/tag`）。
+   - 同步更新 PRD 中侧边栏统计说明与前端状态默认值。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

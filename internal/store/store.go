@@ -149,10 +149,10 @@ func (s *Store) SaveSiteConfig(data map[string]any) error {
 }
 
 type SiteStats struct {
-	Article int `json:"article"`
-	Subject int `json:"subject"`
-	Tag     int `json:"tag"`
-	Note    int `json:"note"`
+	Article  int `json:"article"`
+	Subject  int `json:"subject"`
+	Category int `json:"category"`
+	Tag      int `json:"tag"`
 }
 
 func (s *Store) SiteStats() (SiteStats, error) {
@@ -160,9 +160,9 @@ func (s *Store) SiteStats() (SiteStats, error) {
 	row := s.DB.QueryRow(`SELECT
 		(SELECT COUNT(*) FROM articles WHERE is_publish = 1),
 		(SELECT COUNT(*) FROM subjects),
-		(SELECT COUNT(*) FROM tags),
-		(SELECT COUNT(*) FROM notes WHERE is_publish = 1)`)
-	err := row.Scan(&st.Article, &st.Subject, &st.Tag, &st.Note)
+		(SELECT COUNT(*) FROM categories),
+		(SELECT COUNT(*) FROM tags)`)
+	err := row.Scan(&st.Article, &st.Subject, &st.Category, &st.Tag)
 	return st, err
 }
 

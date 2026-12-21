@@ -29,7 +29,7 @@ export function siteNavEnabled(config = site.config) {
 export const sidebar = reactive({
   loaded: false,
   loading: false,
-  stats: { article: 0, subject: 0, tag: 0, note: 0 },
+  stats: { article: 0, subject: 0, category: 0, tag: 0 },
   categories: [],
   tags: [],
   hot: [],

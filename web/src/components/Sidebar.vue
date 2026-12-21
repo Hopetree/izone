@@ -20,8 +20,8 @@
       <div class="stats-grid">
         <div class="stat"><strong>{{ sidebar.stats.article }}</strong><span>文章</span></div>
         <div class="stat"><strong>{{ sidebar.stats.subject }}</strong><span>专题</span></div>
+        <div class="stat"><strong>{{ sidebar.stats.category }}</strong><span>分类</span></div>
         <div class="stat"><strong>{{ sidebar.stats.tag }}</strong><span>标签</span></div>
-        <div class="stat"><strong>{{ sidebar.stats.note }}</strong><span>便签</span></div>
       </div>
     </section>
 
