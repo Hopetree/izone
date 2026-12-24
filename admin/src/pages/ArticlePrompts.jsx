@@ -373,7 +373,6 @@ export default function ArticlePrompts() {
 
       <Modal
         open={previewOpen}
-        title={previewRecord ? `写作提示词预览 #${previewRecord.id}` : '写作提示词预览'}
         onCancel={closePreview}
         width={860}
         destroyOnClose
