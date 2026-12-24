@@ -226,7 +226,7 @@ export default function Dashboard() {
     {
       title: '日期',
       dataIndex: 'date',
-      width: 170,
+      width: 150,
       render: (v, r) => (
         <span style={{ whiteSpace: 'nowrap' }}>
           {v}
@@ -235,14 +235,13 @@ export default function Dashboard() {
         </span>
       ),
     },
-    { title: '浏览量 PV', dataIndex: 'pv', align: 'right', width: 100, render: (v) => <strong>{v}</strong> },
-    { title: '独立访客 UV', dataIndex: 'uv', align: 'right', width: 105 },
-    { title: '文章阅读', dataIndex: 'article_views', align: 'right', width: 95 },
-    { title: '页面浏览', dataIndex: 'page_views', align: 'right', width: 95 },
+    { title: '浏览量 PV', dataIndex: 'pv', align: 'right', render: (v) => <strong>{v}</strong> },
+    { title: '独立访客 UV', dataIndex: 'uv', align: 'right' },
+    { title: '文章阅读', dataIndex: 'article_views', align: 'right' },
+    { title: '页面浏览', dataIndex: 'page_views', align: 'right' },
     {
       title: '趋势',
       key: 'trend',
-      width: 120,
       render: (_, r) => (
         <div className="dash-bar">
           <span style={{ width: `${Math.max(2, Math.round(r.pv / maxPv * 100))}%` }} />
@@ -370,6 +369,7 @@ export default function Dashboard() {
                   columns={dailyColumns}
                   dataSource={dailyData}
                   pagination={false}
+                  tableLayout="fixed"
                 />
               </div>
             </Card>

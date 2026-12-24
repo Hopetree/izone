@@ -446,7 +446,9 @@ body {
 .dash-daily-card .ant-card-head { flex: 0 0 auto; }
 .dash-daily-card .ant-card-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .dash-daily-table { flex: 1; min-height: 0; overflow: auto; }
-.dash-daily-table .ant-table { min-width: 640px; }
+.dash-daily-table .ant-table { min-width: 610px; table-layout: fixed; }
+.dash-daily-table .ant-table-thead > tr > th,
+.dash-daily-table .ant-table-tbody > tr > td { padding-left: 6px !important; padding-right: 6px !important; }
 .dash-daily-table .ant-table-thead > tr > th { position: sticky; top: 0; z-index: 3; }
 .dash-side-pane { min-width: 0; min-height: 0; }
 .dash-side-stack { display: grid; grid-template-rows: 314px minmax(0, 1fr); gap: 16px; height: 100%; }
