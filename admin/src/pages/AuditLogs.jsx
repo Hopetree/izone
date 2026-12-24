@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import dayjs from 'dayjs'
 import {
   App as AntdApp, Button, Card, DatePicker, Input, InputNumber, Modal, Radio, Select, Space, Table, Tag,
 } from 'antd'
@@ -223,6 +224,13 @@ export default function AuditLogs() {
     },
   ]
 
+  const rangePresets = [
+    { label: '今天', value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+    { label: '最近3天', value: [dayjs().subtract(2, 'day').startOf('day'), dayjs().endOf('day')] },
+    { label: '最近7天', value: [dayjs().subtract(6, 'day').startOf('day'), dayjs().endOf('day')] },
+    { label: '最近30天', value: [dayjs().subtract(29, 'day').startOf('day'), dayjs().endOf('day')] },
+  ]
+
   return (
     <PageContainer
       title="审计日志"
@@ -282,6 +290,8 @@ export default function AuditLogs() {
                   value={range}
                   onChange={(vals) => setRange(vals)}
                   format="YYYY-MM-DD"
+                  presets={rangePresets}
+                  placeholder={['开始日期', '结束日期']}
                   allowClear
                   style={{ width: 250 }}
                 />
