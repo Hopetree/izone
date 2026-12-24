@@ -9,6 +9,22 @@ import { formatDateTime } from '../utils'
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+function sanitizePreviewHtml(html) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html')
+  doc.querySelectorAll('script,style,iframe,object,embed,form,input,button,textarea,select,link,meta,base').forEach((el) => el.remove())
+  doc.body.querySelectorAll('*').forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase()
+      if (name.startsWith('on')) {
+        el.removeAttribute(attr.name)
+      } else if ((name === 'href' || name === 'src' || name === 'xlink:href') && /^\s*(javascript|vbscript|data:text\/html):/i.test(attr.value)) {
+        el.removeAttribute(attr.name)
+      }
+    }
+  })
+  return doc.body.innerHTML
+}
+
 function statusLabel(enabled) {
   return enabled ? '启用' : '禁用'
 }
@@ -118,7 +134,7 @@ export default function ArticlePrompts() {
       setPreviewRecord(full)
       const rendered = await api.post('/admin/markdown/preview', { body: full.content || '' })
       if (seq !== previewSeq.current) return
-      setPreviewHtml(rendered?.html || '')
+      setPreviewHtml(sanitizePreviewHtml(rendered?.html || ''))
     } catch (e) {
       if (seq !== previewSeq.current) return
       message.error(e.message || '加载提示词预览失败')
