@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  App as AntdApp, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Spin, Switch, Table, Tag,
+  App as AntdApp, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Spin, Switch, Table,
 } from 'antd'
 import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
@@ -385,30 +385,9 @@ export default function ArticlePrompts() {
         {previewRecord ? (
           <div className="prompt-preview">
             <div className="prompt-preview__head">
-              <div className="prompt-preview__name-row">
-                <span className="prompt-preview__name">{previewRecord.name || '-'}</span>
-                <Tag color={previewRecord.is_enabled ? 'green' : 'default'}>
-                  {previewRecord.is_enabled ? '启用' : '禁用'}
-                </Tag>
-              </div>
+              <span className="prompt-preview__name">{previewRecord.name || '-'}</span>
               <code className="prompt-slug-code">{previewRecord.slug || '-'}</code>
             </div>
-            <div className="prompt-preview__desc">{previewRecord.description || '暂无用途说明'}</div>
-            <div className="prompt-preview__meta">
-              <div className="prompt-preview__meta-item">
-                <span className="prompt-preview__meta-label">排序值</span>
-                <span className="prompt-preview__meta-value">{previewRecord.sort_order ?? '-'}</span>
-              </div>
-              <div className="prompt-preview__meta-item">
-                <span className="prompt-preview__meta-label">创建时间</span>
-                <span className="prompt-preview__meta-value">{previewRecord.created_at ? formatDateTime(previewRecord.created_at) : '-'}</span>
-              </div>
-              <div className="prompt-preview__meta-item">
-                <span className="prompt-preview__meta-label">更新时间</span>
-                <span className="prompt-preview__meta-value">{previewRecord.updated_at ? formatDateTime(previewRecord.updated_at) : '-'}</span>
-              </div>
-            </div>
-            <div className="prompt-preview__section-title">提示词正文</div>
             {previewLoading ? (
               <div className="prompt-preview__loading"><Spin tip="加载提示词内容…" /></div>
             ) : previewHtml ? (
