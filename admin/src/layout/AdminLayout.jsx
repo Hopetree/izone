@@ -190,6 +190,7 @@ export default function AdminLayout() {
       location={{ pathname: location.pathname }}
       route={{ path: '/', routes: menuRoutes }}
       menuItemRender={(item, dom) => (item.path ? <Link to={item.path}>{dom}</Link> : dom)}
+      onMenuHeaderClick={() => { window.location.href = '/' }}
       menuFooterRender={(props) => <AdminSiderFooter collapsed={!!props?.collapsed} />}
       contentStyle={{ padding: 24, minHeight: '100vh' }}
     >
