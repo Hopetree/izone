@@ -187,7 +187,7 @@ export default function AuditLogs() {
     {
       title: '资源类型',
       dataIndex: 'resource_type',
-      width: 108,
+      width: 106,
       render: (v) => <MetaTag meta={RESOURCE_META} value={v} />,
     },
     {
@@ -205,7 +205,7 @@ export default function AuditLogs() {
     {
       title: '摘要',
       dataIndex: 'summary',
-      width: 330,
+      width: 310,
       ellipsis: { showTitle: true },
     },
     {
@@ -240,14 +240,14 @@ export default function AuditLogs() {
         <Button key="cleanup" icon={<DeleteOutlined />} onClick={openCleanup}>清理日志</Button>,
       ]}
     >
-      <Card styles={{ body: { padding: 0 } }}>
+      <Card className="admin-list-card">
         <Table
           rowKey="id"
           loading={loading}
           columns={columns}
           dataSource={items}
           size="middle"
-          scroll={{ x: 1064 }}
+          scroll={{ x: 1042 }}
           pagination={{
             current: page,
             pageSize,

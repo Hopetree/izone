@@ -929,6 +929,10 @@ html[data-theme="dark"] .cap-note {
 }
 
 /* ---------- Evolution works / data table toolbar ---------- */
+.admin-list-card .ant-table-wrapper .ant-table-title {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
 .data-table-toolbar {
   display: flex;
   align-items: center;

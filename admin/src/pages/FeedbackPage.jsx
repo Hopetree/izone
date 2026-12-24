@@ -199,7 +199,7 @@ export default function FeedbackPage() {
     {
       title: '标题',
       dataIndex: 'title',
-      width: 170,
+      width: 150,
       ellipsis: true,
       render: (v, record) => <a onClick={() => openDetail(record)}>{v}</a>,
     },
@@ -224,14 +224,14 @@ export default function FeedbackPage() {
     {
       title: '涉及工具',
       dataIndex: 'tool_name',
-      width: 124,
+      width: 110,
       ellipsis: { showTitle: true },
       render: (v) => v || <span className="feedback-muted">-</span>,
     },
     {
       title: '提交凭据',
       key: 'credential',
-      width: 134,
+      width: 126,
       ellipsis: true,
       render: (_, r) => {
         const label = r.token_name ? `${r.token_name}（${r.token_role || r.submitter_role || '-'}）` : r.submitter_username
@@ -269,14 +269,14 @@ export default function FeedbackPage() {
         </Button>,
       ]}
     >
-      <Card styles={{ body: { padding: 0 } }}>
+      <Card className="admin-list-card">
         <Table
           rowKey="id"
           loading={loading}
           columns={columns}
           dataSource={items}
           size="middle"
-          scroll={{ x: 1084 }}
+          scroll={{ x: 1042 }}
           rowSelection={{
             selectedRowKeys,
             onChange: (keys) => setSelectedRowKeys(keys),

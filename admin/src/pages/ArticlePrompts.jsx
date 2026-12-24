@@ -193,25 +193,25 @@ export default function ArticlePrompts() {
   }
 
   const columns = [
-    { title: 'ID', dataIndex: 'id', width: 60 },
+    { title: 'ID', dataIndex: 'id', width: 56 },
     {
       title: '名称',
       dataIndex: 'name',
-      width: 180,
+      width: 170,
       ellipsis: true,
       render: (v, record) => <a onClick={() => openEdit(record)}>{v}</a>,
     },
     {
       title: 'Slug',
       dataIndex: 'slug',
-      width: 160,
+      width: 150,
       ellipsis: true,
       render: (v) => <code className="prompt-slug-code">{v}</code>,
     },
     {
       title: '描述',
       dataIndex: 'description',
-      width: 220,
+      width: 190,
       ellipsis: { showTitle: true },
       render: (v) => v || <span className="feedback-muted">-</span>,
     },
@@ -256,14 +256,14 @@ export default function ArticlePrompts() {
         <Button key="create" type="primary" icon={<PlusOutlined />} onClick={openCreate}>新建提示词</Button>,
       ]}
     >
-      <Card styles={{ body: { padding: 0 } }}>
+      <Card className="admin-list-card">
         <Table
           rowKey="id"
           loading={loading}
           columns={columns}
           dataSource={items}
           size="middle"
-          scroll={{ x: 1090 }}
+          scroll={{ x: 1042 }}
           pagination={{
             current: page,
             pageSize,
