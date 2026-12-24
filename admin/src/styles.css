@@ -1542,9 +1542,10 @@ html[data-theme="dark"] .cap-note {
   padding-top: 12px;
   border-top: 1px dashed var(--adm-border);
 }
-.feedback-detail-edit__row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.feedback-detail-edit__row { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
 .feedback-detail-edit__row label { display: flex; flex-direction: column; gap: 6px; color: var(--adm-text-2); font-size: 12.5px; }
-.feedback-detail-edit__note { flex: 1 1 320px; min-width: 0; }
+.feedback-detail-edit__status { align-self: flex-start; }
+.feedback-detail-edit__note { width: 100%; min-width: 0; }
 .feedback-detail-edit__note .ant-input-textarea-show-count { margin-bottom: 24px; }
 .feedback-context__grid {
   display: grid;

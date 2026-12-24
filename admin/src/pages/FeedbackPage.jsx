@@ -366,7 +366,7 @@ export default function FeedbackPage() {
             <div className="feedback-detail-edit">
               <div className="feedback-detail-block__title">处理反馈</div>
               <div className="feedback-detail-edit__row">
-                <label>
+                <label className="feedback-detail-edit__status">
                   <span>状态</span>
                   <Select value={statusDraft} onChange={setStatusDraft} options={statusOptions} style={{ width: 160 }} />
                 </label>
