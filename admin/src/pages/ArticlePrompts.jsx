@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  App as AntdApp, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Table,
+  App as AntdApp, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Spin, Switch, Table, Tag,
 } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
 import { formatDateTime } from '../utils'
@@ -27,6 +27,11 @@ export default function ArticlePrompts() {
   const [editing, setEditing] = useState(null)
   const [saving, setSaving] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewRecord, setPreviewRecord] = useState(null)
+  const [previewHtml, setPreviewHtml] = useState('')
+  const previewSeq = useRef(0)
 
   const load = useCallback(async (targetPage) => {
     setLoading(true)
@@ -93,6 +98,40 @@ export default function ArticlePrompts() {
     } finally {
       setDetailLoading(false)
     }
+  }
+
+  const closePreview = () => {
+    previewSeq.current += 1
+    setPreviewOpen(false)
+    setPreviewLoading(false)
+  }
+
+  const openPreview = async (record) => {
+    const seq = ++previewSeq.current
+    setPreviewRecord(record)
+    setPreviewHtml('')
+    setPreviewLoading(true)
+    setPreviewOpen(true)
+    try {
+      const full = await api.get(`/admin/article-prompts/${record.id}`)
+      if (seq !== previewSeq.current || !full) return
+      setPreviewRecord(full)
+      const rendered = await api.post('/admin/markdown/preview', { body: full.content || '' })
+      if (seq !== previewSeq.current) return
+      setPreviewHtml(rendered?.html || '')
+    } catch (e) {
+      if (seq !== previewSeq.current) return
+      message.error(e.message || '加载提示词预览失败')
+      setPreviewOpen(false)
+    } finally {
+      if (seq === previewSeq.current) setPreviewLoading(false)
+    }
+  }
+
+  const editFromPreview = () => {
+    const target = previewRecord
+    closePreview()
+    if (target) openEdit(target)
   }
 
   const submit = async () => {
@@ -201,7 +240,7 @@ export default function ArticlePrompts() {
       fixed: 'right',
       render: (_, record) => (
         <Space size={12} className="prompt-row-actions" wrap={false}>
-          <a onClick={() => openEdit(record)}><EditOutlined /> 编辑</a>
+          <a onClick={() => openPreview(record)}><EyeOutlined /> 预览</a>
           <a className="feedback-danger-link" onClick={() => remove(record)}><DeleteOutlined /> 删除</a>
         </Space>
       ),
@@ -330,6 +369,57 @@ export default function ArticlePrompts() {
             </Form.Item>
           </div>
         </Form>
+      </Modal>
+
+      <Modal
+        open={previewOpen}
+        title={previewRecord ? `写作提示词预览 #${previewRecord.id}` : '写作提示词预览'}
+        onCancel={closePreview}
+        width={860}
+        destroyOnClose
+        footer={[
+          <Button key="close" onClick={closePreview}>关闭</Button>,
+          <Button key="edit" icon={<EditOutlined />} onClick={editFromPreview}>编辑提示词</Button>,
+        ]}
+      >
+        {previewRecord ? (
+          <div className="prompt-preview">
+            <div className="prompt-preview__head">
+              <div className="prompt-preview__name-row">
+                <span className="prompt-preview__name">{previewRecord.name || '-'}</span>
+                <Tag color={previewRecord.is_enabled ? 'green' : 'default'}>
+                  {previewRecord.is_enabled ? '启用' : '禁用'}
+                </Tag>
+              </div>
+              <code className="prompt-slug-code">{previewRecord.slug || '-'}</code>
+            </div>
+            <div className="prompt-preview__desc">{previewRecord.description || '暂无用途说明'}</div>
+            <div className="prompt-preview__meta">
+              <div className="prompt-preview__meta-item">
+                <span className="prompt-preview__meta-label">排序值</span>
+                <span className="prompt-preview__meta-value">{previewRecord.sort_order ?? '-'}</span>
+              </div>
+              <div className="prompt-preview__meta-item">
+                <span className="prompt-preview__meta-label">创建时间</span>
+                <span className="prompt-preview__meta-value">{previewRecord.created_at ? formatDateTime(previewRecord.created_at) : '-'}</span>
+              </div>
+              <div className="prompt-preview__meta-item">
+                <span className="prompt-preview__meta-label">更新时间</span>
+                <span className="prompt-preview__meta-value">{previewRecord.updated_at ? formatDateTime(previewRecord.updated_at) : '-'}</span>
+              </div>
+            </div>
+            <div className="prompt-preview__section-title">提示词正文</div>
+            {previewLoading ? (
+              <div className="prompt-preview__loading"><Spin tip="加载提示词内容…" /></div>
+            ) : previewHtml ? (
+              <div className="markdown-preview prompt-preview__content" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            ) : (
+              <div className="markdown-preview prompt-preview__content">
+                <div className="markdown-preview__empty">暂无提示词正文</div>
+              </div>
+            )}
+          </div>
+        ) : null}
       </Modal>
     </PageContainer>
   )
