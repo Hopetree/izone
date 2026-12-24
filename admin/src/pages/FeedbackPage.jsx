@@ -349,7 +349,7 @@ export default function FeedbackPage() {
       >
         {detail ? (
           <div className="feedback-detail">
-            <Descriptions size="small" column={2} bordered items={[
+            <Descriptions size="small" column={{ xs: 1, sm: 2 }} bordered items={[
               { key: 'title', label: '标题', children: detail.title, span: 2 },
               { key: 'category', label: '分类', children: <MetaTag meta={CATEGORY_META} value={detail.category} /> },
               { key: 'priority', label: '优先级', children: <MetaTag meta={PRIORITY_META} value={detail.priority} /> },
@@ -386,15 +386,48 @@ export default function FeedbackPage() {
 
             <div className="feedback-context">
               <div className="feedback-detail-block__title">提交上下文（仅管理端可见）</div>
-              <Descriptions size="small" column={2} items={[
-                { key: 'user', label: '提交用户', children: `${detail.submitter_username || '-'}（${detail.submitter_role || '-'}）` },
-                { key: 'token', label: '访问令牌', children: detail.token_name ? `${detail.token_name}（${detail.token_prefix || '-'}，${detail.token_role || '-'}，ID ${detail.token_id}）` : '-' },
-                { key: 'client', label: '客户端', children: [detail.client_name, detail.client_version].filter(Boolean).join(' / ') || '-' },
-                { key: 'ip', label: 'IP', children: detail.client_ip || '-' },
-                { key: 'platform', label: '平台版本', children: detail.platform_version || '-' },
-                { key: 'idem', label: '幂等键', children: detail.idempotency_key || '-' },
-                { key: 'ua', label: 'User-Agent', children: detail.client_user_agent || '-', span: 2 },
-              ]} />
+              <div className="feedback-context__grid">
+                <div className="feedback-context__item feedback-context__item--wide">
+                  <span className="feedback-context__label">提交用户</span>
+                  <span className="feedback-context__value">
+                    <span className="feedback-context__main">{detail.submitter_username || '-'}</span>
+                    <span className="feedback-context__meta">角色：{detail.submitter_role || '-'}</span>
+                  </span>
+                </div>
+                <div className="feedback-context__item feedback-context__item--wide">
+                  <span className="feedback-context__label">访问令牌</span>
+                  <span className="feedback-context__value">
+                    <span className="feedback-context__main">{detail.token_name || '-'}</span>
+                    {detail.token_name ? (
+                      <span className="feedback-context__meta">
+                        前缀 <span className="feedback-context__code">{detail.token_prefix || '-'}</span>
+                        {' · '}角色 {detail.token_role || '-'}
+                        {' · '}ID {detail.token_id || '-'}
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+                <div className="feedback-context__item">
+                  <span className="feedback-context__label">客户端</span>
+                  <span className="feedback-context__value">{[detail.client_name, detail.client_version].filter(Boolean).join(' / ') || '-'}</span>
+                </div>
+                <div className="feedback-context__item">
+                  <span className="feedback-context__label">IP</span>
+                  <span className="feedback-context__value">{detail.client_ip || '-'}</span>
+                </div>
+                <div className="feedback-context__item">
+                  <span className="feedback-context__label">平台版本</span>
+                  <span className="feedback-context__value">{detail.platform_version || '-'}</span>
+                </div>
+                <div className="feedback-context__item">
+                  <span className="feedback-context__label">幂等键</span>
+                  <span className="feedback-context__value">{detail.idempotency_key || '-'}</span>
+                </div>
+                <div className="feedback-context__item feedback-context__item--wide">
+                  <span className="feedback-context__label">User-Agent</span>
+                  <span className="feedback-context__value feedback-context__value--break">{detail.client_user_agent || '-'}</span>
+                </div>
+              </div>
             </div>
           </div>
         ) : null}

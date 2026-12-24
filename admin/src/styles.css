@@ -1517,6 +1517,7 @@ html[data-theme="dark"] .cap-note {
 .feedback-danger-link { color: #ef4444 !important; }
 .feedback-detail { display: flex; flex-direction: column; gap: 14px; }
 .feedback-detail .ant-descriptions-item-label { white-space: nowrap; }
+.feedback-detail .ant-descriptions-item-content { overflow-wrap: anywhere; word-break: break-word; }
 .feedback-detail-block__title {
   margin-bottom: 6px;
   color: var(--adm-text);
@@ -1544,14 +1545,57 @@ html[data-theme="dark"] .cap-note {
 .feedback-detail-edit__row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .feedback-detail-edit__row label { display: flex; flex-direction: column; gap: 6px; color: var(--adm-text-2); font-size: 12.5px; }
 .feedback-detail-edit__note { flex: 1 1 320px; min-width: 0; }
-.feedback-context .ant-descriptions { margin-top: 4px; }
-.feedback-context .ant-descriptions-item-content { word-break: break-all; }
+.feedback-context__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.feedback-context__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+  background: var(--adm-surface-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.feedback-context__item--wide { grid-column: 1 / -1; }
+.feedback-context__label {
+  flex: 0 0 82px;
+  color: var(--adm-text-3);
+  white-space: nowrap;
+}
+.feedback-context__value {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--adm-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.feedback-context__value--break { line-height: 1.5; }
+.feedback-context__main { font-weight: 500; }
+.feedback-context__meta {
+  color: var(--adm-text-3);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.feedback-context__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
 @media (max-width: 640px) {
   .feedback-toolbar .ant-space { width: 100%; }
   .feedback-toolbar .ant-input-affix-wrapper,
   .feedback-toolbar .ant-select { width: 100% !important; }
-  .feedback-detail .ant-descriptions-row > th,
-  .feedback-detail .ant-descriptions-row > td { display: table-cell; }
+  .feedback-context__grid { grid-template-columns: 1fr; }
+  .feedback-context__label { flex-basis: 76px; }
 }
 
 
