@@ -409,6 +409,7 @@ func oaSchemas() map[string]any {
 		"site_http_type":           oaStr("站点协议 http 或 https"),
 		"site_article_guidelines":  oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；仅在用户未明确提出要求时作为默认基础规范，用户明确要求优先"),
 		"site_nav_enabled":         oaBool("是否启用前台导航页面（默认 true）：关闭后前台菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
+		"site_evolution_enabled":   oaBool("是否启用前台模型进化史页面（默认 true）：关闭后前台菜单不显示「模型进化史」且 /evolution/ 页面显示「当前页面未开放」，不影响作品数据接口与后台管理"),
 		"audit_log_retention_days": oaInt("审计日志自动清理保留天数，默认 90；0 表示关闭自动清理（仍可手动清理）"),
 		"site_create_date_info":    oaStr("建站天数描述（只读计算字段）"),
 		"site_create_year":         oaInt("建站年份（只读计算字段）"),
@@ -741,6 +742,7 @@ func oaSchemas() map[string]any {
 		"site_http_type":           oaStr("站点协议 http 或 https"),
 		"site_article_guidelines":  oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；属于公开配置，请勿写入密钥或内部敏感信息"),
 		"site_nav_enabled":         oaBool("是否启用前台导航页面，默认 true：关闭后前台菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
+		"site_evolution_enabled":   oaBool("是否启用前台模型进化史页面，默认 true：关闭后前台菜单不显示「模型进化史」且 /evolution/ 页面显示「当前页面未开放」，不影响作品数据接口与后台管理"),
 		"audit_log_retention_days": oaInt("审计日志自动清理保留天数，默认 90，范围 0-3650；0 表示关闭自动清理，仍可手动清理"),
 	}))
 

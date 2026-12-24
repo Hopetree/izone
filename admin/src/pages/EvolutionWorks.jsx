@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  App as AntdApp, Button, DatePicker, Form, Input, Modal, Popconfirm, Select, Space, Table, Upload,
+  App as AntdApp, Button, DatePicker, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tooltip, Upload,
 } from 'antd'
 import { PlusOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
@@ -56,6 +56,8 @@ export default function EvolutionWorks() {
   const [saving, setSaving] = useState(false)
   const [artifactFile, setArtifactFile] = useState(null)
   const [fileList, setFileList] = useState([])
+  const [evolutionEnabled, setEvolutionEnabled] = useState(true)
+  const [savingEnabled, setSavingEnabled] = useState(false)
 
   const titleVal = Form.useWatch('title', form)
   const descVal = Form.useWatch('description', form)
@@ -73,7 +75,29 @@ export default function EvolutionWorks() {
     }
   }, [message])
 
-  useEffect(() => { load() }, [load])
+  const loadSiteConfig = useCallback(async () => {
+    try {
+      const config = await api.get('/admin/site-config')
+      setEvolutionEnabled(config?.site_evolution_enabled !== false)
+    } catch (e) {
+      message.error(e.message || '加载模型进化史开关失败')
+    }
+  }, [message])
+
+  const toggleEnabled = async (checked) => {
+    setSavingEnabled(true)
+    try {
+      await api.put('/admin/site-config', { site_evolution_enabled: checked })
+      setEvolutionEnabled(checked)
+      message.success(checked ? '已启用模型进化史' : '已关闭模型进化史')
+    } catch (e) {
+      message.error(e.message || '保存模型进化史开关失败')
+    } finally {
+      setSavingEnabled(false)
+    }
+  }
+
+  useEffect(() => { load(); loadSiteConfig() }, [load, loadSiteConfig])
 
   const platforms = useMemo(() => [...new Set(works.map((w) => w.platform).filter(Boolean))].sort(), [works])
   const models = useMemo(() => [...new Set(works.map((w) => w.model).filter(Boolean))].sort(), [works])
@@ -239,6 +263,19 @@ export default function EvolutionWorks() {
       title="模型进化史"
       subTitle="管理模型进化史作品，作品以单文件 HTML 上传存储到数据库"
       extra={[
+        <Tooltip key="evolution-toggle" title="关闭后前台菜单不显示「模型进化史」，/evolution/ 页面显示「当前页面未开放」；不影响作品数据接口与后台管理">
+          <span className="evolution-admin-toggle">
+            <span>启用模型进化史</span>
+            <Switch
+              size="small"
+              checked={evolutionEnabled}
+              loading={savingEnabled}
+              onChange={toggleEnabled}
+              checkedChildren="启用"
+              unCheckedChildren="关闭"
+            />
+          </span>
+        </Tooltip>,
         <Button key="reload" icon={<ReloadOutlined />} onClick={load}>刷新</Button>,
         <Button key="create" type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增作品</Button>,
       ]}

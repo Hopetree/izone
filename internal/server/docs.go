@@ -215,11 +215,11 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 		{
 			Key: "site_config", Name: "站点配置", Description: "站点配置、文章写作规范、侧边栏聚合数据与后台站点配置读写。",
 			Endpoints: []apiEndpointDoc{
-				docEndpoint("GET", "/site/config", "获取站点配置", publicAuth, "包含站点名称、标题、SEO、备案、建站天数、文章写作规范（site_article_guidelines，Agent Prompt）、前台导航页面开关（site_nav_enabled，关闭后菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理）等合并默认值后的配置。"),
+				docEndpoint("GET", "/site/config", "获取站点配置", publicAuth, "包含站点名称、标题、SEO、备案、建站天数、文章写作规范（site_article_guidelines，Agent Prompt）、前台导航页面开关（site_nav_enabled，关闭后菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理）、前台模型进化史页面开关（site_evolution_enabled，关闭后菜单不显示「模型进化史」且 /evolution/ 页面显示「当前页面未开放」，不影响作品数据接口与后台管理）等合并默认值后的配置。"),
 				docEndpoint("GET", "/site/article-guidelines", "获取文章写作规范", publicAuth, "返回站点文章写作规范（Agent Prompt，site_article_guidelines）及用途、优先级说明；供创建/更新文章前读取，属于参考建议，仅在用户未明确提出要求时生效，用户明确要求优先。"),
 				docEndpoint("GET", "/site/sidebar", "获取侧边栏数据", publicAuth, "返回内容统计、分类、标签与昨日热榜文章。"),
-				docEndpoint("GET", "/admin/site-config", "获取站点配置", adminAuth, "返回合并默认值与计算字段后的站点配置（含 site_article_guidelines、site_nav_enabled）。"),
-				docEndpoint("PUT", "/admin/site-config", "更新站点配置", adminAuth, "请求体为站点配置键值对象（可只传需要修改的字段，与已保存配置合并），自动忽略 site_url、site_create_date_info 等计算字段；可更新公开配置 site_article_guidelines 与 site_nav_enabled。"),
+				docEndpoint("GET", "/admin/site-config", "获取站点配置", adminAuth, "返回合并默认值与计算字段后的站点配置（含 site_article_guidelines、site_nav_enabled、site_evolution_enabled）。"),
+				docEndpoint("PUT", "/admin/site-config", "更新站点配置", adminAuth, "请求体为站点配置键值对象（可只传需要修改的字段，与已保存配置合并），自动忽略 site_url、site_create_date_info 等计算字段；可更新公开配置 site_article_guidelines、site_nav_enabled 与 site_evolution_enabled。"),
 			},
 		},
 		{

@@ -1053,7 +1053,8 @@ html[data-theme="dark"] .cap-note {
 }
 
 /* ---------- Navigation page management ---------- */
-.nav-admin-menu-toggle {
+.nav-admin-menu-toggle,
+.evolution-admin-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;

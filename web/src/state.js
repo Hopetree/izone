@@ -26,6 +26,11 @@ export function siteNavEnabled(config = site.config) {
   return !(v === false || v === 'false' || v === 0 || v === '0')
 }
 
+export function siteEvolutionEnabled(config = site.config) {
+  const v = config?.site_evolution_enabled
+  return !(v === false || v === 'false' || v === 0 || v === '0')
+}
+
 export const sidebar = reactive({
   loaded: false,
   loading: false,

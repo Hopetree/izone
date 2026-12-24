@@ -189,3 +189,56 @@ func TestSiteNavEnabledConfig(t *testing.T) {
 		t.Fatalf("public site_nav_enabled after MCP enable = %#v, want true", cfg["site_nav_enabled"])
 	}
 }
+func TestSiteEvolutionEnabledConfig(t *testing.T) {
+	st, _, h := setupTestServer(t)
+	readPublic := func() map[string]any {
+		t.Helper()
+		rec := doRequest(h, http.MethodGet, "/api/v1/site/config", "", "")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("public site config status = %d body=%s", rec.Code, rec.Body.String())
+		}
+		var out map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("decode public site config: %v", err)
+		}
+		return out
+	}
+	cfg := readPublic()
+	if v, ok := cfg["site_evolution_enabled"].(bool); !ok || !v {
+		t.Fatalf("default site_evolution_enabled = %#v, want true", cfg["site_evolution_enabled"])
+	}
+	adminToken, _, err := st.CreateAPIToken("evolution-config-admin", store.TokenRoleAdmin, nil)
+	if err != nil {
+		t.Fatalf("create admin token: %v", err)
+	}
+	if rec := doRequest(h, http.MethodPut, "/api/v1/admin/site-config", `{"site_evolution_enabled":false}`, adminToken); rec.Code != http.StatusOK {
+		t.Fatalf("update site_evolution_enabled status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	raw, err := st.SiteConfig()
+	if err != nil {
+		t.Fatalf("read stored config: %v", err)
+	}
+	if v, ok := raw["site_evolution_enabled"].(bool); !ok || v {
+		t.Fatalf("stored site_evolution_enabled = %#v, want false", raw["site_evolution_enabled"])
+	}
+	cfg = readPublic()
+	if v, ok := cfg["site_evolution_enabled"].(bool); !ok || v {
+		t.Fatalf("public site_evolution_enabled after disable = %#v, want false", cfg["site_evolution_enabled"])
+	}
+	// UI switch must not affect public works data API or admin CRUD.
+	if rec := doRequest(h, http.MethodGet, "/api/v1/evolution-works", "", ""); rec.Code != http.StatusOK {
+		t.Fatalf("evolution works API should remain accessible when page disabled: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if rec := doRequest(h, http.MethodGet, "/api/v1/admin/evolution-works", "", adminToken); rec.Code != http.StatusOK {
+		t.Fatalf("admin evolution works API should remain accessible when page disabled: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	call := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_site_config","arguments":{"site_evolution_enabled":true}}}`
+	rec := doRequest(h, http.MethodPost, "/mcp", call, adminToken)
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `"isError":true`) {
+		t.Fatalf("MCP update site_evolution_enabled failed: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	cfg = readPublic()
+	if v, ok := cfg["site_evolution_enabled"].(bool); !ok || !v {
+		t.Fatalf("public site_evolution_enabled after MCP enable = %#v, want true", cfg["site_evolution_enabled"])
+	}
+}

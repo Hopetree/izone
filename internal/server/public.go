@@ -39,6 +39,7 @@ func (s *Server) siteConfig() map[string]any {
 		"site_http_type":           "http",
 		"site_article_guidelines":  defaultArticleGuidelines,
 		"site_nav_enabled":         true,
+		"site_evolution_enabled":   true,
 		"audit_log_retention_days": defaultAuditRetentionDays,
 	}
 	for k, v := range stored {

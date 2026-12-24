@@ -15,7 +15,7 @@
       <router-link class="mobile-tabbar__item" :class="{ 'is-active': isNote }" to="/note/">
         <AppIcon name="edit" /><span>便签</span>
       </router-link>
-      <router-link class="mobile-tabbar__item" :class="{ 'is-active': isEvolution }" to="/evolution/">
+      <router-link v-if="evolutionTabEnabled" class="mobile-tabbar__item" :class="{ 'is-active': isEvolution }" to="/evolution/">
         <AppIcon name="experiment" /><span>模型</span>
       </router-link>
       <button
@@ -46,7 +46,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import Navbar from './components/Navbar.vue'
 import SiteFooter from './components/SiteFooter.vue'
-import { loadSite, site, siteNavEnabled, ui } from './state'
+import { loadSite, site, siteNavEnabled, siteEvolutionEnabled, ui } from './state'
 
 const route = useRoute()
 const showFloat = ref(false)
@@ -55,8 +55,9 @@ const isHome = computed(() => route.path === '/')
 const isSubject = computed(() => route.path === '/subject/' || route.path.startsWith('/subject/article/'))
 const isNote = computed(() => route.path.startsWith('/note'))
 const isEvolution = computed(() => route.path.startsWith('/evolution'))
+const evolutionTabEnabled = computed(() => siteEvolutionEnabled(site.config))
 const isNav = computed(() => route.path.startsWith('/nav') && siteNavEnabled(site.config))
-const mobileMoreActive = computed(() => ui.mobileNavOpen || !(isHome.value || isSubject.value || isNote.value || isEvolution.value))
+const mobileMoreActive = computed(() => ui.mobileNavOpen || !(isHome.value || isSubject.value || isNote.value || (evolutionTabEnabled.value && isEvolution.value)))
 
 function toggleMore() {
   ui.mobileNavOpen = !ui.mobileNavOpen

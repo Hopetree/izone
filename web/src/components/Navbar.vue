@@ -15,7 +15,7 @@
           <router-link class="nav-link" :class="{ active: isActive('/subject') }" to="/subject/">专题</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/archive') }" to="/archive/">归档</router-link>
           <router-link class="nav-link" :class="{ active: isActive('/note') }" to="/note/">便签笔记</router-link>
-          <router-link class="nav-link" :class="{ active: isActive('/evolution') }" to="/evolution/">模型进化史</router-link>
+          <router-link v-if="evolutionMenuEnabled" class="nav-link" :class="{ active: isActive('/evolution') }" to="/evolution/">模型进化史</router-link>
           <router-link v-if="navMenuEnabled" class="nav-link" :class="{ active: isActive('/nav') }" to="/nav/">导航</router-link>
           <div
             v-if="site.menuLinks.length"
@@ -77,7 +77,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { site, ui, loadSite, siteNavEnabled } from '../state'
+import { site, ui, loadSite, siteNavEnabled, siteEvolutionEnabled } from '../state'
 import { themeMode, setThemeMode } from '../theme'
 import BrandMark from './BrandMark.vue'
 
@@ -92,6 +92,7 @@ const themeOpen = ref(false)
 const keyword = ref('')
 const hidden = ref(false)
 const navMenuEnabled = computed(() => siteNavEnabled(site.config))
+const evolutionMenuEnabled = computed(() => siteEvolutionEnabled(site.config))
 let lastY = 0
 
 const themeOptions = [

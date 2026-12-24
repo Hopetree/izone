@@ -187,6 +187,10 @@
    - 将 `v3.5.0-beta.1` 验证通过的问题反馈、写作提示词、审计日志与全站审计改动转为正式版 `v3.5.0`，移除预发布后缀并同步全部版本号声明（`VERSION`、`web`/`admin` package 与 lock、OpenAPI `info.version`、设计文档版本头）。
    - 复跑 `go vet ./...`、`go test ./...`、`web`/`admin` 构建与 Go 二进制构建；创建并推送 annotated tag `v3.5.0`，触发 Docker Hub 正式版镜像发布工作流，同时构建并部署生产镜像 `izone:3.5.0`。
 
+38. **模型进化史页面启用开关**：
+   - 站点配置新增布尔字段 `site_evolution_enabled`（默认 true），管理后台 `/admin/evolution-works` 增加「启用模型进化史」开关，REST 与 MCP `update_site_config` 同步支持。
+   - 关闭后前台 Navbar 隐藏「模型进化史」、移动端底部标签栏隐藏「模型」，`/evolution/` 显示「当前页面未开放」；`/api/v1/evolution-works`、作品访问与后台管理不受影响，行为与导航页面启用开关一致。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

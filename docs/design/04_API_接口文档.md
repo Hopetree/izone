@@ -32,7 +32,7 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/site/config` | 获取合并默认值后的站点配置（名称、标题、SEO、备案、建站天数、站点地址、文章写作规范 `site_article_guidelines`、前台导航页面开关 `site_nav_enabled`（关闭后菜单不显示且 `/nav/` 显示「当前页面未开放」，不影响数据接口）等） |
+| GET | `/site/config` | 获取合并默认值后的站点配置（名称、标题、SEO、备案、建站天数、站点地址、文章写作规范 `site_article_guidelines`、前台导航页面开关 `site_nav_enabled`（关闭后菜单不显示且 `/nav/` 显示「当前页面未开放」，不影响数据接口）、前台模型进化史页面开关 `site_evolution_enabled`（关闭后菜单不显示且 `/evolution/` 显示「当前页面未开放」，不影响数据接口）等） |
 | GET | `/navigation` | 获取导航页面聚合数据：返回启用的导航分类及每个分类下启用的站点（按 `sort_order`、`id` 排序），含置顶常用标记与总站点数 |
 | GET | `/site/article-guidelines` | 获取站点文章写作规范（Agent Prompt）：返回 `{ site_article_guidelines, purpose, precedence }`；供创建/更新文章前读取，仅为默认参考，用户明确要求优先 |
 | GET | `/site/sidebar` | 获取侧边栏聚合数据：统计、分类、标签、昨日热榜 |
@@ -182,8 +182,8 @@
 |------|------|------|
 | GET | `/admin/about` | 获取关于页面 Markdown 原文 |
 | PUT | `/admin/about` | 更新关于页面：`{ "body": "..." }` |
-| GET | `/admin/site-config` | 获取站点配置（含 `site_article_guidelines`、`site_nav_enabled`、`audit_log_retention_days`） |
-| PUT | `/admin/site-config` | 更新站点配置（可只传需要修改的字段并与已保存配置合并，自动忽略 `site_url`、`site_create_date_info` 等计算字段；可更新 `site_article_guidelines`、`site_nav_enabled` 与 `audit_log_retention_days`（默认 90，0 关闭自动清理，范围 0-3650）） |
+| GET | `/admin/site-config` | 获取站点配置（含 `site_article_guidelines`、`site_nav_enabled`、`site_evolution_enabled`、`audit_log_retention_days`） |
+| PUT | `/admin/site-config` | 更新站点配置（可只传需要修改的字段并与已保存配置合并，自动忽略 `site_url`、`site_create_date_info` 等计算字段；可更新 `site_article_guidelines`、`site_nav_enabled`、`site_evolution_enabled` 与 `audit_log_retention_days`（默认 90，0 关闭自动清理，范围 0-3650）） |
 | GET | `/admin/image-host` | 获取图床配置（最低角色：管理）。返回 `{ provider, config, has_secret, updated_at }`；S3 `secret_key`、GitHub `token` 与 custom `headers` 不会返回明文 |
 | PUT | `/admin/image-host` | 更新图床配置（最低角色：管理）。请求体 `{ provider, config }`；`provider` 支持 `local`、`s3`、`github`、`custom`，同提供商省略密钥字段时保持已保存值不变；返回脱敏后的配置 |
 | POST | `/admin/upload` | 上传图片到当前图床（最低角色：管理）。`multipart/form-data` 字段 `file` 或 `image`（png/jpg/jpeg/gif/webp/ico，≤20MB），可选 `alt`；返回 `{ url, markdown, provider, path, filename }`，`markdown` 为 `![alt](url)` 图片链接 |
@@ -313,7 +313,7 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 **关于页面（2）**：`get_about`、`update_about`。
 
-**站点配置（3）**：`get_article_guidelines`（获取文章写作规范 Agent Prompt 及用途、优先级，只读）、`get_site_config`、`update_site_config`（含 `site_article_guidelines`、`site_nav_enabled` 字段；后者关闭后前台菜单不显示导航且 `/nav/` 显示「当前页面未开放」，不影响数据接口）。
+**站点配置（3）**：`get_article_guidelines`（获取文章写作规范 Agent Prompt 及用途、优先级，只读）、`get_site_config`、`update_site_config`（含 `site_article_guidelines`、`site_nav_enabled`、`site_evolution_enabled` 字段；后两者关闭后前台菜单分别不显示「导航」/「模型进化史」且对应 `/nav/`、`/evolution/` 显示「当前页面未开放」，不影响数据接口）。
 
 **图床（1）**：`upload_image`（将 Base64 图片上传到当前图床，返回直接 URL 与 Markdown 图片链接）。
 

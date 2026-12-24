@@ -1,5 +1,12 @@
 <template>
-  <div class="container evolution-page">
+  <div v-if="siteReady && !evolutionEnabled" class="container">
+    <div class="state-page">
+      <EmptyState icon="experiment" title="当前页面未开放">
+        <router-link class="btn btn--primary" to="/"><AppIcon name="home" />返回首页</router-link>
+      </EmptyState>
+    </div>
+  </div>
+  <div v-else class="container evolution-page">
     <header class="section-head">
       <div class="section-head__main">
         <span class="eyebrow">MODEL EVOLUTION</span>
@@ -114,9 +121,11 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
 import EmptyState from '../components/EmptyState.vue'
+import { site, loadSite, siteEvolutionEnabled } from '../state'
 
 const works = ref([])
-const loading = ref(false)
+const loading = ref(true)
+const siteReady = ref(false)
 const loadError = ref('')
 const selectedPlatform = ref('')
 const selectedModel = ref('')
@@ -128,6 +137,7 @@ useMeta({
   keywords: '大模型,模型进化史,HTML,AI Demo,DeepSeek',
 })
 
+const evolutionEnabled = computed(() => siteEvolutionEnabled(site.config))
 const platforms = computed(() => [...new Set(works.value.map((w) => w.platform).filter(Boolean))].sort())
 const models = computed(() => [...new Set(works.value.map((w) => w.model).filter(Boolean))].sort())
 const filteredWorks = computed(() =>
@@ -174,5 +184,9 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await loadSite()
+  siteReady.value = true
+  if (evolutionEnabled.value) load()
+})
 </script>
