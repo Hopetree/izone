@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  App as AntdApp, Button, Form, Image, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Tag,
+  App as AntdApp, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Switch, Tag,
 } from 'antd'
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { BookOutlined, GlobalOutlined, PictureOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageContainer, ProTable } from '@ant-design/pro-components'
 import { api } from '../api'
-import { mediaUrl } from '../utils'
 import ImageInput from '../components/ImageInput'
+import ResourceThumb from '../components/ResourceThumb'
 import { crudConfigs } from '../crudConfigs'
 
 function compareValue(a, b) {
@@ -226,10 +226,17 @@ export default function CrudPage({ configKey }) {
           )
         }
         if (col.image) {
-          const src = mediaUrl(val)
-          return src ? (
-            <Image src={src} width={36} height={36} style={{ objectFit: 'cover', borderRadius: 4 }} />
-          ) : '-'
+          const icons = { book: <BookOutlined />, global: <GlobalOutlined />, picture: <PictureOutlined /> }
+          return (
+            <ResourceThumb
+              src={val}
+              alt={record.name || col.title}
+              width={36}
+              height={36}
+              preview
+              icon={icons[col.fallbackIcon] || icons.picture}
+            />
+          )
         }
         if (col.bool) {
           return <Tag color={val ? 'green' : 'default'}>{val ? '是' : '否'}</Tag>

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   App as AntdApp, Button, DatePicker, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tooltip, Upload,
 } from 'antd'
-import { PlusOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
+import { ExperimentOutlined, PlusOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import dayjs from 'dayjs'
 import { api } from '../api'
-import { mediaUrl } from '../utils'
 import ImageInput from '../components/ImageInput'
+import ResourceThumb from '../components/ResourceThumb'
 
 const TITLE_LIMIT = 10
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9._-]*$/
@@ -217,11 +217,18 @@ export default function EvolutionWorks() {
       title: '封面',
       dataIndex: 'cover_image',
       width: 104,
-      render: (_, r) => (r.cover_image ? (
-        <div className="evo-cover-thumb">
-          <img src={mediaUrl(r.cover_image)} alt={`${r.title} 封面`} loading="lazy" />
-        </div>
-      ) : '-'),
+      render: (_, r) => (
+        <ResourceThumb
+          src={r.cover_image}
+          alt={`${r.title} 封面`}
+          width={88}
+          height={55}
+          fit="contain"
+          radius={8}
+          className="evo-cover-thumb"
+          icon={<ExperimentOutlined />}
+        />
+      ),
     },
     { title: '标题', dataIndex: 'title', width: 150, ellipsis: true },
     { title: '作品日期', dataIndex: 'work_date', width: 105 },

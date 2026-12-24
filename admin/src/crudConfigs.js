@@ -36,7 +36,7 @@ export const crudConfigs = {
     resource: 'subjects',
     columns: [
       { title: 'ID', dataIndex: 'id', width: 70 },
-      { title: '封面', dataIndex: 'cover_image', width: 90, image: true },
+      { title: '封面', dataIndex: 'cover_image', width: 90, image: true, fallbackIcon: 'book' },
       { title: '名称', dataIndex: 'name' },
       { title: '排序', dataIndex: 'sort_order', width: 80 },
       { title: '描述', dataIndex: 'description', ellipsis: true },
@@ -101,7 +101,7 @@ export const crudConfigs = {
     resource: 'friend-links',
     columns: [
       { title: 'ID', dataIndex: 'id', width: 70 },
-      { title: 'LOGO', dataIndex: 'logo', width: 90, image: true },
+      { title: 'LOGO', dataIndex: 'logo', width: 90, image: true, fallbackIcon: 'global' },
       { title: '名称', dataIndex: 'name' },
       { title: '链接', dataIndex: 'link', ellipsis: true },
       { title: '审核/有效', dataIndex: 'is_active', width: 100, bool: true },

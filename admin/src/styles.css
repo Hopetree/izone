@@ -727,6 +727,87 @@ body {
   font-size: 12px;
   line-height: 1.5;
 }
+.image-input-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--adm-text-3);
+  font-size: 12.5px;
+  background:
+    radial-gradient(circle at 78% 12%, var(--adm-accent-soft), transparent 46%),
+    linear-gradient(135deg, var(--adm-bg-soft), var(--adm-surface-2));
+}
+.image-input-placeholder .anticon { font-size: 24px; opacity: .8; }
+.image-input-placeholder--plain {
+  width: 150px;
+  max-width: 100%;
+  height: 110px;
+  border: 1px solid var(--adm-border);
+  border-radius: 8px;
+}
+.resource-thumb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--adm-bg-soft);
+}
+.resource-thumb__placeholder,
+.resource-thumb--fallback {
+  color: var(--adm-text-3);
+  background:
+    radial-gradient(circle at 78% 12%, var(--adm-accent-soft), transparent 46%),
+    linear-gradient(135deg, var(--adm-bg-soft), var(--adm-surface-2));
+}
+.resource-thumb__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.resource-thumb--fallback {
+  border: 1px solid var(--adm-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.resource-thumb--image > img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transition: opacity .15s ease;
+}
+.resource-thumb--preview .ant-image,
+.resource-thumb--preview .ant-image-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.resource-thumb.evo-cover-thumb {
+  border: 1px solid var(--adm-border);
+  background: #0b1526;
+}
+.resource-thumb.evo-cover-thumb.resource-thumb--fallback {
+  color: rgba(226, 232, 240, .9);
+  font-size: 22px;
+  background:
+    radial-gradient(circle at 88% 8%, rgba(56, 189, 248, .28), transparent 44%),
+    radial-gradient(circle at 6% 96%, rgba(139, 92, 246, .22), transparent 42%),
+    linear-gradient(135deg, #13243c, #091120);
+}
 
 /* ---------- Admin mobile layout polish ---------- */
 @media (max-width: 767px) {

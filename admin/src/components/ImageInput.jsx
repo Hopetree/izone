@@ -1,9 +1,13 @@
+import { useEffect, useState } from 'react'
 import { Button, Input, Space, Upload, message } from 'antd'
-import { UploadOutlined } from '@ant-design/icons'
+import { PictureOutlined, UploadOutlined } from '@ant-design/icons'
 import { api } from '../api'
 import { mediaUrl } from '../utils'
 
 export default function ImageInput({ value, onChange, placeholder = '图片地址或上传', aspectRatio, hint, imgFit = 'cover' }) {
+  const [broken, setBroken] = useState(false)
+  useEffect(() => { setBroken(false) }, [value])
+  const url = mediaUrl(value)
   return (
     <div>
       <Space.Compact style={{ width: '100%' }}>
@@ -26,14 +30,20 @@ export default function ImageInput({ value, onChange, placeholder = '图片地�
           <Button icon={<UploadOutlined />}>上传</Button>
         </Upload>
       </Space.Compact>
-      {value && mediaUrl(value) ? (
+      {value && url ? (
         <div style={{ marginTop: 10 }}>
           {aspectRatio ? (
             <div className="image-input-ratio" style={{ aspectRatio }}>
-              <img src={mediaUrl(value)} alt="预览" style={{ objectFit: imgFit }} />
+              {broken ? (
+                <span className="image-input-placeholder"><PictureOutlined /><span>图片无法加载</span></span>
+              ) : (
+                <img src={url} alt="预览" style={{ objectFit: imgFit }} onError={() => setBroken(true)} />
+              )}
             </div>
+          ) : broken ? (
+            <span className="image-input-placeholder image-input-placeholder--plain"><PictureOutlined /><span>图片无法加载</span></span>
           ) : (
-            <img src={mediaUrl(value)} alt="预览" style={{ maxHeight: 110, maxWidth: '100%', borderRadius: 6, border: '1px solid var(--adm-border)', padding: 4 }} />
+            <img src={url} alt="预览" style={{ maxHeight: 110, maxWidth: '100%', borderRadius: 6, border: '1px solid var(--adm-border)', padding: 4 }} onError={() => setBroken(true)} />
           )}
         </div>
       ) : null}
