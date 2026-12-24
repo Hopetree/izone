@@ -270,9 +270,11 @@ export default function EvolutionWorks() {
       title="模型进化史"
       subTitle="管理模型进化史作品，作品以单文件 HTML 上传存储到数据库"
       extra={[
+        <Button key="reload" icon={<ReloadOutlined />} onClick={load}>刷新</Button>,
+        <Button key="create" type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增作品</Button>,
         <Tooltip key="evolution-toggle" title="关闭后前台菜单不显示「模型进化史」，/evolution/ 页面显示「当前页面未开放」；不影响作品数据接口与后台管理">
           <span className="evolution-admin-toggle">
-            <span>启用模型进化史</span>
+            <span>启用页面</span>
             <Switch
               size="small"
               checked={evolutionEnabled}
@@ -283,8 +285,6 @@ export default function EvolutionWorks() {
             />
           </span>
         </Tooltip>,
-        <Button key="reload" icon={<ReloadOutlined />} onClick={load}>刷新</Button>,
-        <Button key="create" type="primary" icon={<PlusOutlined />} onClick={openCreate}>新增作品</Button>,
       ]}
     >
       <Table
