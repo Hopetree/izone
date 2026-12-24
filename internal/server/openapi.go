@@ -488,14 +488,16 @@ func oaSchemas() map[string]any {
 	}, "body", "updated_at"))
 
 	set("DashboardCounts", oaObj("管理总览内容统计", map[string]any{
-		"articles":   oaInt("文章总数"),
-		"drafts":     oaInt("草稿数量"),
-		"categories": oaInt("分类数量"),
-		"tags":       oaInt("标签数量"),
-		"subjects":   oaInt("专题数量"),
-		"notes":      oaInt("便签数量"),
-		"friends":    oaInt("友链数量"),
-	}, "articles", "drafts", "categories", "tags", "subjects", "notes", "friends"))
+		"articles":        oaInt("文章总数"),
+		"drafts":          oaInt("草稿数量"),
+		"categories":      oaInt("分类数量"),
+		"tags":            oaInt("标签数量"),
+		"subjects":        oaInt("专题数量"),
+		"notes":           oaInt("便签数量"),
+		"friends":         oaInt("友链数量"),
+		"article_prompts": oaInt("写作提示词数量"),
+		"feedback":        oaInt("问题反馈数量"),
+	}, "articles", "drafts", "categories", "tags", "subjects", "notes", "friends", "article_prompts", "feedback"))
 
 	set("Feedback", oaObj("Agent 问题反馈（管理端完整视图，含提交上下文）", map[string]any{
 		"id":                 oaInt("反馈 ID"),

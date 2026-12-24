@@ -903,13 +903,15 @@ func stripMarkdown(s string) string {
 func (s *Store) DashboardCounts() (map[string]int, error) {
 	out := map[string]int{}
 	queries := map[string]string{
-		"articles":   "SELECT COUNT(*) FROM articles",
-		"drafts":     "SELECT COUNT(*) FROM articles WHERE is_publish = 0",
-		"categories": "SELECT COUNT(*) FROM categories",
-		"tags":       "SELECT COUNT(*) FROM tags",
-		"subjects":   "SELECT COUNT(*) FROM subjects",
-		"notes":      "SELECT COUNT(*) FROM notes",
-		"friends":    "SELECT COUNT(*) FROM friend_links",
+		"articles":        "SELECT COUNT(*) FROM articles",
+		"drafts":          "SELECT COUNT(*) FROM articles WHERE is_publish = 0",
+		"categories":      "SELECT COUNT(*) FROM categories",
+		"tags":            "SELECT COUNT(*) FROM tags",
+		"subjects":        "SELECT COUNT(*) FROM subjects",
+		"notes":           "SELECT COUNT(*) FROM notes",
+		"friends":         "SELECT COUNT(*) FROM friend_links",
+		"article_prompts": "SELECT COUNT(*) FROM article_prompts",
+		"feedback":        "SELECT COUNT(*) FROM agent_feedback",
 	}
 	for k, q := range queries {
 		var n int

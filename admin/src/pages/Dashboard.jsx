@@ -13,6 +13,8 @@ import {
   ContainerOutlined,
   LinkOutlined,
   EditOutlined,
+  FormOutlined,
+  CommentOutlined,
 } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { useNavigate } from 'react-router-dom'
@@ -157,6 +159,8 @@ const contentItems = [
   { key: 'subjects', label: '专题数量', icon: <BookOutlined />, color: '#ec4899', to: '/subjects' },
   { key: 'notes', label: '便签笔记', icon: <ContainerOutlined />, color: '#10b981', to: '/notes' },
   { key: 'friends', label: '友链数量', icon: <LinkOutlined />, color: '#f97316', to: '/friend-links' },
+  { key: 'article_prompts', label: '写作提示词', icon: <FormOutlined />, color: '#14b8a6', to: '/article-prompts' },
+  { key: 'feedback', label: '问题反馈', icon: <CommentOutlined />, color: '#ef4444', to: '/feedback' },
 ]
 
 function HourlyChart({ today, yesterday }) {
@@ -289,19 +293,17 @@ export default function Dashboard() {
     <PageContainer title="管理总览">
       <div style={{ marginBottom: 12 }}>
         <Spin spinning={loadingCounts}>
-          <Row gutter={[8, 8]}>
+          <div className="dash-content-stats">
             {contentItems.map((it) => (
-              <Col xs={12} sm={8} lg={6} xl={3} key={it.key} style={{ flex: '1 1 12%', maxWidth: 'none' }}>
-                <button type="button" className="dash-content-stat" onClick={() => navigate(it.to)}>
-                  <span className="dash-content-stat__icon" style={{ color: it.color, background: `${it.color}18` }}>{it.icon}</span>
-                  <span className="dash-content-stat__meta">
-                    <span className="dash-content-stat__label">{it.label}</span>
-                    <strong>{counts[it.key] ?? 0}</strong>
-                  </span>
-                </button>
-              </Col>
+              <button type="button" className="dash-content-stat" key={it.key} onClick={() => navigate(it.to)}>
+                <span className="dash-content-stat__icon" style={{ color: it.color, background: `${it.color}18` }}>{it.icon}</span>
+                <span className="dash-content-stat__meta">
+                  <span className="dash-content-stat__label">{it.label}</span>
+                  <strong>{counts[it.key] ?? 0}</strong>
+                </span>
+              </button>
             ))}
-          </Row>
+          </div>
         </Spin>
       </div>
       <Spin spinning={loadingStats}>

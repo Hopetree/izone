@@ -253,7 +253,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 				docEndpoint("POST", "/stats/pageview", "上报页面访问", publicAuth, "公开前台非文章页面访问上报；服务端按访客 30 分钟去重后异步批量写入统计表，管理员与爬虫不计。",
 					apiParam("path", "string", "前台路由路径，如 / 或 /archive/", true),
 				),
-				docEndpoint("GET", "/admin/dashboard", "获取内容统计", adminAuth, "返回文章、草稿、分类、标签、专题、便签、友链数量。"),
+				docEndpoint("GET", "/admin/dashboard", "获取内容统计", adminAuth, "返回文章、草稿、分类、标签、专题、便签、友链、写作提示词、问题反馈数量。"),
 				docEndpoint("GET", "/admin/stats/overview", "获取访问统计概览", adminAuth, "返回今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、每日明细、页面分布、热门文章与小时分布。",
 					apiParam("days", "integer", "统计天数 1-90，默认 14", false),
 				),

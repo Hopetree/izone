@@ -376,15 +376,10 @@ func mcpToolGetOverview(s *Server, _ map[string]any, call *mcpCallContext) (any,
 	if err != nil {
 		return nil, err
 	}
-	feedbackCount, err := s.store.CountFeedback()
-	if err != nil {
-		return nil, err
-	}
 	resources := map[string]any{}
 	for k, v := range counts {
 		resources[k] = v
 	}
-	resources["feedback"] = feedbackCount
 	principal := (*AuthPrincipal)(nil)
 	if call != nil {
 		principal = call.Principal
