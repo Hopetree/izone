@@ -1614,10 +1614,15 @@ html[data-theme="dark"] .cap-note {
 .prompt-preview__content.markdown-preview {
   height: auto;
   min-height: 180px;
-  max-height: min(52vh, 520px);
+  max-height: min(63vh, 630px, calc(100vh - 308px));
   overflow: auto;
 }
 .prompt-preview__loading { display: flex; align-items: center; justify-content: center; min-height: 180px; }
+@media (max-width: 640px) {
+  .prompt-preview__content.markdown-preview {
+    max-height: min(60vh, 560px, calc(100vh - 340px));
+  }
+}
 .prompt-slug-code {
   padding: 1px 5px;
   border-radius: 4px;
