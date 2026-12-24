@@ -880,9 +880,9 @@ func oaSchemas() map[string]any {
 	}))
 	set("AuditLog", oaObj("操作审计日志", map[string]any{
 		"id":             oaInt("审计日志 ID"),
-		"resource_type":  map[string]any{"type": "string", "enum": []string{"feedback", "article_prompt", "audit"}, "description": "资源类型：feedback 问题反馈、article_prompt 写作提示词、audit 审计清理"},
+		"resource_type":  map[string]any{"type": "string", "enum": store.AuditResourceTypes, "description": "资源类型：article/category/tag/subject/topic/note/friend_link/menu_link/nav_category/nav_link/evolution_work/article_prompt/feedback/about/site_config/image_host/image/token/auth/audit"},
 		"resource_id":    oaInt("资源 ID（审计清理为 0）"),
-		"action":         map[string]any{"type": "string", "enum": []string{"create", "update", "delete", "cleanup"}, "description": "动作：create/update/delete/cleanup"},
+		"action":         map[string]any{"type": "string", "enum": store.AuditActions, "description": "动作：create/update/delete/rotate/revoke/upload/change_password/cleanup"},
 		"summary":        oaStr("可读操作摘要（不含敏感值）"),
 		"actor_user_id":  oaInt("操作者用户 ID"),
 		"actor_username": oaStr("操作者用户名（自动清理为 system）"),
@@ -1295,8 +1295,8 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 			Parameters: []map[string]any{
 				oaQueryParam("page", "integer", "页码，从 1 开始，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
 				oaQueryParam("page_size", "integer", "每页数量，默认 20，最大 200", false, map[string]any{"default": 20, "minimum": 1, "maximum": 200}),
-				oaEnumQuery("resource_type", "按资源类型筛选", []string{store.FeedbackResourceType, store.ArticlePromptResourceType, store.AuditResourceType}, ""),
-				oaEnumQuery("action", "按动作筛选", []string{"create", "update", "delete", "cleanup"}, ""),
+				oaEnumQuery("resource_type", "按资源类型筛选", store.AuditResourceTypes, ""),
+				oaEnumQuery("action", "按动作筛选", store.AuditActions, ""),
 				oaQueryParam("q", "string", "关键词（摘要、操作者用户名或凭据名称）", false, nil),
 				oaQueryParam("from", "string", "开始时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false, nil),
 				oaQueryParam("to", "string", "结束时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false, nil),

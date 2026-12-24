@@ -172,6 +172,11 @@
    - 站点配置新增 `audit_log_retention_days`（默认 90，0 关闭自动清理，范围 0-3650，支持 REST 与 MCP `update_site_config`）：服务启动时自动清理一次并每 24 小时执行，关闭服务时停止后台清理协程；管理后台站点配置页可编辑。
    - 同步文档与 OpenAPI：REST 端点 106 → 113（20 个分类），OpenAPI 67 → 71 个路径 / 106 → 113 个操作 / 86 → 95 个 Schema。
 
+35. **全资源审计接入与管理后台 / MCP 写入统一记录**：
+   - 新增 `internal/server/audit_hooks.go`：`requireAuth` 对 `/api/v1/admin/` 下非白名单写入成功请求按路径解析资源类型/动作/ID，并结合响应 `id` 与资源名称/标题预取写入 `audit_logs`；MCP `tools/call` 成功返回后按工具映射自动写审计（问题反馈与写作提示词仍由 store 事务内写入，避免重复）。
+   - 覆盖 20 种资源（`article`/`category`/`tag`/`subject`/`topic`/`note`/`friend_link`/`menu_link`/`nav_category`/`nav_link`/`evolution_work`/`article_prompt`/`feedback`/`about`/`site_config`/`image_host`/`image`/`token`/`auth`/`audit`）与 8 种动作（`create`/`update`/`delete`/`rotate`/`revoke`/`upload`/`change_password`/`cleanup`）；摘要含资源标签/ID/名称或标题（截断 80 字符），不记录正文、密码、密钥或令牌明文；后台审计日志页筛选选项与 OpenAPI 枚举同步扩展。
+   - 新增 `internal/server/audit_hooks_internal_test.go` 与全资源 REST/MCP 审计回归测试，校验每个管理写入路径与 MCP 写入工具均有映射且敏感字段不入摘要。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

@@ -154,6 +154,36 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 	if spec.Components.Schemas["ArticlePrompt"] == nil || spec.Components.Schemas["AuditLog"] == nil || spec.Components.Schemas["AuditCleanupRequest"] == nil {
 		t.Errorf("missing article prompt or audit log schemas")
 	}
+	auditProps, _ := spec.Components.Schemas["AuditLog"]["properties"].(map[string]any)
+	resourceEnum, _ := auditProps["resource_type"].(map[string]any)["enum"].([]any)
+	actionEnum, _ := auditProps["action"].(map[string]any)["enum"].([]any)
+	if len(resourceEnum) != 20 || len(actionEnum) != 8 {
+		t.Errorf("AuditLog enums = resources %d actions %d, want 20/8", len(resourceEnum), len(actionEnum))
+	}
+	for _, want := range []string{"article", "nav_link", "evolution_work", "token", "auth"} {
+		found := false
+		for _, raw := range resourceEnum {
+			if raw == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("AuditLog resource_type enum missing %s", want)
+		}
+	}
+	for _, want := range []string{"rotate", "revoke", "upload", "change_password"} {
+		found := false
+		for _, raw := range actionEnum {
+			if raw == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("AuditLog action enum missing %s", want)
+		}
+	}
 	if spec.Paths["/api/v1/admin/upload"]["post"] == nil {
 		t.Errorf("missing upload operation")
 	}

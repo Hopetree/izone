@@ -227,8 +227,10 @@
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/admin/audit-logs` | 分页查询审计日志：`page`、`page_size`（默认 20，最大 200）、`resource_type`（`feedback`/`article_prompt`/`audit`）、`action`（`create`/`update`/`delete`/`cleanup`）、`q`（摘要/操作者/凭据名）、`from`、`to`（`YYYY-MM-DD` 或 `YYYY-MM-DD HH:mm:ss`） |
+| GET | `/admin/audit-logs` | 分页查询审计日志：`page`、`page_size`（默认 20，最大 200）、`resource_type`（`article`/`category`/`tag`/`subject`/`topic`/`note`/`friend_link`/`menu_link`/`nav_category`/`nav_link`/`evolution_work`/`article_prompt`/`feedback`/`about`/`site_config`/`image_host`/`image`/`token`/`auth`/`audit`）、`action`（`create`/`update`/`delete`/`rotate`/`revoke`/`upload`/`change_password`/`cleanup`）、`q`（摘要/操作者/凭据名）、`from`、`to`（`YYYY-MM-DD` 或 `YYYY-MM-DD HH:mm:ss`） |
 | POST | `/admin/audit-logs/cleanup` | 清理审计日志：`keep_days`（1-3650）与 `before`（截止时间，不能晚于当前）二选一，`dry_run`（true 仅预览匹配数量）；实际清理写入一条 `audit/cleanup` 审计记录，返回 `{ matched, deleted, cutoff, dry_run }` |
+
+审计接入范围：管理后台写入接口（文章、分类、标签、专题、主题、便签、友链、个人外链、导航分类/站点、模型进化史、关于页面、站点配置、图床配置、图片上传、访问令牌创建/轮换/吊销/删除、管理员密码）与 MCP 写入工具成功后自动记录审计；问题反馈状态更新/删除、写作提示词 CRUD 与审计清理由业务逻辑自行写入；Markdown 预览、后台登录/登出与失败/越权请求不写审计。摘要包含资源标签、ID、名称/标题（截断 80 字符），不记录正文、密码、密钥或令牌明文。
 
 审计自动清理：站点配置 `audit_log_retention_days` 默认 90，0 表示关闭自动清理，范围 0-3650；服务启动时执行一次并每 24 小时自动清理早于保留期的审计日志，自动清理写入 `actor_username=system` 的审计清理记录。
 

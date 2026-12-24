@@ -233,6 +233,53 @@ func (s *Store) RecordAuditLog(actor AuditActor, resourceType string, resourceID
 	return err
 }
 
+// LookupAuditResourceName returns a small human-readable label (name/title)
+// for audit summaries. It never returns content fields or secrets and returns
+// an empty string when the record does not exist or the resource has no label.
+func (s *Store) LookupAuditResourceName(resourceType string, id int64) string {
+	if id <= 0 {
+		return ""
+	}
+	var query string
+	switch resourceType {
+	case "article":
+		query = `SELECT title FROM articles WHERE id = ?`
+	case "category":
+		query = `SELECT name FROM categories WHERE id = ?`
+	case "tag":
+		query = `SELECT name FROM tags WHERE id = ?`
+	case "subject":
+		query = `SELECT name FROM subjects WHERE id = ?`
+	case "topic":
+		query = `SELECT name FROM topics WHERE id = ?`
+	case "note":
+		query = `SELECT title FROM notes WHERE id = ?`
+	case "friend_link":
+		query = `SELECT name FROM friend_links WHERE id = ?`
+	case "menu_link":
+		query = `SELECT name FROM menu_links WHERE id = ?`
+	case "nav_category":
+		query = `SELECT name FROM nav_categories WHERE id = ?`
+	case "nav_link":
+		query = `SELECT name FROM nav_links WHERE id = ?`
+	case "evolution_work":
+		query = `SELECT title FROM evolution_works WHERE id = ?`
+	case "token":
+		query = `SELECT name FROM api_tokens WHERE id = ?`
+	case "article_prompt":
+		query = `SELECT name FROM article_prompts WHERE id = ?`
+	case "feedback":
+		query = `SELECT title FROM agent_feedback WHERE id = ?`
+	default:
+		return ""
+	}
+	var label string
+	if err := s.DB.QueryRow(query, id).Scan(&label); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(label)
+}
+
 func ParseAuditCutoff(keepDays *int, before string) (string, error) {
 	if keepDays != nil && strings.TrimSpace(before) != "" {
 		return "", errors.New("keep_days 与 before 不能同时传入")

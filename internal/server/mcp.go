@@ -2662,10 +2662,12 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 		if params.Arguments == nil {
 			params.Arguments = map[string]any{}
 		}
+		call := callContextFromRequest(principal, r)
+		auditPreName := s.mcpAuditPreLabel(tool, params.Arguments)
 		var result any
 		var err error
 		if tool.RunWithContext != nil {
-			result, err = tool.RunWithContext(s, params.Arguments, callContextFromRequest(principal, r))
+			result, err = tool.RunWithContext(s, params.Arguments, call)
 		} else if tool.Run != nil {
 			result, err = tool.Run(s, params.Arguments)
 		} else {
@@ -2703,6 +2705,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 		if json.Unmarshal(payload, &structured) == nil {
 			if obj, ok := structured.(map[string]any); ok {
 				response["structuredContent"] = obj
+				s.recordMCPToolAudit(tool, obj, call, auditPreName)
 			}
 		}
 		writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, response))

@@ -8,8 +8,25 @@ import { api } from '../api'
 import { formatDateTime } from '../utils'
 
 const RESOURCE_META = {
-  feedback: { label: '问题反馈', color: 'orange' },
+  article: { label: '文章', color: 'geekblue' },
+  category: { label: '分类', color: 'cyan' },
+  tag: { label: '标签', color: 'lime' },
+  subject: { label: '专题', color: 'gold' },
+  topic: { label: '主题', color: 'volcano' },
+  note: { label: '便签', color: 'orange' },
+  friend_link: { label: '友链', color: 'green' },
+  menu_link: { label: '个人外链', color: 'blue' },
+  nav_category: { label: '导航分类', color: 'cyan' },
+  nav_link: { label: '导航站点', color: 'geekblue' },
+  evolution_work: { label: '模型进化史', color: 'purple' },
   article_prompt: { label: '写作提示词', color: 'blue' },
+  feedback: { label: '问题反馈', color: 'orange' },
+  about: { label: '关于页面', color: 'default' },
+  site_config: { label: '站点配置', color: 'purple' },
+  image_host: { label: '图床配置', color: 'magenta' },
+  image: { label: '图片上传', color: 'cyan' },
+  token: { label: '访问令牌', color: 'red' },
+  auth: { label: '管理员密码', color: 'red' },
   audit: { label: '审计清理', color: 'purple' },
 }
 
@@ -17,6 +34,10 @@ const ACTION_META = {
   create: { label: '创建', color: 'green' },
   update: { label: '更新', color: 'blue' },
   delete: { label: '删除', color: 'red' },
+  rotate: { label: '轮换', color: 'gold' },
+  revoke: { label: '吊销', color: 'volcano' },
+  upload: { label: '上传', color: 'cyan' },
+  change_password: { label: '修改密码', color: 'red' },
   cleanup: { label: '清理', color: 'purple' },
 }
 
@@ -205,7 +226,7 @@ export default function AuditLogs() {
   return (
     <PageContainer
       title="审计日志"
-      subTitle="问题反馈与写作提示词管理操作记录，默认自动保留 90 天并支持手动清理"
+      subTitle="全站管理操作审计记录（文章、分类、标签、导航、站点配置、令牌等），默认自动保留 90 天并支持手动清理"
       extra={[
         <Button key="refresh" icon={<ReloadOutlined />} onClick={refresh}>刷新</Button>,
         <Button key="cleanup" icon={<DeleteOutlined />} onClick={openCleanup}>清理日志</Button>,
@@ -244,7 +265,9 @@ export default function AuditLogs() {
                   placeholder="全部资源类型"
                   value={resourceType}
                   onChange={setResourceType}
-                  style={{ width: 145 }}
+                  showSearch
+                  optionFilterProp="label"
+                  style={{ width: 170 }}
                   options={resourceFilterOptions}
                 />
                 <Select
@@ -252,7 +275,7 @@ export default function AuditLogs() {
                   placeholder="全部动作"
                   value={action}
                   onChange={setAction}
-                  style={{ width: 120 }}
+                  style={{ width: 140 }}
                   options={actionFilterOptions}
                 />
                 <DatePicker.RangePicker

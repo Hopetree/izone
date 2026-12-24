@@ -33,7 +33,7 @@
 | `015_clear_legacy_media_defaults.sql` | 清理文章/专题/友链中旧 Django 默认封面与 Logo 路径（改为空字符串，由前端 CSS 占位展示） |
 | `016_brand_logo_friend_link.sql` | 将本站 TendCode 友链 Logo 从旧图片更新为 `/static/blog/img/brand-logo.png` |
 | `017_navigation.sql` | 新增导航页面分类表 `nav_categories` 与站点表 `nav_links`（分类与站点都支持排序、显隐；站点支持常用推荐、图标、简介与分类外键约束） |
-| `018_agent_feedback.sql` | 新增 Agent 问题反馈表 `agent_feedback`（分类/优先级/工具/标题/详情/建议/状态/处理备注、提交人与凭据/客户端/IP/平台版本快照、可选幂等键及索引）与通用审计表 `audit_logs`（反馈状态更新/删除逐条记录，不保存敏感值） |
+| `018_agent_feedback.sql` | 新增 Agent 问题反馈表 `agent_feedback`（分类/优先级/工具/标题/详情/建议/状态/处理备注、提交人与凭据/客户端/IP/平台版本快照、可选幂等键及索引）与通用审计表 `audit_logs`（全站管理操作资源类型/动作/摘要/操作者与凭据快照，不保存敏感值） |
 | `019_article_prompts_and_audit.sql` | 新增写作提示词表 `article_prompts`（名称、唯一 slug、描述、完整正文、启用状态、排序、时间）及索引；为 `audit_logs` 增加 `(resource_type, created_at)` 与 `(action, created_at)` 查询索引 |
 
 ---
@@ -323,15 +323,15 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 | 字段 | 类型 | 约束 | 说明 |
 |------|------|------|------|
 | id | INTEGER | PK AUTOINCREMENT | 审计 ID |
-| resource_type | TEXT | NOT NULL | 资源类型；当前问题反馈使用 `feedback` |
+| resource_type | TEXT | NOT NULL | 资源类型：`article`/`category`/`tag`/`subject`/`topic`/`note`/`friend_link`/`menu_link`/`nav_category`/`nav_link`/`evolution_work`/`article_prompt`/`feedback`/`about`/`site_config`/`image_host`/`image`/`token`/`auth`/`audit` |
 | resource_id | INTEGER | NOT NULL | 资源 ID（反馈删除后审计仍保留） |
-| action | TEXT | NOT NULL | 动作：`update`（处理状态/备注更新）、`delete`（单条或批量删除） |
-| summary | TEXT | NOT NULL DEFAULT '' | 可读摘要（分类/原状态/优先级/涉及工具等，不写入反馈详情或敏感值） |
+| action | TEXT | NOT NULL | 动作：`create`、`update`、`delete`、`rotate`、`revoke`、`upload`、`change_password`、`cleanup` |
+| summary | TEXT | NOT NULL DEFAULT '' | 可读摘要（资源标签/ID/名称或标题、动作等；不写入正文、反馈详情、密码、密钥或令牌明文） |
 | actor_user_id / actor_username / actor_role | INTEGER / TEXT | NOT NULL | 操作者快照 |
 | token_id / token_name / token_prefix | INTEGER / TEXT | NOT NULL | 操作凭据快照（后台 Cookie 会话为 0/空） |
 | created_at | TEXT | NOT NULL | 审计时间 |
 
-索引：`idx_audit_logs_resource(resource_type, resource_id)`、`idx_audit_logs_created_at(created_at)`。批量删除按每条被删反馈写入独立删除审计；状态更新在事务内写入审计并返回更新后的反馈。
+索引：`idx_audit_logs_resource(resource_type, resource_id)`、`idx_audit_logs_created_at(created_at)`（迁移 019 补充 `(resource_type, created_at)` 与 `(action, created_at)` 查询索引）。除问题反馈状态更新/删除、写作提示词 CRUD 在事务内写入及审计清理独立写入外，其余管理 REST 与 MCP 写入由服务层钩子在成功后记录审计；批量删除反馈按每条被删记录写入独立删除审计。
 
 ### 3.22 `article_prompts` 写作提示词
 

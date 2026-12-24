@@ -275,13 +275,13 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 			},
 		},
 		{
-			Key: "audit_logs", Name: "审计日志", Description: "管理后台操作审计查询与手动清理，仅管理角色可用；自动清理按站点配置 audit_log_retention_days 每日执行。",
+			Key: "audit_logs", Name: "审计日志", Description: "管理后台与 MCP 成功写入操作审计查询与手动清理，覆盖文章、分类、标签、专题、主题、便签、友链、个人外链、导航、模型进化史、关于页面、站点配置、图床、图片上传、访问令牌、管理员密码、问题反馈、写作提示词与审计清理；仅管理角色可用；自动清理按站点配置 audit_log_retention_days 每日执行。",
 			Endpoints: []apiEndpointDoc{
-				docEndpoint("GET", "/admin/audit-logs", "获取审计日志列表", adminAuth, "分页查询管理操作审计（问题反馈、写作提示词、审计清理），支持资源类型、动作、关键词与时间范围筛选。",
+				docEndpoint("GET", "/admin/audit-logs", "获取审计日志列表", adminAuth, "分页查询管理操作审计（全站管理资源写入、问题反馈、写作提示词与审计清理），支持资源类型、动作、关键词与时间范围筛选。",
 					apiParam("page", "integer", "页码，从 1 开始，默认 1", false),
 					apiParam("page_size", "integer", "每页数量，默认 20，最大 200", false),
-					apiParam("resource_type", "string", "资源类型：feedback、article_prompt、audit", false),
-					apiParam("action", "string", "动作：create、update、delete、cleanup", false),
+					apiParam("resource_type", "string", "资源类型：article、category、tag、subject、topic、note、friend_link、menu_link、nav_category、nav_link、evolution_work、article_prompt、feedback、about、site_config、image_host、image、token、auth、audit", false),
+					apiParam("action", "string", "动作：create、update、delete、rotate、revoke、upload、change_password、cleanup", false),
 					apiParam("q", "string", "关键词（摘要、操作者用户名或凭据名称）", false),
 					apiParam("from", "string", "开始时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false),
 					apiParam("to", "string", "结束时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false),

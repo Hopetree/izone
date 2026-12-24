@@ -186,6 +186,13 @@ func (s *Server) requireAuth(next http.HandlerFunc, adminOnly bool, allowReadonl
 			return
 		}
 		ctx := context.WithValue(r.Context(), authPrincipalKey{}, p)
+		if shouldAuditAdminMutation(r.Method, r.URL.Path) {
+			preName := s.auditResourcePreLabel(r)
+			aw := &auditResponseWriter{ResponseWriter: w}
+			next(aw, r.WithContext(ctx))
+			s.recordAdminMutationAudit(r, p, aw, preName)
+			return
+		}
 		next(w, r.WithContext(ctx))
 	}
 }
