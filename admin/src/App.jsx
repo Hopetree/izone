@@ -18,6 +18,9 @@ const Tokens = lazy(() => import('./pages/Tokens'))
 const EvolutionWorks = lazy(() => import('./pages/EvolutionWorks'))
 const ImageHost = lazy(() => import('./pages/ImageHost'))
 const NavPage = lazy(() => import('./pages/NavPage'))
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage'))
+const ArticlePrompts = lazy(() => import('./pages/ArticlePrompts'))
+const AuditLogs = lazy(() => import('./pages/AuditLogs'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
 
 function PageFallback() {
@@ -55,6 +58,9 @@ export default function App() {
             <Route path="password" element={<ChangePassword />} />
             <Route path="api-docs" element={<ApiDocs />} />
             <Route path="mcp-docs" element={<McpDocs />} />
+            <Route path="feedback" element={<FeedbackPage />} />
+            <Route path="article-prompts" element={<ArticlePrompts />} />
+            <Route path="audit-logs" element={<AuditLogs />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

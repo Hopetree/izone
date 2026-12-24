@@ -105,11 +105,11 @@ func TestMCPTokenRolesFilteringAndAuth(t *testing.T) {
 		}
 		return len(resp.Result.Tools)
 	}
-	if n := countTools(readonlyToken); n != 28 {
-		t.Fatalf("readonly tools count = %d, want 28", n)
+	if n := countTools(readonlyToken); n != 34 {
+		t.Fatalf("readonly tools count = %d, want 34", n)
 	}
-	if n := countTools(adminToken); n != 65 {
-		t.Fatalf("admin tools count = %d, want 65", n)
+	if n := countTools(adminToken); n != 76 {
+		t.Fatalf("admin tools count = %d, want 76", n)
 	}
 
 	// Notification returns 202 without body.

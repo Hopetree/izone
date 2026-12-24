@@ -29,6 +29,10 @@ type Server struct {
 	analytics    *analyticsRecorder
 	tokenMu      sync.Mutex
 	tokenTouched map[int64]time.Time
+
+	auditCleanupStop chan struct{}
+	auditCleanupDone chan struct{}
+	auditCleanupOnce sync.Once
 }
 
 type mdCacheEntry struct {
@@ -39,21 +43,30 @@ type mdCacheEntry struct {
 
 func New(cfg config.Config, st *store.Store, webFS, adminFS fs.FS) *Server {
 	assetsFS, _ := fs.Sub(webFS, "assets")
-	return &Server{
-		cfg:          cfg,
-		store:        st,
-		webFS:        webFS,
-		adminFS:      adminFS,
-		assetsFS:     assetsFS,
-		mdCache:      make(map[string]mdCacheEntry),
-		viewSeen:     make(map[string]time.Time),
-		analytics:    newAnalyticsRecorder(st),
-		tokenTouched: make(map[int64]time.Time),
+	srv := &Server{
+		cfg:              cfg,
+		store:            st,
+		webFS:            webFS,
+		adminFS:          adminFS,
+		assetsFS:         assetsFS,
+		mdCache:          make(map[string]mdCacheEntry),
+		viewSeen:         make(map[string]time.Time),
+		analytics:        newAnalyticsRecorder(st),
+		tokenTouched:     make(map[int64]time.Time),
+		auditCleanupStop: make(chan struct{}),
+		auditCleanupDone: make(chan struct{}),
 	}
+	if st != nil {
+		go srv.runAuditCleanupWorker()
+	} else {
+		close(srv.auditCleanupDone)
+	}
+	return srv
 }
 
-// Close flushes queued analytics events; call during graceful shutdown.
+// Close flushes queued analytics events and stops background workers; call during graceful shutdown.
 func (s *Server) Close() {
+	s.closeAuditCleanupWorker()
 	if s.analytics != nil {
 		s.analytics.Close()
 	}
@@ -203,6 +216,20 @@ func (s *Server) Handler() http.Handler {
 		api.POST("/admin/tokens/:id/rotate", a(s.requireAdminOnly(s.handleAdminRotateToken)))
 		api.POST("/admin/tokens/:id/revoke", a(s.requireAdminOnly(s.handleAdminRevokeToken)))
 		api.DELETE("/admin/tokens/:id", a(s.requireAdminOnly(s.handleAdminDeleteToken)))
+		api.GET("/admin/feedback", a(s.requireAdminOnly(s.handleAdminListFeedback)))
+		api.GET("/admin/feedback/:id", a(s.requireAdminOnly(s.handleAdminGetFeedback)))
+		api.PUT("/admin/feedback/:id", a(s.requireAdminOnly(s.handleAdminUpdateFeedback)))
+		api.DELETE("/admin/feedback/:id", a(s.requireAdminOnly(s.handleAdminDeleteFeedback)))
+		api.POST("/admin/feedback/batch-delete", a(s.requireAdminOnly(s.handleAdminBatchDeleteFeedback)))
+
+		api.GET("/admin/article-prompts", a(s.requireAdmin(s.handleAdminListArticlePrompts)))
+		api.POST("/admin/article-prompts", a(s.requireAdmin(s.handleAdminCreateArticlePrompt)))
+		api.GET("/admin/article-prompts/:id", a(s.requireAdmin(s.handleAdminGetArticlePrompt)))
+		api.PUT("/admin/article-prompts/:id", a(s.requireAdmin(s.handleAdminUpdateArticlePrompt)))
+		api.DELETE("/admin/article-prompts/:id", a(s.requireAdmin(s.handleAdminDeleteArticlePrompt)))
+
+		api.GET("/admin/audit-logs", a(s.requireAdminOnly(s.handleAdminListAuditLogs)))
+		api.POST("/admin/audit-logs/cleanup", a(s.requireAdminOnly(s.handleAdminCleanupAuditLogs)))
 	}
 
 	// ---------- MCP (JSON-RPC 2.0 over HTTP) ----------

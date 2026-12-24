@@ -2,11 +2,11 @@
 
 > **项目名称**：izone（TendCode 个人博客）
 > **版本**：Go + SQLite 重构版（v3.4.0-beta.2）
-> **最后更新**：2026-12-20
+> **最后更新**：2026-12-24
 
 文档分为面向人类与面向 AI Agent 两层：
 
-- **人读文档**：管理后台 `/admin/api-docs`（接口文档，101 个接口能力 / 17 个分类）与 `/admin/mcp-docs`（MCP 对接，65 个工具能力 / 14 个分类），数据来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示。接口与 MCP 文档统一只展示访问令牌认证。
+- **人读文档**：管理后台 `/admin/api-docs`（接口文档，113 个接口能力 / 20 个分类）与 `/admin/mcp-docs`（MCP 对接，76 个工具能力 / 16 个分类），数据来自 `/api/v1/admin/docs/api` 与 `/api/v1/admin/docs/mcp`，以「对接方式 + 分类侧栏 + 能力清单表格（名称 / 分类 / 用途 / 权限 / 最低角色）」展示。接口与 MCP 文档统一只展示访问令牌认证。
 - **Agent 文档**：REST API 提供 `GET /openapi.json`（OpenAPI 3.0.3 JSON，也支持 `/api/v1/openapi.json`），包含每个接口的请求参数、请求体字段、响应结构与说明；MCP 通过 `POST /mcp` 的 `tools/list` 返回含字段说明的输入 Schema 工具清单。详见第 5 节。
 
 ---
@@ -92,7 +92,7 @@
 
 > 下表标注的「权限」「最低角色」与管理后台能力清单一致：公开接口最低角色为无需令牌；管理只读接口最低角色为只读；写入、上传、图床配置管理与令牌管理最低角色为管理。
 >
-> 能力清单按资源维度拆分分类：文章、分类、标签、专题、主题、便签、友链、个人外链、导航页面、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 17 个分类。后台资源具备列表、详情、创建、更新、删除接口，并叠加公开查询接口。
+> 能力清单按资源维度拆分分类：文章、分类、标签、专题、主题、便签、友链、个人外链、导航页面、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源、问题反馈、写作提示词、审计日志，共 20 个分类。后台资源具备列表、详情、创建、更新、删除接口，并叠加公开查询接口。
 
 ### 3.1 总览与访问令牌
 
@@ -182,8 +182,8 @@
 |------|------|------|
 | GET | `/admin/about` | 获取关于页面 Markdown 原文 |
 | PUT | `/admin/about` | 更新关于页面：`{ "body": "..." }` |
-| GET | `/admin/site-config` | 获取站点配置（含 `site_article_guidelines`、`site_nav_enabled`） |
-| PUT | `/admin/site-config` | 更新站点配置（可只传需要修改的字段并与已保存配置合并，自动忽略 `site_url`、`site_create_date_info` 等计算字段；可更新 `site_article_guidelines` 与 `site_nav_enabled`） |
+| GET | `/admin/site-config` | 获取站点配置（含 `site_article_guidelines`、`site_nav_enabled`、`audit_log_retention_days`） |
+| PUT | `/admin/site-config` | 更新站点配置（可只传需要修改的字段并与已保存配置合并，自动忽略 `site_url`、`site_create_date_info` 等计算字段；可更新 `site_article_guidelines`、`site_nav_enabled` 与 `audit_log_retention_days`（默认 90，0 关闭自动清理，范围 0-3650）） |
 | GET | `/admin/image-host` | 获取图床配置（最低角色：管理）。返回 `{ provider, config, has_secret, updated_at }`；S3 `secret_key`、GitHub `token` 与 custom `headers` 不会返回明文 |
 | PUT | `/admin/image-host` | 更新图床配置（最低角色：管理）。请求体 `{ provider, config }`；`provider` 支持 `local`、`s3`、`github`、`custom`，同提供商省略密钥字段时保持已保存值不变；返回脱敏后的配置 |
 | POST | `/admin/upload` | 上传图片到当前图床（最低角色：管理）。`multipart/form-data` 字段 `file` 或 `image`（png/jpg/jpeg/gif/webp/ico，≤20MB），可选 `alt`；返回 `{ url, markdown, provider, path, filename }`，`markdown` 为 `![alt](url)` 图片链接 |
@@ -195,6 +195,43 @@
 - `github`：GitHub 仓库图床，`config` 字段：`owner`、`repo`、`branch`（默认 `main`）、`path_prefix`（默认 `images`）、`token`、`custom_url`（可选公开访问前缀，需包含仓库路径）、`api_base`（默认 `https://api.github.com`）；
 - `custom`：自定义上传接口（multipart 表单上传），`config` 字段：`upload_url`、`file_field`（默认 `file`）、`headers`（自定义请求头 JSON 对象）、`response_url_path`（响应 JSON 点路径，默认 `url`，如 `data.url`）、`public_url_prefix`（可选，返回相对路径时拼接）、`extra_fields`（额外表单字段）。
 
+### 3.9 Agent 问题反馈
+
+> 以下管理接口均需要管理角色访问令牌（只读令牌访问 GET 也返回 403，用于保护提交上下文）；Agent 侧查询/提交走 MCP 工具，见第 4 节。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/feedback` | 分页查询问题反馈（管理端完整上下文）：`page`（默认 1）、`page_size`（默认 20，最大 200）、`q`（关键词）、`tool_name`、`category`（`description_mismatch`/`param_ambiguity`/`error_unclear`/`capability_missing`/`runtime_error`/`other`）、`priority`（`low`/`medium`/`high`）、`status`（`open`/`in_progress`/`resolved`/`ignored`） |
+| GET | `/admin/feedback/{id}` | 获取单条问题反馈完整上下文（提交人、角色、凭据名称/前缀/角色、客户端、IP、平台版本、状态、处理备注等） |
+| PUT | `/admin/feedback/{id}` | 更新处理状态与处理备注：`status`、`resolution_note`（≤2000 字符，可传空字符串清空）；省略字段保持原值；写入更新审计；返回更新后的反馈 |
+| DELETE | `/admin/feedback/{id}` | 删除问题反馈（不可恢复），写入删除审计 |
+| POST | `/admin/feedback/batch-delete` | 批量删除：请求体 `{ "ids": [1,2,...] }`；服务端去重并限制单次去重后最多 100 条，逐条删除并为每条被删反馈写入删除审计，返回 `{ deleted, deleted_ids, missing_ids }` |
+
+问题反馈分类（固定枚举）：`description_mismatch` 描述不符、`param_ambiguity` 参数歧义、`error_unclear` 错误信息不清、`capability_missing` 能力缺失、`runtime_error` 运行时报错、`other` 其他（详情必须说明）。优先级：`low` 低（仅文案/示例/易用性且不影响正确调用）、`medium` 中（容易误解/需额外试错但能完成，默认）、`high` 高（阻断任务/频繁失败/可能造成错误结果）。状态：`open` 待处理、`in_progress` 处理中、`resolved` 已解决、`ignored` 已忽略。
+
+### 3.10 写作提示词
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/article-prompts` | 分页查询写作提示词摘要（不含完整正文）：`page`（默认 1）、`page_size`（默认 20，最大 200）、`q`（匹配名称/slug/描述）、`is_enabled`（true/false 或 1/0） |
+| POST | `/admin/article-prompts` | 创建写作提示词（最低角色：管理）。字段：`name`（≤80 字符，必填）、`slug`（全局唯一，小写字母/数字/连字符，≤120，必填）、`description`（≤500）、`content`（≤100000 字符，必填完整自包含提示词）、`is_enabled`（默认 true）、`sort_order`（默认 99）。返回创建的完整提示词并写入创建审计 |
+| GET | `/admin/article-prompts/{id}` | 获取写作提示词完整内容 |
+| PUT | `/admin/article-prompts/{id}` | 更新写作提示词（最低角色：管理）。可只传需要修改的字段，省略字段保持原值；发生实际变更时写更新审计；返回更新后的完整提示词 |
+| DELETE | `/admin/article-prompts/{id}` | 删除写作提示词（最低角色：管理）。不可恢复，写入删除审计（摘要含名称与 slug，不记录正文） |
+
+写作提示词不绑定分类、不做模板变量渲染、不做版本历史；普通创作 Agent 应按用户指定的 `slug` 精确读取并执行其中的步骤与模板。
+
+### 3.11 审计日志
+
+> 仅管理角色可访问（只读令牌 GET 也返回 403）；不开放 MCP 工具。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/audit-logs` | 分页查询审计日志：`page`、`page_size`（默认 20，最大 200）、`resource_type`（`feedback`/`article_prompt`/`audit`）、`action`（`create`/`update`/`delete`/`cleanup`）、`q`（摘要/操作者/凭据名）、`from`、`to`（`YYYY-MM-DD` 或 `YYYY-MM-DD HH:mm:ss`） |
+| POST | `/admin/audit-logs/cleanup` | 清理审计日志：`keep_days`（1-3650）与 `before`（截止时间，不能晚于当前）二选一，`dry_run`（true 仅预览匹配数量）；实际清理写入一条 `audit/cleanup` 审计记录，返回 `{ matched, deleted, cutoff, dry_run }` |
+
+审计自动清理：站点配置 `audit_log_retention_days` 默认 90，0 表示关闭自动清理，范围 0-3650；服务启动时执行一次并每 24 小时自动清理早于保留期的审计日志，自动清理写入 `actor_username=system` 的审计清理记录。
+
 ---
 
 ## 4. MCP 对接
@@ -203,7 +240,9 @@
 
 - **端点**：`POST {站点地址}/mcp`（HTTP JSON-RPC 2.0，无 SSE；GET 返回 405）。
 - **认证**：仅使用 `Authorization: Bearer <访问令牌>`（在管理后台「开发与对接 → 访问令牌」创建，支持设置过期时间、只读 / 管理角色、轮换与吊销）。
-- **角色过滤**：`tools/list` 会按当前令牌角色过滤——只读令牌仅返回 28 个只读工具，管理令牌返回全部 65 个工具；只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
+- **角色过滤**：`tools/list` 会按当前令牌角色过滤——只读令牌返回 34 个可用工具（28 个只读工具 + `get_overview`、`list_feedback`、`get_feedback`、写入但所有有效令牌可用的 `submit_feedback`、`list_article_prompts`、`get_article_prompt`），管理令牌返回全部 76 个工具；只读令牌调用未授权写入工具（如 `update_feedback`/`delete_feedback`）返回 JSON-RPC 错误 `-32003`。
+- **问题反馈闭环**：所有有效令牌可通过 `list_feedback`/`get_feedback` 查询安全视图（不含提交人、凭据、IP、User-Agent），提交前先用 `list_feedback` 查重，确认新问题后调用 `submit_feedback`（支持分类、优先级、字符长度校验、敏感值拦截、可选 `idempotency_key` 幂等重放）；管理角色可用 `update_feedback` 更新状态/处理备注、`delete_feedback` 删除；`get_overview` 提供平台版本、身份角色、资源数量、可用工具与反馈入口提示。`initialize.instructions` 包含推荐工作流、权限边界、工具目录刷新（无状态 HTTP 不发送 `tools/list_changed`）与问题反馈流程。
+- **返回与错误结构**：`tools/call` 成功返回 `content[0].text`（JSON 文本）与对象结果的 `structuredContent`；业务错误返回 `isError: true`、`structuredContent.error = {code, message, hint}`（`invalid_arguments`/`not_found`/`conflict`/`runtime_error` 等），普通工具错误会附加先 `list_feedback` 查重再 `submit_feedback` 的提示，反馈工具自身不递归提示。
 - **文章写作规范提示**：`initialize.instructions`、`create_article`、`update_article` 均提示创建/更新文章前先调用 `get_article_guidelines` 读取站点文章写作规范；该规范仅为默认参考，用户明确要求优先。
 - **协议版本**：支持 `2024-11-05`、`2025-03-26`、`2025-06-18`，服务端在 `initialize` 中协商返回。
 - **支持方法**：`initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`。
@@ -244,9 +283,9 @@ curl -X POST 'http://localhost:8000/mcp' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_articles","arguments":{"page":1,"page_size":10}}}'
 ```
 
-`tools/call` 成功返回 `result.content[0].text` 为工具结果的 JSON 字符串；工具业务错误返回 `isError: true` 与错误说明文本。`upload_image` 按当前图床配置上传图片并返回 `{ url, markdown, provider, path, filename }`。
+`tools/call` 成功返回 `result.content[0].text` 为工具结果的 JSON 字符串，并对对象结果附带 `result.structuredContent`；工具业务错误返回 `isError: true`、错误说明文本与 `result.structuredContent.error {code, message, hint}`。`upload_image` 按当前图床配置上传图片并返回 `{ url, markdown, provider, path, filename }`。
 
-### 4.2 工具列表（按资源分类，共 65 个：只读 28 / 写入 37，14 个分类）
+### 4.2 工具列表（按资源分类，共 76 个：只读 33 / 写入 43，16 个分类）
 
 能力清单按资源独立分类，每个工具在表格中展示名称、分类、用途、权限（只读/写入）与最低角色（只读/管理）：
 
@@ -276,7 +315,11 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 **图床（1）**：`upload_image`（将 Base64 图片上传到当前图床，返回直接 URL 与 Markdown 图片链接）。
 
-**系统与统计（4）**：`get_dashboard`、`get_stats_overview`、`markdown_preview`、`change_password`（校验 `current_password` 后修改管理员登录密码，新密码至少 8 个字符且不超过 72 字节、不能与当前密码相同；仅管理令牌可调用）。
+**写作提示词（5）**：`list_article_prompts`（所有有效令牌可读；分页摘要，不含正文，支持关键词/启用状态筛选）、`get_article_prompt`（所有有效令牌可读；按 `slug` 或 `id` 二选一获取完整 content，供创作 Agent 按指定提示词精确读取）、`create_article_prompt` / `update_article_prompt` / `delete_article_prompt`（仅管理角色可写，用于管理 Agent 维护提示词；写操作记录审计，更新省略字段保持原值）。
+
+**问题反馈（5，所有有效令牌可查询/提交，仅管理令牌可更新/删除）**：`list_feedback`（关键词、`tool_name`、分类、优先级、状态、`only_mine` 筛选与分页，返回 Agent 安全视图）、`get_feedback`（按 ID 返回安全视图并标记 `is_mine`）、`submit_feedback`（所有有效令牌可用；分类/优先级/标题/详情/建议校验，支持幂等键，禁止敏感值）、`update_feedback`（仅管理：更新状态与处理备注，省略字段保留原值）、`delete_feedback`（仅管理：删除并写审计）。
+
+**系统与统计（5）**：`get_overview`（推荐工作流第一步：平台版本、当前身份/角色与凭据、资源数量、当前凭据可用工具、工具目录刷新提示与问题反馈入口）、`get_dashboard`、`get_stats_overview`、`markdown_preview`、`change_password`（校验 `current_password` 后修改管理员登录密码，新密码至少 8 个字符且不超过 72 字节、不能与当前密码相同；仅管理令牌可调用）。
 
 各工具完整输入参数、权限与最低角色可在管理后台 `/admin/mcp-docs` 或 `GET /api/v1/admin/docs/mcp` 查看。管理后台能力清单会按分类侧栏过滤，并按「工具 / 分类 / 用途 / 权限 / 最低角色」展示。
 
@@ -296,8 +339,8 @@ curl -X POST 'http://localhost:8000/mcp' \
 
 - `info`：标题、版本与面向 Agent 的使用说明。
 - `servers`：站点完整地址（`IZONE_SITE_URL`）。
-- `tags`：按资源维度划分的分类（文章、分类、标签、专题、主题、便签、友链、个人外链、导航页面、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源，共 17 个）。
-- `paths`：64 个路径、101 个操作（`get/post/put/delete`），每个操作包含：
+- `tags`：按资源维度划分的分类（文章、分类、标签、专题、主题、便签、友链、个人外链、导航页面、模型进化史、关于页面、站点配置、图床、认证与访问令牌、访问统计与总览、文档与内容工具、订阅与静态资源、问题反馈、写作提示词、审计日志，共 20 个）。
+- `paths`：71 个路径、113 个操作（`get/post/put/delete`），每个操作包含：
   - `summary` / `description` / `operationId` / `tags`
   - `parameters`：查询参数与路径参数（类型、必填、默认值、枚举、说明）
   - `requestBody`：JSON 请求体或 `multipart/form-data` 上传表单的字段 Schema 与必填项说明
@@ -305,7 +348,7 @@ curl -X POST 'http://localhost:8000/mcp' \
   - `security`：公开接口为空数组；管理接口仅使用 `BearerToken`（`Authorization: Bearer <访问令牌>`）
   - `x-permission`（只读 / 写入）与 `x-min-role`（无需令牌 / 只读 / 管理），与人类文档能力清单的「权限」「最低角色」一致
 - `components.securitySchemes`：仅 `BearerToken` 一种访问令牌认证方案。
-- `components.schemas`：80 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`ArticleGuidelines`、`NavCategory`、`NavLink`、`NavCategoryWithLinks`、`NavigationResponse`、`EvolutionWork`（含 `slug`、`cover_image`、`description` 创作背景说明）、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`ChangePasswordRequest`、`APIToken`、`StatsOverview`、`WeekCompare`、`WeekCompareDay` 等）。
+- `components.schemas`：95 个数据与请求/响应 Schema，字段均带有中文说明、类型、枚举/可空标记与必填约束（如 `ArticleInput`、`AdminArticle`、`ArticleDetail`、`ArticleGuidelines`、`NavCategory`、`NavLink`、`NavCategoryWithLinks`、`NavigationResponse`、`EvolutionWork`（含 `slug`、`cover_image`、`description` 创作背景说明）、`ImageHostConfigView`、`UploadResponse`、`TokenCreateRequest`、`ChangePasswordRequest`、`APIToken`、`StatsOverview`、`WeekCompare`、`WeekCompareDay`、`Feedback`、`FeedbackAgent`、`FeedbackPage`、`FeedbackUpdateRequest`、`FeedbackBatchDeleteRequest`、`FeedbackBatchDeleteResponse`、`ArticlePrompt`、`ArticlePromptSummary`、`ArticlePromptPage`、`ArticlePromptInput`、`ArticlePromptUpdateRequest`、`AuditLog`、`AuditLogPage`、`AuditCleanupRequest`、`AuditCleanupResponse` 等）。
 
 ### 5.3 Agent 调用方式示例
 

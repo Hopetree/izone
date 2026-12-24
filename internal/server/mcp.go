@@ -23,15 +23,47 @@ const (
 
 var mcpSupportedProtocolVersions = []string{"2025-06-18", "2025-03-26", "2024-11-05"}
 
+const mcpInstructions = `izone 个人博客管理 MCP 服务（HTTP JSON-RPC 2.0，无状态，无 SSE，不发送 tools/list_changed 通知）。
+
+推荐工作流：
+1. 先调用 get_overview 查看平台版本、当前身份与角色、资源数量、当前凭据可用工具与问题反馈入口。
+2. 用对应的 list_* 工具获取资源 ID（分类/标签默认只含已发布文章使用的项；查看全量请传 with_counts:false），再用 get_* 读取详情。
+3. 执行写入或执行类工具前确认所需权限与参数来源；执行后用返回结果或 list_*/get_* 核对。
+4. 遇到工具问题按下方问题反馈闭环处理，不要重复提交已有反馈。
+
+权限与安全：
+- 访问令牌分只读（readonly）与管理（admin）角色；只读令牌仅可调用只读工具，以及所有有效令牌可用的 get_overview、list_feedback、get_feedback、submit_feedback；写入、处理和删除工具需要管理令牌。
+- 认证仅使用访问令牌 Authorization: Bearer <访问令牌> 或 X-API-Token；禁止在反馈或日志中填写访问令牌、密码、私钥等敏感值。
+- Agent 查询视图不返回提交人、凭据 ID、IP、客户端 User-Agent 等内部上下文。
+
+工具目录刷新：服务端无状态，不建立 MCP 会话、不推送 tools/list_changed；如客户端缓存了 tools/list，服务端升级后请重新调用 tools/list 或重连客户端。
+
+问题反馈闭环（所有有效令牌可用）：
+- 提交前必须先调用 list_feedback（可按 tool_name、query 查重）；已解决（resolved）或已忽略（ignored）的相似问题不要重复提交。
+- 确认是新问题后调用 submit_feedback：category 必填（description_mismatch 描述不符、param_ambiguity 参数歧义、error_unclear 错误信息不清、capability_missing 能力缺失、runtime_error 运行时报错、other 其他且需在 detail 说明）；priority 默认 medium（low 仅文案/示例/易用性且不影响正确调用、medium 容易误解或需额外试错但能完成、high 阻断任务/频繁失败或可能造成错误结果）；title ≤80、detail ≤2000、suggestion ≤1000 个字符；不要包含敏感值；可选 idempotency_key 用于重试幂等。
+- 普通工具失败时会提示先查重再提交反馈；使用 get_feedback 查看处理状态与 resolution_note；管理角色可用 update_feedback 更新状态/处理备注、delete_feedback 删除反馈。`
+
 type mcpTool struct {
-	Name          string                                            `json:"name"`
-	Title         string                                            `json:"title,omitempty"`
-	Description   string                                            `json:"description"`
-	InputSchema   map[string]any                                    `json:"inputSchema"`
-	Category      string                                            `json:"-"`
-	CategoryLabel string                                            `json:"-"`
-	ReadOnly      bool                                              `json:"-"`
-	Run           func(s *Server, args map[string]any) (any, error) `json:"-"`
+	Name           string                                                                  `json:"name"`
+	Title          string                                                                  `json:"title,omitempty"`
+	Description    string                                                                  `json:"description"`
+	InputSchema    map[string]any                                                          `json:"inputSchema"`
+	Category       string                                                                  `json:"-"`
+	CategoryLabel  string                                                                  `json:"-"`
+	ReadOnly       bool                                                                    `json:"-"`
+	AllowReadonly  bool                                                                    `json:"-"`
+	Annotations    map[string]any                                                          `json:"-"`
+	Run            func(s *Server, args map[string]any) (any, error)                       `json:"-"`
+	RunWithContext func(s *Server, args map[string]any, call *mcpCallContext) (any, error) `json:"-"`
+}
+
+type mcpCallContext struct {
+	Principal       *AuthPrincipal
+	ClientName      string
+	ClientVersion   string
+	UserAgent       string
+	ClientIP        string
+	PlatformVersion string
 }
 
 type mcpToolDoc struct {
@@ -51,9 +83,14 @@ type mcpCategoryDoc struct {
 }
 
 var (
-	mcpTools     = buildMCPTools()
-	mcpToolIndex = indexMCPTools(mcpTools)
+	mcpTools     []*mcpTool
+	mcpToolIndex map[string]*mcpTool
 )
+
+func init() {
+	mcpTools = buildMCPTools()
+	mcpToolIndex = indexMCPTools(mcpTools)
+}
 
 func indexMCPTools(tools []*mcpTool) map[string]*mcpTool {
 	out := make(map[string]*mcpTool, len(tools))
@@ -65,8 +102,9 @@ func indexMCPTools(tools []*mcpTool) map[string]*mcpTool {
 
 func mcpObjectSchema(props map[string]any, required ...string) map[string]any {
 	schema := map[string]any{
-		"type":       "object",
-		"properties": props,
+		"type":                 "object",
+		"properties":           props,
+		"additionalProperties": false,
 	}
 	if len(required) > 0 {
 		schema["required"] = required
@@ -96,6 +134,23 @@ func mcpIntArrayProp(desc string) map[string]any {
 		"description": desc,
 		"items":       map[string]any{"type": "integer"},
 	}
+}
+
+func mcpToolAllowed(principal *AuthPrincipal, tool *mcpTool) bool {
+	if principal == nil {
+		return false
+	}
+	if principal.IsAdmin() {
+		return true
+	}
+	return tool.ReadOnly || tool.AllowReadonly
+}
+
+func mcpToolAnnotations(tool *mcpTool) map[string]any {
+	if tool.Annotations != nil {
+		return tool.Annotations
+	}
+	return map[string]any{"readOnlyHint": tool.ReadOnly}
 }
 
 func buildMCPTools() []*mcpTool {
@@ -617,17 +672,18 @@ func buildMCPTools() []*mcpTool {
 		Name: "update_site_config", Title: "更新站点配置", Category: "site_config", CategoryLabel: "站点配置",
 		Description: "更新站点配置字段，只需传入需要修改的字段；计算字段（站点地址、建站天数等）会被忽略。",
 		InputSchema: mcpObjectSchema(map[string]any{
-			"site_logo_name":          mcpStringProp("站点名称"),
-			"site_base_title":         mcpStringProp("首页标题"),
-			"site_end_title":          mcpStringProp("标题后缀"),
-			"site_description":        mcpStringProp("站点描述"),
-			"site_keywords":           mcpStringProp("站点关键词"),
-			"site_create_date":        mcpStringProp("建站日期 YYYY-MM-DD"),
-			"site_github":             mcpStringProp("GitHub 地址"),
-			"site_icp_number":         mcpStringProp("ICP 备案号"),
-			"site_http_type":          mcpStringProp("站点协议：http 或 https"),
-			"site_article_guidelines": mcpStringProp("文章写作规范（Agent Prompt），供创建/更新文章前参考；属于公开配置，请勿写入密钥或内部敏感信息"),
-			"site_nav_enabled":        mcpBoolProp("是否启用前台导航页面，默认 true；关闭后菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
+			"site_logo_name":           mcpStringProp("站点名称"),
+			"site_base_title":          mcpStringProp("首页标题"),
+			"site_end_title":           mcpStringProp("标题后缀"),
+			"site_description":         mcpStringProp("站点描述"),
+			"site_keywords":            mcpStringProp("站点关键词"),
+			"site_create_date":         mcpStringProp("建站日期 YYYY-MM-DD"),
+			"site_github":              mcpStringProp("GitHub 地址"),
+			"site_icp_number":          mcpStringProp("ICP 备案号"),
+			"site_http_type":           mcpStringProp("站点协议：http 或 https"),
+			"site_article_guidelines":  mcpStringProp("文章写作规范（Agent Prompt），供创建/更新文章前参考；属于公开配置，请勿写入密钥或内部敏感信息"),
+			"site_nav_enabled":         mcpBoolProp("是否启用前台导航页面，默认 true；关闭后菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
+			"audit_log_retention_days": mcpIntProp("审计日志自动清理保留天数，默认 90，范围 0-3650；0 表示关闭自动清理（仍可管理后台手动清理）"),
 		}),
 		Run: mcpToolUpdateSiteConfig,
 	})
@@ -732,6 +788,136 @@ func buildMCPTools() []*mcpTool {
 			"id": mcpIntProp("作品记录 ID（必填）：后台管理记录主键，可从 list_evolution_works 返回的 id 获取；不是前台访问 slug"),
 		}, "id"),
 		Run: mcpToolDeleteEvolutionWork,
+	})
+	add(&mcpTool{
+		Name: "list_article_prompts", Title: "获取写作提示词列表", Category: "article_prompts", CategoryLabel: "写作提示词", ReadOnly: true,
+		Description: "分页查询文章创作提示词摘要，支持关键词与启用状态筛选。返回 items（id、name、slug、description、is_enabled、sort_order、created_at、updated_at，不含完整正文）、total、page、page_size、pages。典型场景：管理 Agent 浏览可维护的提示词；普通创作 Agent 已知具体提示词时可直接调用 get_article_prompt 按 slug 读取。下一步可调用 get_article_prompt（按 id 或 slug）获取完整 content。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"page":       mcpIntProp("页码，从 1 开始，默认 1"),
+			"page_size":  mcpIntProp("每页数量，默认 20，最大 200"),
+			"query":      mcpStringProp("关键词，匹配 name、slug 或 description"),
+			"is_enabled": mcpBoolProp("按启用状态筛选：true 仅启用，false 仅禁用；省略返回全部"),
+		}),
+		Annotations:    map[string]any{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+		RunWithContext: mcpToolListArticlePrompts,
+	})
+	add(&mcpTool{
+		Name: "get_article_prompt", Title: "获取写作提示词详情", Category: "article_prompts", CategoryLabel: "写作提示词", ReadOnly: true,
+		Description: "按 slug 或 id 读取一条具体文章创作提示词的完整内容，返回 name、slug、description、content、is_enabled、sort_order、created_at、updated_at。普通创作 Agent 应按用户指定的 slug 精确读取，然后严格按照 content 中的采集步骤、判断规则和输出模板创作文章；站点通用写作规范仍通过 get_article_guidelines 获取。参数 id 与 slug 必须且只能提供一个；提示词不存在时返回 not_found，可调用 list_article_prompts 核对。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id":   mcpIntProp("提示词 ID（正整数，来自 list_article_prompts；与 slug 二选一）"),
+			"slug": mcpStringProp("提示词 slug（稳定标识，普通 Agent 推荐传此参数；与 id 二选一）"),
+		}),
+		Annotations:    map[string]any{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+		RunWithContext: mcpToolGetArticlePrompt,
+	})
+	add(&mcpTool{
+		Name: "create_article_prompt", Title: "创建写作提示词", Category: "article_prompts", CategoryLabel: "写作提示词",
+		Description: "创建一条文章创作提示词（仅管理角色访问令牌可用）。name 必填（≤80 字符）、slug 必填且全局唯一（小写字母/数字/连字符，≤120 字符）、description 可选（≤500 字符，说明适用场景）、content 必填（≤100000 字符，包含采集步骤、判断规则、输出模板等完整自包含提示词）、is_enabled 可选默认 true、sort_order 可选默认 99。返回创建的完整提示词并写入创建审计。提交前建议先用 list_article_prompts 检查 slug 与名称避免重复。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"name":        mcpStringProp("提示词名称，必填，最长 80 个 Unicode 字符"),
+			"slug":        mcpStringProp("唯一 slug，必填，仅小写字母/数字/连字符，最长 120 字符，如 github-weekly"),
+			"description": mcpStringProp("用途与适用场景说明，可选，最长 500 个 Unicode 字符"),
+			"content":     mcpStringProp("完整创作提示词正文，必填，包含固定步骤、信息采集规则、输出模板等，最长 100000 个 Unicode 字符"),
+			"is_enabled":  mcpBoolProp("是否启用，默认 true；禁用后仍可由管理 Agent/后台读取维护"),
+			"sort_order":  mcpIntProp("排序值，默认 99，最小 0"),
+		}, "name", "slug", "content"),
+		Annotations:    map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+		RunWithContext: mcpToolCreateArticlePrompt,
+	})
+	add(&mcpTool{
+		Name: "update_article_prompt", Title: "更新写作提示词", Category: "article_prompts", CategoryLabel: "写作提示词",
+		Description: "按提示词 ID 更新文章创作提示词（仅管理角色访问令牌可用）。只需传入需要修改的字段，省略字段保持原值：name、slug、description、content、is_enabled、sort_order；slug 修改后保持全局唯一；未发生实际字段变化时不写更新审计，发生变更时记录变更项摘要并更新 updated_at。返回更新后的完整提示词。典型场景：管理 Agent 按用户要求维护已有提示词内容、模板或启停状态。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id":          mcpIntProp("提示词 ID（正整数，来自 list_article_prompts）"),
+			"name":        mcpStringProp("新名称，最长 80 个 Unicode 字符"),
+			"slug":        mcpStringProp("新 slug，仅小写字母/数字/连字符，全局唯一，最长 120 字符"),
+			"description": mcpStringProp("新用途说明，最长 500 个 Unicode 字符；可传空字符串清空"),
+			"content":     mcpStringProp("新提示词正文，最长 100000 个 Unicode 字符"),
+			"is_enabled":  mcpBoolProp("是否启用"),
+			"sort_order":  mcpIntProp("排序值，最小 0"),
+		}, "id"),
+		Annotations:    map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+		RunWithContext: mcpToolUpdateArticlePrompt,
+	})
+	add(&mcpTool{
+		Name: "delete_article_prompt", Title: "删除写作提示词", Category: "article_prompts", CategoryLabel: "写作提示词",
+		Description: "按提示词 ID 删除文章创作提示词（仅管理角色访问令牌可用）。删除不可恢复，写入删除审计摘要（含名称与 slug，不记录提示词正文）；删除后 get_article_prompt 按 id/slug 将返回 not_found。典型场景：管理 Agent 清理废弃提示词；可先调用 list_article_prompts 核对目标 ID。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id": mcpIntProp("提示词 ID（正整数，来自 list_article_prompts）"),
+		}, "id"),
+		Annotations:    map[string]any{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
+		RunWithContext: mcpToolDeleteArticlePrompt,
+	})
+	add(&mcpTool{
+		Name: "get_overview", Title: "获取平台概览", Category: "system", CategoryLabel: "系统与统计", ReadOnly: true,
+		Description:    "获取平台概览，作为推荐工作流第一步：返回平台版本、当前身份与令牌角色、资源数量统计、当前凭据可调用的工具列表、工具目录刷新说明与问题反馈入口提示。典型场景：开始任务前确认能力边界与下一步工具；返回内容可用于选择 list/get/执行工具，不修改任何数据。",
+		InputSchema:    mcpObjectSchema(map[string]any{}),
+		Annotations:    map[string]any{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+		RunWithContext: mcpToolGetOverview,
+	})
+
+	// ---------- agent feedback ----------
+	add(&mcpTool{
+		Name: "list_feedback", Title: "查询问题反馈", Category: "feedback", CategoryLabel: "问题反馈", ReadOnly: true,
+		Description: "查询 Agent 问题反馈列表（Agent 安全视图），支持按关键词、工具名、分类、优先级、状态与「仅看当前凭据提交」筛选并分页。返回 items、total、page、page_size、pages；每条包含 id、category、priority、tool_name、title、detail、suggestion、status、resolution_note、is_mine、created_at、updated_at，不返回提交人/凭据/IP/User-Agent 等内部上下文。提交新反馈前应先调用本工具按 tool_name 或 query 查重；已解决或已忽略的相似问题不要重复提交；需要详情可调用 get_feedback。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"page":      mcpIntProp("页码，从 1 开始，默认 1"),
+			"page_size": mcpIntProp("每页数量，默认 20，最大 200"),
+			"query":     mcpStringProp("关键词，匹配标题、详情、建议或工具名"),
+			"tool_name": mcpStringProp("涉及工具名精确筛选，如 list_articles、submit_feedback"),
+			"category":  map[string]any{"type": "string", "enum": store.FeedbackCategories, "description": "反馈分类筛选：description_mismatch=描述不符、param_ambiguity=参数歧义、error_unclear=错误信息不清、capability_missing=能力缺失、runtime_error=运行时报错、other=其他"},
+			"priority":  map[string]any{"type": "string", "enum": store.FeedbackPriorities, "description": "优先级筛选：low=低、medium=中、high=高"},
+			"status":    map[string]any{"type": "string", "enum": store.FeedbackStatuses, "description": "处理状态筛选：open=待处理、in_progress=处理中、resolved=已解决、ignored=已忽略"},
+			"only_mine": mcpBoolProp("仅返回当前访问令牌（凭据）提交的反馈，默认 false"),
+		}),
+		Annotations:    map[string]any{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+		RunWithContext: mcpToolListFeedback,
+	})
+	add(&mcpTool{
+		Name: "get_feedback", Title: "获取问题反馈详情", Category: "feedback", CategoryLabel: "问题反馈", ReadOnly: true,
+		Description: "按反馈 ID 获取 Agent 安全视图详情，内容字段同 list_feedback，并根据当前访问令牌标记 is_mine；不返回提交人/凭据/IP/User-Agent 等内部上下文。典型场景：查看某条反馈的处理状态与 resolution_note；下一步可调用 list_feedback 返回列表，或由管理角色调用 update_feedback 更新处理状态。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id": mcpIntProp("问题反馈 ID（正整数，来自 list_feedback 的 items[].id 或 submit_feedback 返回的 id）"),
+		}, "id"),
+		Annotations:    map[string]any{"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+		RunWithContext: mcpToolGetFeedback,
+	})
+	add(&mcpTool{
+		Name: "submit_feedback", Title: "提交问题反馈", Category: "feedback", CategoryLabel: "问题反馈",
+		Description: "向平台提交 Agent 问题反馈（所有有效访问令牌均可调用）。提交前必须先用 list_feedback 按 tool_name 或关键词查重，避免重复提交；已解决或已忽略的相似问题不要重复。category 分类必填：description_mismatch=描述不符（工具描述/guide 与实际行为不符）、param_ambiguity=参数歧义（参数名/类型/默认值/范围或说明有歧义）、error_unclear=错误信息不清（错误信息模糊或缺少下一步指引）、capability_missing=能力缺失（需要但平台未提供工具/参数能力）、runtime_error=运行时报错（执行报错/超时/数据异常）、other=其他（必须在 detail 写清说明）；priority 优先级可选：low=低（仅文案/示例/易用性优化且不影响正确调用）、medium=中（容易误解/需额外试错但能完成，默认）、high=高（阻断任务/频繁失败/可能造成错误结果）。返回 id、status、idempotent_replay 与 Agent 安全视图；下一步可调用 get_feedback 或 list_feedback 查看处理进度。禁止在内容中填写密码、访问令牌、私钥等敏感值。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"category":        map[string]any{"type": "string", "enum": store.FeedbackCategories, "description": "反馈分类（必填）：description_mismatch=描述不符、param_ambiguity=参数歧义、error_unclear=错误信息不清、capability_missing=能力缺失、runtime_error=运行时报错、other=其他（需在 detail 说明）"},
+			"priority":        map[string]any{"type": "string", "enum": store.FeedbackPriorities, "description": "优先级/严重度，默认 medium：low=仅文案/示例/易用性且不影响正确调用；medium=容易误解或需额外试错但能完成；high=阻断任务、频繁失败或可能造成错误结果"},
+			"tool_name":       mcpStringProp("涉及工具名，可来自 tools/list，最长 64 个字符；平台级反馈可留空"),
+			"title":           mcpStringProp("反馈标题，必填，最长 80 个字符（按 Unicode 字符数）"),
+			"detail":          mcpStringProp("问题详情，必填，最长 2000 个字符；分类为 other 时必须写清具体说明；不要包含密码、访问令牌、私钥等敏感值"),
+			"suggestion":      mcpStringProp("改进建议，可选，最长 1000 个字符"),
+			"idempotency_key": mcpStringProp("可选幂等键（最长 128 个字符）；同一访问令牌重复提交相同 key 返回第一次创建的反馈，idempotent_replay=true"),
+		}, "category", "title", "detail"),
+		Annotations:    map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+		AllowReadonly:  true,
+		RunWithContext: mcpToolSubmitFeedback,
+	})
+	add(&mcpTool{
+		Name: "update_feedback", Title: "更新问题反馈处理状态", Category: "feedback", CategoryLabel: "问题反馈",
+		Description: "按反馈 ID 更新处理状态或处理备注（仅管理角色访问令牌可用；只读令牌不可见且调用返回权限错误）。只需传要修改的字段，省略的字段保持原值：status 支持 open=待处理、in_progress=处理中、resolved=已解决、ignored=已忽略；resolution_note 为处理回复/备注（可传空字符串清空）。典型场景：开发者处理反馈后更新状态并写备注；返回 Agent 安全视图，不返回内部上下文。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id":              mcpIntProp("问题反馈 ID（正整数）"),
+			"status":          map[string]any{"type": "string", "enum": store.FeedbackStatuses, "description": "处理状态：open=待处理、in_progress=处理中、resolved=已解决、ignored=已忽略"},
+			"resolution_note": mcpStringProp("处理备注/回复，最长 2000 个字符；传空字符串可清空，省略则保留原值"),
+		}, "id"),
+		Annotations:    map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+		RunWithContext: mcpToolUpdateFeedback,
+	})
+	add(&mcpTool{
+		Name: "delete_feedback", Title: "删除问题反馈", Category: "feedback", CategoryLabel: "问题反馈",
+		Description: "按反馈 ID 删除问题反馈（仅管理角色访问令牌可用；只读令牌不可见且调用返回权限错误）。删除不可恢复，同时写入删除审计记录；典型场景：管理员清理无效或重复反馈。批量删除请使用管理后台问题反馈页或 REST 接口 /api/v1/admin/feedback/batch-delete。",
+		InputSchema: mcpObjectSchema(map[string]any{
+			"id": mcpIntProp("问题反馈 ID（正整数）"),
+		}, "id"),
+		Annotations:    map[string]any{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
+		RunWithContext: mcpToolDeleteFeedback,
 	})
 	return tools
 }
@@ -2119,6 +2305,13 @@ func mcpToolUpdateSiteConfig(s *Server, args map[string]any) (any, error) {
 	} else if ok {
 		stored["site_nav_enabled"] = v
 	}
+	if raw, ok := args["audit_log_retention_days"]; ok {
+		days, err := parseAuditRetentionDays(raw)
+		if err != nil {
+			return nil, newMCPToolError("invalid_arguments", err.Error(), "audit_log_retention_days 必须为 0-3650 的整数，默认 90，0 表示关闭自动清理")
+		}
+		stored["audit_log_retention_days"] = days
+	}
 	if err := s.store.SaveSiteConfig(stored); err != nil {
 		return nil, err
 	}
@@ -2422,9 +2615,10 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 			},
 			"serverInfo": map[string]any{
 				"name":    mcpServerName,
+				"title":   "izone 个人博客管理 MCP 服务",
 				"version": mcpServerVersion,
 			},
-			"instructions": "izone 个人博客管理 MCP 服务：提供文章、分类、标签、专题、主题、便签、友链、外链、关于页面、站点配置、统计查询、Markdown 预览与图片上传等工具。创建或更新文章前请先调用 get_article_guidelines 读取站点文章写作规范（参考建议；用户明确要求优先覆盖）。工具列表与调用权限会按访问令牌角色过滤：只读令牌仅可查询，管理令牌可执行写入操作。",
+			"instructions": mcpInstructions,
 		}
 		writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, result))
 	case "ping":
@@ -2432,7 +2626,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	case "tools/list":
 		tools := make([]map[string]any, 0, len(mcpTools))
 		for _, tool := range mcpTools {
-			if !principal.IsAdmin() && !tool.ReadOnly {
+			if !mcpToolAllowed(principal, tool) {
 				continue
 			}
 			item := map[string]any{
@@ -2440,7 +2634,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 				"title":       tool.Title,
 				"description": tool.Description,
 				"inputSchema": tool.InputSchema,
-				"annotations": map[string]any{"readOnlyHint": tool.ReadOnly},
+				"annotations": mcpToolAnnotations(tool),
 			}
 			tools = append(tools, item)
 		}
@@ -2461,18 +2655,32 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusOK, mcpRPCErrorResponse(req.ID, -32602, "未知工具："+params.Name))
 			return
 		}
-		if !principal.IsAdmin() && !tool.ReadOnly {
-			writeJSON(w, http.StatusOK, mcpRPCErrorResponse(req.ID, -32003, "权限不足：只读访问令牌无权调用写入工具 "+params.Name))
+		if !mcpToolAllowed(principal, tool) {
+			writeJSON(w, http.StatusOK, mcpRPCErrorResponse(req.ID, -32003, "权限不足：当前访问令牌无权调用工具 "+params.Name))
 			return
 		}
 		if params.Arguments == nil {
 			params.Arguments = map[string]any{}
 		}
-		result, err := tool.Run(s, params.Arguments)
+		var result any
+		var err error
+		if tool.RunWithContext != nil {
+			result, err = tool.RunWithContext(s, params.Arguments, callContextFromRequest(principal, r))
+		} else if tool.Run != nil {
+			result, err = tool.Run(s, params.Arguments)
+		} else {
+			err = errors.New("工具未实现")
+		}
 		if err != nil {
+			structured := buildMCPToolError(tool, err)
+			text := structured.Message
+			if structured.Hint != "" {
+				text += "\n提示：" + structured.Hint
+			}
 			writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, map[string]any{
-				"content": []map[string]any{{"type": "text", "text": err.Error()}},
-				"isError": true,
+				"content":           []map[string]any{{"type": "text", "text": text}},
+				"isError":           true,
+				"structuredContent": map[string]any{"error": structured},
 			}))
 			return
 		}
@@ -2481,13 +2689,23 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, map[string]any{
 				"content": []map[string]any{{"type": "text", "text": "结果序列化失败：" + err.Error()}},
 				"isError": true,
+				"structuredContent": map[string]any{"error": map[string]any{
+					"code": "runtime_error", "message": "结果序列化失败",
+				}},
 			}))
 			return
 		}
-		writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, map[string]any{
+		response := map[string]any{
 			"content": []map[string]any{{"type": "text", "text": string(payload)}},
 			"isError": false,
-		}))
+		}
+		var structured any
+		if json.Unmarshal(payload, &structured) == nil {
+			if obj, ok := structured.(map[string]any); ok {
+				response["structuredContent"] = obj
+			}
+		}
+		writeJSON(w, http.StatusOK, mcpRPCResultResponse(req.ID, response))
 	default:
 		writeJSON(w, http.StatusOK, mcpRPCErrorResponse(req.ID, -32601, "不支持的方法："+req.Method))
 	}

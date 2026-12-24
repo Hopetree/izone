@@ -260,6 +260,54 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 			},
 		},
 		{
+			Key: "article_prompts", Name: "写作提示词", Description: "文章创作提示词的后台查询、创建、更新与删除；供管理 Agent 与创作 Agent 通过 MCP 复用。",
+			Endpoints: []apiEndpointDoc{
+				docEndpoint("GET", "/admin/article-prompts", "获取写作提示词列表", adminAuth, "分页查询写作提示词摘要（不含完整正文），支持关键词与启用状态筛选。",
+					apiParam("page", "integer", "页码，从 1 开始，默认 1", false),
+					apiParam("page_size", "integer", "每页数量，默认 20，最大 200", false),
+					apiParam("q", "string", "关键词（匹配名称、slug 或描述）", false),
+					apiParam("is_enabled", "string", "启用状态筛选：true/false（或 1/0）；省略返回全部", false),
+				),
+				docEndpoint("POST", "/admin/article-prompts", "创建写作提示词", adminAuth, "请求体字段：name（≤80 字符，必填）、slug（唯一，小写字母/数字/连字符，≤120，必填）、description（≤500）、content（≤100000，必填）、is_enabled（默认 true）、sort_order（默认 99）。返回创建的完整提示词并写入创建审计。"),
+				docEndpoint("GET", "/admin/article-prompts/{id}", "获取写作提示词详情", adminAuth, "按提示词 ID 返回完整内容，含 content、is_enabled、排序与时间。"),
+				docEndpoint("PUT", "/admin/article-prompts/{id}", "更新写作提示词", adminAuth, "按 ID 更新，可只传需要修改的字段（name、slug、description、content、is_enabled、sort_order），省略字段保持原值；发生变更时写入更新审计。返回更新后的完整提示词。"),
+				docEndpoint("DELETE", "/admin/article-prompts/{id}", "删除写作提示词", adminAuth, "按 ID 删除，不可恢复并写入删除审计（摘要含名称与 slug，不记录正文）。"),
+			},
+		},
+		{
+			Key: "audit_logs", Name: "审计日志", Description: "管理后台操作审计查询与手动清理，仅管理角色可用；自动清理按站点配置 audit_log_retention_days 每日执行。",
+			Endpoints: []apiEndpointDoc{
+				docEndpoint("GET", "/admin/audit-logs", "获取审计日志列表", adminAuth, "分页查询管理操作审计（问题反馈、写作提示词、审计清理），支持资源类型、动作、关键词与时间范围筛选。",
+					apiParam("page", "integer", "页码，从 1 开始，默认 1", false),
+					apiParam("page_size", "integer", "每页数量，默认 20，最大 200", false),
+					apiParam("resource_type", "string", "资源类型：feedback、article_prompt、audit", false),
+					apiParam("action", "string", "动作：create、update、delete、cleanup", false),
+					apiParam("q", "string", "关键词（摘要、操作者用户名或凭据名称）", false),
+					apiParam("from", "string", "开始时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false),
+					apiParam("to", "string", "结束时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false),
+				),
+				docEndpoint("POST", "/admin/audit-logs/cleanup", "清理审计日志", adminAuth, "请求体字段：keep_days（1-3650，与 before 二选一）或 before（YYYY-MM-DD / YYYY-MM-DD HH:mm:ss，不能晚于当前时间）、dry_run（true 仅预览匹配数量）。清理截止时间之前的日志；实际删除时写入一条审计清理记录（摘要含截止时间与删除条数），返回 matched、deleted、cutoff、dry_run。"),
+			},
+		},
+		{
+			Key: "feedback", Name: "问题反馈", Description: "Agent 问题反馈后台查询、处理状态更新、单条/批量删除与审计记录。",
+			Endpoints: []apiEndpointDoc{
+				docEndpoint("GET", "/admin/feedback", "获取问题反馈列表", adminAuth, "分页查询全部 Agent 问题反馈（管理端完整视图，含提交人、角色、凭据名称/前缀/角色、客户端、IP、平台版本等上下文），支持关键词、工具名、分类、优先级、状态筛选。",
+					apiParam("page", "integer", "页码，从 1 开始，默认 1", false),
+					apiParam("page_size", "integer", "每页数量，默认 20，最大 200", false),
+					apiParam("q", "string", "关键词（标题、详情、建议或工具名）", false),
+					apiParam("tool_name", "string", "涉及工具名精确筛选", false),
+					apiParam("category", "string", "分类：description_mismatch、param_ambiguity、error_unclear、capability_missing、runtime_error、other", false),
+					apiParam("priority", "string", "优先级：low、medium、high", false),
+					apiParam("status", "string", "状态：open、in_progress、resolved、ignored", false),
+				),
+				docEndpoint("GET", "/admin/feedback/{id}", "获取问题反馈详情", adminAuth, "按反馈 ID 返回管理端完整视图（含提交上下文与处理状态/备注）。"),
+				docEndpoint("PUT", "/admin/feedback/{id}", "更新问题反馈处理状态", adminAuth, "请求体字段：status（open/in_progress/resolved/ignored）、resolution_note（≤2000 字符，可传空字符串清空）；省略字段保持原值，更新写入审计。"),
+				docEndpoint("DELETE", "/admin/feedback/{id}", "删除问题反馈", adminAuth, "按反馈 ID 删除，不可恢复并写入删除审计。"),
+				docEndpoint("POST", "/admin/feedback/batch-delete", "批量删除问题反馈", adminAuth, "请求体字段：ids（正整数数组，服务端去重，去重后单次最多 100 条）；逐条删除并写入删除审计，返回 deleted、deleted_ids 与 missing_ids。"),
+			},
+		},
+		{
 			Key: "docs_tools", Name: "文档与内容工具", Description: "接口文档、MCP 文档元数据与 Markdown 渲染预览。",
 			Endpoints: []apiEndpointDoc{
 				docEndpoint("GET", "/admin/docs/api", "获取接口文档数据", adminAuth, "返回本文档页使用的接口分类与端点列表元数据。"),
@@ -287,6 +335,13 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 				ep.Permission = "只读"
 				ep.MinRole = "只读"
 			case strings.HasPrefix(ep.Path, "/admin/tokens"), strings.HasPrefix(ep.Path, "/admin/image-host"):
+				if ep.Method == http.MethodGet {
+					ep.Permission = "只读"
+				} else {
+					ep.Permission = "写入"
+				}
+				ep.MinRole = "管理"
+			case strings.HasPrefix(ep.Path, "/admin/feedback"), strings.HasPrefix(ep.Path, "/admin/audit-logs"):
 				if ep.Method == http.MethodGet {
 					ep.Permission = "只读"
 				} else {
@@ -342,6 +397,8 @@ func (s *Server) buildMCPDocs() mcpDocsResponse {
 		{"about", "关于页面"},
 		{"site_config", "站点配置"},
 		{"image_host", "图床"},
+		{"article_prompts", "写作提示词"},
+		{"feedback", "问题反馈"},
 		{"system", "系统与统计"},
 	}
 	categories := make([]mcpCategoryDoc, 0, len(categoryOrder))
@@ -359,7 +416,12 @@ func (s *Server) buildMCPDocs() mcpDocsResponse {
 			}
 			permission, minRole := "只读", "只读"
 			if !tool.ReadOnly {
-				permission, minRole = "写入", "管理"
+				permission = "写入"
+				if tool.AllowReadonly {
+					minRole = "只读"
+				} else {
+					minRole = "管理"
+				}
 			}
 			doc.Tools = append(doc.Tools, mcpToolDoc{
 				Name: tool.Name, Title: tool.Title, Description: tool.Description,

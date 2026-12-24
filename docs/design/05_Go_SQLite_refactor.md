@@ -19,7 +19,7 @@
 - 文章/分类/标签、专题 → 主题 → 文章层级、归档、搜索、标签云、关于、友链展示与在线申请、便签笔记、个人外链、导航菜单。
 - 模型进化史：作品元数据、首屏封面与单文件 HTML 作品存储于数据库 `evolution_works` 表并由后台上传维护，作品使用独立 `slug` 访问（`/evolution/<slug>/`），Go 提供沙箱化访问，前台展示首屏封面卡片并支持按输出平台/模型筛选。
 - RSS `/feed/`、Sitemap `/sitemap.xml`、robots、媒体文件服务。
-- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，65 个工具）；管理后台提供接口文档与 MCP 对接文档页，文档仅展示访问令牌认证。
+- REST API `/api/v1`（公开 + 管理）与 MCP `/mcp`（HTTP JSON-RPC 2.0，76 个工具）；管理后台提供接口文档、MCP 对接、写作提示词、问题反馈与审计日志管理页，文档仅展示访问令牌认证。
 
 已移除：
 - 评论、用户注册/OAuth/通知、在线工具、导航网站、简历、流程图、端口大全、脚本分享、FeedHub/RSSHub、运动看板、时间线、打赏、项目页、文章关键词、首页轮播图、专题状态字段、独立管理台 `/console/`、死链页面、百度推送、友链自动巡检。
@@ -157,6 +157,20 @@
    - 前台「博客空间」统计卡片移除「便签」统计，改为「文章 / 专题 / 分类 / 标签」四项，顺序固定为先分类后标签。
    - 后端 `GET /api/v1/site/sidebar` 返回的 `SiteStats` 字段由 `article/subject/tag/note` 调整为 `article/subject/category/tag`，分类数与标签数取自全部分类与标签；OpenAPI `SiteStats` Schema 同步更新（必填字段 `article/subject/category/tag`）。
    - 同步更新 PRD 中侧边栏统计说明与前端状态默认值。
+
+33. **Agent 问题反馈闭环（MCP + 管理后台 + 审计）**：
+   - 新增迁移 `018_agent_feedback.sql`：`agent_feedback`（分类/优先级/涉及工具/标题/详情/建议/状态/处理备注、提交用户与角色、令牌名称/前缀/角色、客户端/User-Agent/IP/平台版本快照、可选幂等键、时间戳）与 `audit_logs`（资源类型/ID、动作、可读摘要、操作者/凭据快照、时间）。
+   - MCP 新增 `feedback` 分类 5 个工具（`list_feedback`/`get_feedback`/`submit_feedback`/`update_feedback`/`delete_feedback`）与系统分类概览工具 `get_overview`，工具总数 65 → 71（只读 31 / 写入 40，15 个分类）；`submit_feedback` 为写入工具但放行只读令牌（`AllowReadonly`），查询/提交所有有效令牌可用，更新状态/处理备注与删除仅管理角色可用。Agent 查询返回安全视图（隐藏提交人/凭据/IP/User-Agent，仅保留 `is_mine` 与时间）；提交支持固定分类与优先级枚举、Unicode 字符长度校验、敏感值拦截与可选 `idempotency_key` 幂等重放。
+   - MCP 协议增强：`initialize.instructions` 增加推荐工作流、权限边界、工具目录刷新说明与反馈闭环/分类/优先级定义；`tools/list` 返回显式四类 annotations 与新工具 Schema（`additionalProperties: false`）；`tools/call` 成功返回文本 + `structuredContent`，失败返回 `structuredContent.error {code,message,hint}`，普通工具错误自动附加先 `list_feedback` 查重再 `submit_feedback` 的提示（反馈工具自身不递归）。
+   - 管理后台新增「开发与对接 → 问题反馈」`/admin/feedback` 页面：支持关键词/分类/优先级/状态筛选与服务端分页、详情查看（含提交用户、令牌、客户端、IP、平台版本、User-Agent 等上下文）、状态与处理备注更新、单条删除与勾选批量删除（二次确认不可恢复、服务端去重并限制单次 100 条、删除逐条审计、清空选中并刷新）。
+   - REST 新增 `GET /api/v1/admin/feedback`、`GET/PUT/DELETE /api/v1/admin/feedback/{id}`、`POST /api/v1/admin/feedback/batch-delete`（均要求管理角色并写审计）；文档同步：REST 端点 101 → 106（18 个分类），OpenAPI 64 → 67 个路径 / 101 → 106 个操作 / 80 → 86 个 Schema，MCP 文档 65 → 71 工具 / 14 → 15 个分类。
+
+34. **写作提示词管理与审计日志闭环**：
+   - 新增迁移 `019_article_prompts_and_audit.sql`：`article_prompts` 表（name、唯一 slug、description、完整 content、is_enabled、sort_order、created_at、updated_at；不绑定分类）与 `audit_logs` 查询索引。
+   - MCP 新增 `article_prompts` 分类 5 个工具（`list_article_prompts`、`get_article_prompt` 按 `id`/`slug` 读取完整正文、`create_article_prompt`、`update_article_prompt`、`delete_article_prompt`）：所有有效令牌可读，仅管理角色可增删改，写操作记录审计；管理后台新增「开发与对接 → 写作提示词」`/admin/article-prompts` 管理与 5 个 REST 端点。MCP 工具总数 71 → 76（只读 33 / 写入 43，16 个分类，只读令牌可见 34 个）。
+   - 新增后台「开发与对接 → 审计日志」`/admin/audit-logs` 与 `GET /api/v1/admin/audit-logs`、`POST /api/v1/admin/audit-logs/cleanup`：仅管理角色可用，支持资源类型/动作/关键词/时间范围筛选分页；支持按保留天数或截止日期清理、`dry_run` 预览匹配数量、二次确认、实际清理写入 `audit/cleanup` 审计记录。
+   - 站点配置新增 `audit_log_retention_days`（默认 90，0 关闭自动清理，范围 0-3650，支持 REST 与 MCP `update_site_config`）：服务启动时自动清理一次并每 24 小时执行，关闭服务时停止后台清理协程；管理后台站点配置页可编辑。
+   - 同步文档与 OpenAPI：REST 端点 106 → 113（20 个分类），OpenAPI 67 → 71 个路径 / 106 → 113 个操作 / 86 → 95 个 Schema。
 
 ## 4. 后续可选事项
 

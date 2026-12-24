@@ -33,6 +33,8 @@
 | `015_clear_legacy_media_defaults.sql` | 清理文章/专题/友链中旧 Django 默认封面与 Logo 路径（改为空字符串，由前端 CSS 占位展示） |
 | `016_brand_logo_friend_link.sql` | 将本站 TendCode 友链 Logo 从旧图片更新为 `/static/blog/img/brand-logo.png` |
 | `017_navigation.sql` | 新增导航页面分类表 `nav_categories` 与站点表 `nav_links`（分类与站点都支持排序、显隐；站点支持常用推荐、图标、简介与分类外键约束） |
+| `018_agent_feedback.sql` | 新增 Agent 问题反馈表 `agent_feedback`（分类/优先级/工具/标题/详情/建议/状态/处理备注、提交人与凭据/客户端/IP/平台版本快照、可选幂等键及索引）与通用审计表 `audit_logs`（反馈状态更新/删除逐条记录，不保存敏感值） |
+| `019_article_prompts_and_audit.sql` | 新增写作提示词表 `article_prompts`（名称、唯一 slug、描述、完整正文、启用状态、排序、时间）及索引；为 `audit_logs` 增加 `(resource_type, created_at)` 与 `(action, created_at)` 查询索引 |
 
 ---
 
@@ -50,6 +52,8 @@ nav_categories (1) ──< nav_links (category_id, ON DELETE RESTRICT)
 独立统计表：page_daily_views、daily_visitors、visit_hourly
 单例表：about_blog、site_config、image_host_config
 独立配置：friend_links、menu_links、nav_categories、nav_links、notes、evolution_works
+Agent 反馈：agent_feedback（独立表）；audit_logs（资源类型 + 资源 ID，保留已删除反馈/提示词的删除审计）
+写作提示词：article_prompts（slug 唯一，不绑定分类）
 全文检索：articles_fts（虚表，content='articles'）
 ```
 
@@ -290,6 +294,60 @@ CREATE VIRTUAL TABLE articles_fts USING fts5(
 | updated_at | TEXT | NOT NULL | 更新时间 |
 
 索引：`idx_nav_links_category(category_id, sort_order, id)`、`idx_nav_links_show(is_show, is_pinned)`。公开接口 `GET /api/v1/navigation` 仅返回启用分类及其启用站点，并跳过没有启用站点的分类。
+
+### 3.20 `agent_feedback` Agent 问题反馈
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 反馈 ID（返回给 Agent 与管理端） |
+| category | TEXT | NOT NULL CHECK | 分类：`description_mismatch` 描述不符、`param_ambiguity` 参数歧义、`error_unclear` 错误信息不清、`capability_missing` 能力缺失、`runtime_error` 运行时报错、`other` 其他（需在 `detail` 说明） |
+| priority | TEXT | NOT NULL DEFAULT 'medium' CHECK | 优先级/严重度：`low` 低、`medium` 中、`high` 高 |
+| tool_name | TEXT | NOT NULL DEFAULT '' | 涉及工具名（平台级反馈可为空） |
+| title | TEXT | NOT NULL | 问题标题（≤80 个 Unicode 字符） |
+| detail | TEXT | NOT NULL | 问题详情（≤2000 个 Unicode 字符） |
+| suggestion | TEXT | NOT NULL DEFAULT '' | 改进建议（≤1000 个 Unicode 字符） |
+| status | TEXT | NOT NULL DEFAULT 'open' CHECK | 处理状态：`open` 待处理、`in_progress` 处理中、`resolved` 已解决、`ignored` 已忽略 |
+| resolution_note | TEXT | NOT NULL DEFAULT '' | 处理备注/回复（≤2000 个 Unicode 字符） |
+| submitter_user_id / submitter_username / submitter_role | INTEGER / TEXT | NOT NULL | 提交时的用户与角色快照 |
+| token_id / token_name / token_prefix / token_role | INTEGER / TEXT | NOT NULL | 提交凭据快照（非令牌调用为 0/空） |
+| client_name / client_version / client_user_agent | TEXT | NOT NULL DEFAULT '' | 客户端快照（来自请求头/User-Agent；Agent 查询视图不返回） |
+| client_ip | TEXT | NOT NULL DEFAULT '' | 请求 IP 快照（支持反向代理头，仅管理端可见） |
+| platform_version | TEXT | NOT NULL DEFAULT '' | 提交时平台版本快照 |
+| idempotency_key | TEXT | NOT NULL DEFAULT '' | 可选幂等键；同一 `token_id` 下非空值唯一（部分唯一索引 `idx_agent_feedback_idempotency`） |
+| created_at / updated_at | TEXT | NOT NULL | 创建/更新时间（Asia/Shanghai） |
+
+索引：`idx_agent_feedback_filters(status, category, priority, created_at)`、`idx_agent_feedback_tool(tool_name)`；内容校验在 `internal/store/feedback.go` 按 Unicode 字符数执行，并拦截访问令牌/私钥等明显敏感值。Agent 查询在应用层生成安全视图（仅含问题内容、状态、处理备注、`is_mine` 与时间），管理端返回完整上下文。
+
+### 3.21 `audit_logs` 通用业务审计
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 审计 ID |
+| resource_type | TEXT | NOT NULL | 资源类型；当前问题反馈使用 `feedback` |
+| resource_id | INTEGER | NOT NULL | 资源 ID（反馈删除后审计仍保留） |
+| action | TEXT | NOT NULL | 动作：`update`（处理状态/备注更新）、`delete`（单条或批量删除） |
+| summary | TEXT | NOT NULL DEFAULT '' | 可读摘要（分类/原状态/优先级/涉及工具等，不写入反馈详情或敏感值） |
+| actor_user_id / actor_username / actor_role | INTEGER / TEXT | NOT NULL | 操作者快照 |
+| token_id / token_name / token_prefix | INTEGER / TEXT | NOT NULL | 操作凭据快照（后台 Cookie 会话为 0/空） |
+| created_at | TEXT | NOT NULL | 审计时间 |
+
+索引：`idx_audit_logs_resource(resource_type, resource_id)`、`idx_audit_logs_created_at(created_at)`。批量删除按每条被删反馈写入独立删除审计；状态更新在事务内写入审计并返回更新后的反馈。
+
+### 3.22 `article_prompts` 写作提示词
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK AUTOINCREMENT | 提示词 ID |
+| name | TEXT | NOT NULL | 提示词名称，≤80 个 Unicode 字符 |
+| slug | TEXT | NOT NULL UNIQUE | Agent 精确读取标识，仅小写字母/数字/连字符，≤120 字符 |
+| description | TEXT | NOT NULL DEFAULT '' | 用途与适用场景说明，≤500 个 Unicode 字符 |
+| content | TEXT | NOT NULL | 完整自包含创作提示词正文，≤100000 个 Unicode 字符 |
+| is_enabled | INTEGER | NOT NULL DEFAULT 1 | 是否启用 |
+| sort_order | INTEGER | NOT NULL DEFAULT 99 | 排序值，越小越靠前 |
+| created_at | TEXT | NOT NULL | 创建时间 |
+| updated_at | TEXT | NOT NULL | 更新时间 |
+
+索引：`idx_article_prompts_enabled_sort(is_enabled, sort_order, id)`。不绑定分类；创建/更新/删除写入 `audit_logs`（resource_type=`article_prompt`，摘要记录名称、slug 与变更字段，不记录提示词正文）。
 
 ---
 

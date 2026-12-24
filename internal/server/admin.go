@@ -955,6 +955,14 @@ func (s *Server) handleAdminUpdateSiteConfig(w http.ResponseWriter, r *http.Requ
 		delete(data, computed)
 		delete(stored, computed)
 	}
+	if raw, ok := data["audit_log_retention_days"]; ok {
+		days, err := parseAuditRetentionDays(raw)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		data["audit_log_retention_days"] = days
+	}
 	for k, v := range data {
 		stored[k] = v
 	}

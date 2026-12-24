@@ -24,6 +24,9 @@ import {
   CloudUploadOutlined,
   LockOutlined,
   CompassOutlined,
+  CommentOutlined,
+  FormOutlined,
+  AuditOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -84,6 +87,9 @@ const menuRoutes = [
       { path: '/tokens', name: '访问令牌', icon: <KeyOutlined /> },
       { path: '/api-docs', name: '接口文档', icon: <CodeOutlined /> },
       { path: '/mcp-docs', name: 'MCP 对接', icon: <DeploymentUnitOutlined /> },
+      { path: '/article-prompts', name: '写作提示词', icon: <FormOutlined /> },
+      { path: '/feedback', name: '问题反馈', icon: <CommentOutlined /> },
+      { path: '/audit-logs', name: '审计日志', icon: <AuditOutlined /> },
     ],
   },
   { path: '/password', name: '修改密码', icon: <LockOutlined /> },

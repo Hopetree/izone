@@ -4,7 +4,11 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/Hopetree/izone/internal/store"
 )
+
+const appVersion = "3.4.0-beta.2"
 
 // ---------- schema helpers ----------
 
@@ -394,21 +398,22 @@ func oaSchemas() map[string]any {
 	}, "article", "subject", "category", "tag"))
 
 	set("SiteConfig", oaObj("站点配置（合并默认值与计算字段）", map[string]any{
-		"site_logo_name":          oaStr("站点名称"),
-		"site_base_title":         oaStr("首页标题"),
-		"site_end_title":          oaStr("标题后缀"),
-		"site_description":        oaStr("站点描述"),
-		"site_keywords":           oaStr("站点关键词"),
-		"site_create_date":        oaStr("建站日期 YYYY-MM-DD"),
-		"site_github":             oaStr("GitHub 地址"),
-		"site_icp_number":         oaStr("ICP 备案号"),
-		"site_http_type":          oaStr("站点协议 http 或 https"),
-		"site_article_guidelines": oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；仅在用户未明确提出要求时作为默认基础规范，用户明确要求优先"),
-		"site_nav_enabled":        oaBool("是否启用前台导航页面（默认 true）：关闭后前台菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
-		"site_create_date_info":   oaStr("建站天数描述（只读计算字段）"),
-		"site_create_year":        oaInt("建站年份（只读计算字段）"),
-		"this_year":               oaInt("当前年份（只读计算字段）"),
-		"site_url":                oaStr("站点完整地址（只读计算字段）"),
+		"site_logo_name":           oaStr("站点名称"),
+		"site_base_title":          oaStr("首页标题"),
+		"site_end_title":           oaStr("标题后缀"),
+		"site_description":         oaStr("站点描述"),
+		"site_keywords":            oaStr("站点关键词"),
+		"site_create_date":         oaStr("建站日期 YYYY-MM-DD"),
+		"site_github":              oaStr("GitHub 地址"),
+		"site_icp_number":          oaStr("ICP 备案号"),
+		"site_http_type":           oaStr("站点协议 http 或 https"),
+		"site_article_guidelines":  oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；仅在用户未明确提出要求时作为默认基础规范，用户明确要求优先"),
+		"site_nav_enabled":         oaBool("是否启用前台导航页面（默认 true）：关闭后前台菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
+		"audit_log_retention_days": oaInt("审计日志自动清理保留天数，默认 90；0 表示关闭自动清理（仍可手动清理）"),
+		"site_create_date_info":    oaStr("建站天数描述（只读计算字段）"),
+		"site_create_year":         oaInt("建站年份（只读计算字段）"),
+		"this_year":                oaInt("当前年份（只读计算字段）"),
+		"site_url":                 oaStr("站点完整地址（只读计算字段）"),
 	}))
 	set("ArticleGuidelines", oaObj("站点文章写作规范（Agent Prompt）及说明", map[string]any{
 		"site_article_guidelines": oaStr("站点文章写作规范 Markdown（Agent Prompt）；作为创建/更新文章前的默认参考规范"),
@@ -491,6 +496,60 @@ func oaSchemas() map[string]any {
 		"notes":      oaInt("便签数量"),
 		"friends":    oaInt("友链数量"),
 	}, "articles", "drafts", "categories", "tags", "subjects", "notes", "friends"))
+
+	set("Feedback", oaObj("Agent 问题反馈（管理端完整视图，含提交上下文）", map[string]any{
+		"id":                 oaInt("反馈 ID"),
+		"category":           map[string]any{"type": "string", "enum": store.FeedbackCategories, "description": "分类：description_mismatch 描述不符、param_ambiguity 参数歧义、error_unclear 错误信息不清、capability_missing 能力缺失、runtime_error 运行时报错、other 其他"},
+		"priority":           map[string]any{"type": "string", "enum": store.FeedbackPriorities, "description": "优先级/严重度：low 低、medium 中、high 高"},
+		"tool_name":          oaStr("涉及工具名，平台级反馈可为空"),
+		"title":              oaStr("反馈标题，最长 80 个字符"),
+		"detail":             oaStr("问题详情，最长 2000 个字符"),
+		"suggestion":         oaStr("改进建议，最长 1000 个字符"),
+		"status":             map[string]any{"type": "string", "enum": store.FeedbackStatuses, "description": "处理状态：open 待处理、in_progress 处理中、resolved 已解决、ignored 已忽略"},
+		"resolution_note":    oaStr("处理备注/回复，最长 2000 个字符"),
+		"submitter_user_id":  oaInt("提交人用户 ID 快照"),
+		"submitter_username": oaStr("提交人用户名快照"),
+		"submitter_role":     oaStr("提交时的角色快照"),
+		"token_id":           oaInt("提交令牌 ID 快照（非令牌调用为 0）"),
+		"token_name":         oaStr("提交令牌名称快照"),
+		"token_prefix":       oaStr("提交令牌前缀快照"),
+		"token_role":         oaStr("提交令牌角色快照"),
+		"client_name":        oaStr("客户端名称快照"),
+		"client_version":     oaStr("客户端版本快照"),
+		"client_user_agent":  oaStr("客户端 User-Agent 快照"),
+		"client_ip":          oaStr("提交请求 IP 快照"),
+		"platform_version":   oaStr("提交时平台版本快照"),
+		"idempotency_key":    oaStr("可选幂等键（为空则未提供）"),
+		"created_at":         oaStr("创建时间（Asia/Shanghai，格式 YYYY-MM-DD HH:mm:ss）"),
+		"updated_at":         oaStr("更新时间"),
+	}, "id", "category", "priority", "tool_name", "title", "detail", "suggestion", "status", "resolution_note", "submitter_user_id", "submitter_username", "submitter_role", "token_id", "token_name", "token_prefix", "token_role", "client_name", "client_version", "client_user_agent", "client_ip", "platform_version", "created_at", "updated_at"))
+	set("FeedbackAgent", oaObj("Agent 问题反馈安全视图（不包含提交上下文）", map[string]any{
+		"id":              oaInt("反馈 ID"),
+		"category":        oaStr("分类"),
+		"priority":        oaStr("优先级/严重度"),
+		"tool_name":       oaStr("涉及工具名"),
+		"title":           oaStr("反馈标题"),
+		"detail":          oaStr("问题详情"),
+		"suggestion":      oaStr("改进建议"),
+		"status":          oaStr("处理状态"),
+		"resolution_note": oaStr("处理备注/回复"),
+		"is_mine":         oaBool("是否由当前访问令牌提交"),
+		"created_at":      oaStr("创建时间"),
+		"updated_at":      oaStr("更新时间"),
+	}, "id", "category", "priority", "tool_name", "title", "detail", "suggestion", "status", "resolution_note", "is_mine", "created_at", "updated_at"))
+	set("FeedbackPage", oaPageSchema("Feedback", "问题反馈后台分页列表"))
+	set("FeedbackUpdateRequest", oaObj("更新问题反馈处理状态请求体（省略字段保持原值）", map[string]any{
+		"status":          map[string]any{"type": "string", "enum": store.FeedbackStatuses, "description": "处理状态：open 待处理、in_progress 处理中、resolved 已解决、ignored 已忽略"},
+		"resolution_note": oaStr("处理备注/回复，最长 2000 个字符；传空字符串清空，省略保持原值"),
+	}))
+	set("FeedbackBatchDeleteRequest", oaObj("批量删除问题反馈请求体（服务端去重，单次最多 100 条）", map[string]any{
+		"ids": oaArray(oaInt("问题反馈 ID"), "问题反馈 ID 数组，服务端去重，去重后最多 100 条"),
+	}, "ids"))
+	set("FeedbackBatchDeleteResponse", oaObj("批量删除问题反馈响应", map[string]any{
+		"deleted":     oaInt("成功删除数量"),
+		"deleted_ids": oaArray(oaInt("已删除反馈 ID"), "成功删除的反馈 ID（按传入顺序去重）"),
+		"missing_ids": oaArray(oaInt("不存在的反馈 ID"), "未找到的反馈 ID"),
+	}, "deleted", "deleted_ids", "missing_ids"))
 
 	set("StatsSummary", oaObj("访问统计摘要", map[string]any{
 		"pv":            oaInt("浏览量（文章阅读 + 页面浏览）"),
@@ -669,17 +728,18 @@ func oaSchemas() map[string]any {
 	}, "body"))
 
 	set("SiteConfigInput", oaObj("更新站点配置请求体（键值对象，计算字段会被忽略）", map[string]any{
-		"site_logo_name":          oaStr("站点名称"),
-		"site_base_title":         oaStr("首页标题"),
-		"site_end_title":          oaStr("标题后缀"),
-		"site_description":        oaStr("站点描述"),
-		"site_keywords":           oaStr("站点关键词"),
-		"site_create_date":        oaStr("建站日期 YYYY-MM-DD"),
-		"site_github":             oaStr("GitHub 地址"),
-		"site_icp_number":         oaStr("ICP 备案号"),
-		"site_http_type":          oaStr("站点协议 http 或 https"),
-		"site_article_guidelines": oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；属于公开配置，请勿写入密钥或内部敏感信息"),
-		"site_nav_enabled":        oaBool("是否启用前台导航页面，默认 true：关闭后前台菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
+		"site_logo_name":           oaStr("站点名称"),
+		"site_base_title":          oaStr("首页标题"),
+		"site_end_title":           oaStr("标题后缀"),
+		"site_description":         oaStr("站点描述"),
+		"site_keywords":            oaStr("站点关键词"),
+		"site_create_date":         oaStr("建站日期 YYYY-MM-DD"),
+		"site_github":              oaStr("GitHub 地址"),
+		"site_icp_number":          oaStr("ICP 备案号"),
+		"site_http_type":           oaStr("站点协议 http 或 https"),
+		"site_article_guidelines":  oaStr("文章写作规范（Agent Prompt），创建/更新文章前供 Agent 参考；属于公开配置，请勿写入密钥或内部敏感信息"),
+		"site_nav_enabled":         oaBool("是否启用前台导航页面，默认 true：关闭后前台菜单不显示「导航」且 /nav/ 页面显示「当前页面未开放」，不影响导航数据接口与后台管理"),
+		"audit_log_retention_days": oaInt("审计日志自动清理保留天数，默认 90，范围 0-3650；0 表示关闭自动清理，仍可手动清理"),
 	}))
 
 	set("TokenCreateRequest", oaObj("创建访问令牌请求体", map[string]any{
@@ -779,6 +839,71 @@ func oaSchemas() map[string]any {
 		"has_secret": oaBool("是否已配置敏感密钥（S3 secret_key / GitHub token / custom headers）"),
 		"updated_at": oaStr("最后更新时间"),
 	}, "provider", "config", "has_secret"))
+
+	set("ArticlePromptSummary", oaObj("写作提示词摘要（列表项，不含正文）", map[string]any{
+		"id":          oaInt("提示词 ID"),
+		"name":        oaStr("提示词名称"),
+		"slug":        oaStr("唯一 slug，用于 Agent 精确读取"),
+		"description": oaStr("用途与适用场景说明"),
+		"is_enabled":  oaBool("是否启用"),
+		"sort_order":  oaInt("排序值，越小越靠前"),
+		"created_at":  oaStr("创建时间"),
+		"updated_at":  oaStr("更新时间"),
+	}, "id", "name", "slug", "description", "is_enabled", "sort_order", "created_at", "updated_at"))
+	set("ArticlePrompt", oaObj("写作提示词完整内容", map[string]any{
+		"id":          oaInt("提示词 ID"),
+		"name":        oaStr("提示词名称（≤80 个 Unicode 字符）"),
+		"slug":        oaStr("唯一 slug（小写字母/数字/连字符，≤120 字符）"),
+		"description": oaStr("用途与适用场景说明（≤500 个 Unicode 字符）"),
+		"content":     oaStr("完整创作提示词正文（≤100000 个 Unicode 字符）"),
+		"is_enabled":  oaBool("是否启用"),
+		"sort_order":  oaInt("排序值，默认 99"),
+		"created_at":  oaStr("创建时间"),
+		"updated_at":  oaStr("更新时间"),
+	}, "id", "name", "slug", "description", "content", "is_enabled", "sort_order", "created_at", "updated_at"))
+	set("ArticlePromptPage", oaPageSchema("ArticlePromptSummary", "写作提示词分页列表（摘要，不含完整正文）"))
+	set("ArticlePromptInput", oaObj("创建写作提示词请求体", map[string]any{
+		"name":        oaStr("提示词名称，必填，≤80 个 Unicode 字符"),
+		"slug":        oaStr("唯一 slug，必填，仅小写字母/数字/连字符，≤120 字符，如 github-weekly"),
+		"description": oaStr("用途与适用场景说明，可选，≤500 个 Unicode 字符"),
+		"content":     oaStr("完整创作提示词正文，必填，≤100000 个 Unicode 字符"),
+		"is_enabled":  oaBool("是否启用，默认 true"),
+		"sort_order":  oaInt("排序值，默认 99"),
+	}, "name", "slug", "content"))
+	set("ArticlePromptUpdateRequest", oaObj("更新写作提示词请求体（省略字段保持原值）", map[string]any{
+		"name":        oaStr("新名称，≤80 个 Unicode 字符"),
+		"slug":        oaStr("新 slug，全局唯一，≤120 字符"),
+		"description": oaStr("新用途说明，≤500 个 Unicode 字符；可传空字符串清空"),
+		"content":     oaStr("新完整提示词正文，≤100000 个 Unicode 字符"),
+		"is_enabled":  oaBool("是否启用"),
+		"sort_order":  oaInt("排序值，最小 0"),
+	}))
+	set("AuditLog", oaObj("操作审计日志", map[string]any{
+		"id":             oaInt("审计日志 ID"),
+		"resource_type":  map[string]any{"type": "string", "enum": []string{"feedback", "article_prompt", "audit"}, "description": "资源类型：feedback 问题反馈、article_prompt 写作提示词、audit 审计清理"},
+		"resource_id":    oaInt("资源 ID（审计清理为 0）"),
+		"action":         map[string]any{"type": "string", "enum": []string{"create", "update", "delete", "cleanup"}, "description": "动作：create/update/delete/cleanup"},
+		"summary":        oaStr("可读操作摘要（不含敏感值）"),
+		"actor_user_id":  oaInt("操作者用户 ID"),
+		"actor_username": oaStr("操作者用户名（自动清理为 system）"),
+		"actor_role":     oaStr("操作者角色（admin/system）"),
+		"token_id":       oaInt("操作凭据 ID（后台会话/系统为 0）"),
+		"token_name":     oaStr("操作凭据名称"),
+		"token_prefix":   oaStr("操作凭据前缀"),
+		"created_at":     oaStr("操作时间"),
+	}, "id", "resource_type", "resource_id", "action", "summary", "actor_user_id", "actor_username", "actor_role", "token_id", "token_name", "token_prefix", "created_at"))
+	set("AuditLogPage", oaPageSchema("AuditLog", "审计日志分页列表"))
+	set("AuditCleanupRequest", oaObj("清理审计日志请求体（keep_days 与 before 二选一）", map[string]any{
+		"keep_days": oaInt("保留最近 N 天，清理 N 天前日志，范围 1-3650；与 before 二选一"),
+		"before":    oaStr("清理截止时间（严格早于该时间），YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss，不能晚于当前时间；与 keep_days 二选一"),
+		"dry_run":   oaBool("true 只预览匹配数量不删除，默认 false"),
+	}))
+	set("AuditCleanupResponse", oaObj("审计日志清理结果", map[string]any{
+		"matched": oaInt("截止时间之前匹配的日志条数"),
+		"deleted": oaInt("实际删除条数（dry_run=true 时为 0）"),
+		"cutoff":  oaStr("实际使用的清理截止时间 YYYY-MM-DD HH:mm:ss"),
+		"dry_run": oaBool("是否为预览请求"),
+	}, "matched", "deleted", "cutoff", "dry_run"))
 
 	return schemas
 }
@@ -1141,6 +1266,75 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 			RequestBody: oaJSONBody(oaRef("SiteConfigInput")),
 			Responses:   map[string]any{"200": oaJSONResp("更新成功（自动忽略计算字段）", oaRef("OkResponse"))},
 		}
+	case "GET /api/v1/admin/article-prompts":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，从 1 开始，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 20，最大 200", false, map[string]any{"default": 20, "minimum": 1, "maximum": 200}),
+				oaQueryParam("q", "string", "关键词，匹配名称、slug 或描述", false, nil),
+				oaQueryParam("is_enabled", "string", "启用状态筛选：true/false 或 1/0；省略返回全部", false, nil),
+			},
+			Responses: map[string]any{"200": oaJSONResp("写作提示词分页列表（摘要，不含正文）", oaRef("ArticlePromptPage"))},
+		}
+	case "POST /api/v1/admin/article-prompts":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("ArticlePromptInput")),
+			Responses:   map[string]any{"200": oaJSONResp("创建成功，返回完整写作提示词", oaRef("ArticlePrompt"))},
+		}
+	case "GET /api/v1/admin/article-prompts/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("写作提示词完整详情", oaRef("ArticlePrompt"))}}
+	case "PUT /api/v1/admin/article-prompts/{id}":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("ArticlePromptUpdateRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("更新成功，返回更新后的完整提示词", oaRef("ArticlePrompt"))},
+		}
+	case "DELETE /api/v1/admin/article-prompts/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("删除成功（写入删除审计）", oaRef("OkResponse"))}}
+	case "GET /api/v1/admin/audit-logs":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，从 1 开始，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 20，最大 200", false, map[string]any{"default": 20, "minimum": 1, "maximum": 200}),
+				oaEnumQuery("resource_type", "按资源类型筛选", []string{store.FeedbackResourceType, store.ArticlePromptResourceType, store.AuditResourceType}, ""),
+				oaEnumQuery("action", "按动作筛选", []string{"create", "update", "delete", "cleanup"}, ""),
+				oaQueryParam("q", "string", "关键词（摘要、操作者用户名或凭据名称）", false, nil),
+				oaQueryParam("from", "string", "开始时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false, nil),
+				oaQueryParam("to", "string", "结束时间 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss", false, nil),
+			},
+			Responses: map[string]any{"200": oaJSONResp("审计日志分页列表", oaRef("AuditLogPage"))},
+		}
+	case "POST /api/v1/admin/audit-logs/cleanup":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("AuditCleanupRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("审计日志清理结果", oaRef("AuditCleanupResponse"))},
+		}
+	case "GET /api/v1/admin/feedback":
+		return &oaOpDetails{
+			Parameters: []map[string]any{
+				oaQueryParam("page", "integer", "页码，从 1 开始，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
+				oaQueryParam("page_size", "integer", "每页数量，默认 20，最大 200", false, map[string]any{"default": 20, "minimum": 1, "maximum": 200}),
+				oaQueryParam("q", "string", "关键词，匹配标题、详情、建议或工具名", false, nil),
+				oaQueryParam("tool_name", "string", "按涉及工具名精确筛选", false, nil),
+				oaEnumQuery("category", "按反馈分类筛选", store.FeedbackCategories, ""),
+				oaEnumQuery("priority", "按优先级筛选", store.FeedbackPriorities, ""),
+				oaEnumQuery("status", "按处理状态筛选", store.FeedbackStatuses, ""),
+			},
+			Responses: map[string]any{"200": oaJSONResp("问题反馈分页列表（管理端完整上下文）", oaRef("FeedbackPage"))},
+		}
+	case "GET /api/v1/admin/feedback/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("问题反馈详情（管理端完整上下文）", oaRef("Feedback"))}}
+	case "PUT /api/v1/admin/feedback/{id}":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("FeedbackUpdateRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("更新成功，返回更新后的反馈详情", oaRef("Feedback"))},
+		}
+	case "DELETE /api/v1/admin/feedback/{id}":
+		return &oaOpDetails{Responses: map[string]any{"200": oaJSONResp("删除成功（写入删除审计）", oaRef("OkResponse"))}}
+	case "POST /api/v1/admin/feedback/batch-delete":
+		return &oaOpDetails{
+			RequestBody: oaJSONBody(oaRef("FeedbackBatchDeleteRequest")),
+			Responses:   map[string]any{"200": oaJSONResp("批量删除结果（逐条写入删除审计）", oaRef("FeedbackBatchDeleteResponse"))},
+		}
 	}
 	return oaAdminResourceOperation(method, path)
 }
@@ -1226,7 +1420,7 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 						details.Responses["403"] = oaErrorResp("权限不足：只读访问令牌无权执行该操作")
 					}
 				}
-				if strings.HasPrefix(fullPath, "/api/v1/admin/tokens") || strings.HasPrefix(fullPath, "/api/v1/admin/image-host") {
+				if strings.HasPrefix(fullPath, "/api/v1/admin/tokens") || strings.HasPrefix(fullPath, "/api/v1/admin/image-host") || strings.HasPrefix(fullPath, "/api/v1/admin/feedback") || strings.HasPrefix(fullPath, "/api/v1/admin/audit-logs") {
 					if _, ok := details.Responses["403"]; !ok {
 						details.Responses["403"] = oaErrorResp("权限不足：访问令牌或图床配置管理需要管理角色")
 					}
@@ -1275,7 +1469,7 @@ func (s *Server) buildOpenAPISpec() map[string]any {
 		"openapi": "3.0.3",
 		"info": map[string]any{
 			"title":       "izone REST API",
-			"version":     "3.4.0-beta.2",
+			"version":     appVersion,
 			"description": "izone 个人博客（Go + SQLite）REST API 的机器可读 OpenAPI 3.0.3 描述，面向 AI Agent：包含全部接口的路径、查询/路径参数、请求体字段、响应结构与认证方式。管理接口统一使用访问令牌认证：Authorization: Bearer <访问令牌>；操作扩展 x-permission（只读/写入）与 x-min-role（无需令牌/只读/管理）说明令牌角色要求。人类可读的能力清单位于管理后台 /admin/api-docs，MCP 工具清单可通过 POST /mcp 的 tools/list 获取。",
 		},
 		"servers": []map[string]any{{"url": strings.TrimRight(s.cfg.SiteURL, "/")}},

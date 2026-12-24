@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { App as AntdApp, Button, Card, Col, Form, Input, Row, Select, Spin } from 'antd'
+import { App as AntdApp, Button, Card, Col, Form, Input, InputNumber, Row, Select, Spin } from 'antd'
 import { SaveOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
@@ -98,6 +98,15 @@ export default function SiteConfig() {
                       { label: 'https', value: 'https' },
                     ]}
                   />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="审计日志保留天数"
+                  name="audit_log_retention_days"
+                  extra="默认 90 天；设为 0 表示关闭自动清理（仍可在「审计日志」页手动清理），范围 0-3650"
+                >
+                  <InputNumber min={0} max={3650} precision={0} style={{ width: 200 }} />
                 </Form.Item>
               </Col>
               <Col span={24}>

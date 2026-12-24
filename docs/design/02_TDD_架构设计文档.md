@@ -30,7 +30,7 @@ main.go                         # 入口：embed web/dist + admin/dist，优雅�
 internal/
   config/                       # 环境变量与 .env 读取
   database/                     # SQLite 打开、PRAGMA、内嵌 SQL 迁移
-    migrations/                 # 001_init.sql ... 016_brand_logo_friend_link.sql
+    migrations/                 # 001_init.sql ... 019_article_prompts_and_audit.sql
   markdown/                     # goldmark + Chroma 渲染；icons_data.go 内联图标路径
   store/                        # 数据模型与查询（articles/taxonomy/misc/stats/store）
   server/                       # Gin 路由、公开/管理 API、SEO、MCP、文档、统计队列、上传与图床
@@ -41,7 +41,7 @@ web/                            # Vue 3 公共前台 SPA
   src/styles/public.css         # CSS 变量设计系统（明暗主题 + 响应式）
 admin/                          # React + Ant Design Pro 独立管理后台（base /admin/）
   src/layout/AdminLayout.jsx    # ProLayout 侧边栏、三态主题、用户卡片底部
-  src/pages/                    # 总览、文章、CRUD、模型进化史、站点设置、图床配置、接口文档、MCP 对接
+  src/pages/                    # 总览、文章、CRUD、模型进化史、写作提示词、问题反馈、审计日志、站点设置、图床配置、接口文档、MCP 对接
   src/crudConfigs.js            # 通用资源管理配置
 tools/import_legacy_mysql.py    # 旧 MySQL → SQLite 数据导入脚本
 docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录
@@ -138,19 +138,22 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 
 
 - 端点：`POST /mcp`，HTTP JSON-RPC 2.0；无 SSE 长连接。支持 `initialize`（协议版本协商 2024-11-05 / 2025-03-26 / 2025-06-18）、`notifications/*`、`ping`、`tools/list`、`tools/call`。
 - 鉴权：仅使用访问令牌 `Authorization: Bearer <token>`（兼容 `X-API-Token`）；访问令牌与管理 API 共用，支持只读/管理角色与过期时间。MCP 文档（`GET /api/v1/admin/docs/mcp` 与管理后台 MCP 对接页）只介绍访问令牌。
-- 角色过滤：`tools/list` 按调用者角色过滤，只读令牌仅返回只读工具（28 个），管理令牌返回全部 65 个工具；`tools/call` 对只读令牌调用写入工具返回 JSON-RPC 错误 `-32003`。
-- 工具按资源维度覆盖 14 个分类：文章（5）、分类（5）、标签（5）、专题（5）、主题（5）、便签（5）、友链（5）、个人外链（5）、导航页面（10，`list/get/create/update/delete_nav_categories` 与 `list/get/create/update/delete_nav_links`）、模型进化史（5）、关于页面（2）、站点配置（3，`get_article_guidelines`/`get_site_config`/`update_site_config`）、图床（1，`upload_image`）、系统与统计（4，`get_dashboard`/`get_stats_overview`/`markdown_preview`/`change_password`），共 65 个；直接调用 `internal/store` / 服务逻辑，不经过内部 HTTP 自调用。
-- 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]`，业务错误以 `isError: true` 返回；`upload_image` 按当前图床配置上传并返回 `{url, markdown, provider, path, filename}`。
+- 角色过滤：`tools/list` 按调用者角色过滤，只读令牌返回 34 个可用工具（28 个只读工具 + `get_overview` / `list_feedback` / `get_feedback` / 写入但向所有有效令牌开放的 `submit_feedback` / `list_article_prompts` / `get_article_prompt`），管理令牌返回全部 76 个工具；`tools/call` 对只读令牌调用未授权工具返回 JSON-RPC 错误 `-32003`。`mcpTool` 注册表额外包含 `AllowReadonly`（写入但放行只读令牌）、`Annotations`（readOnlyHint/destructiveHint/idempotentHint/openWorldHint）、`RunWithContext`（接入调用者、凭据、客户端、IP、平台版本快照），注册表继续作为工具定义、权限与文档唯一来源。
+- 工具按资源维度覆盖 16 个分类：文章（5）、分类（5）、标签（5）、专题（5）、主题（5）、便签（5）、友链（5）、个人外链（5）、导航页面（10）、模型进化史（5）、关于页面（2）、站点配置（3）、图床（1，`upload_image`）、写作提示词（5，`list_article_prompts`/`get_article_prompt`/`create_article_prompt`/`update_article_prompt`/`delete_article_prompt`）、问题反馈（5）、系统与统计（5，`get_overview`/`get_dashboard`/`get_stats_overview`/`markdown_preview`/`change_password`），共 76 个（只读 33 / 写入 43；`submit_feedback` 写入权限但所有有效令牌可用，其余写入/删除需管理角色）；直接调用 `internal/store` / 服务逻辑，不经过内部 HTTP 自调用。
+- 工具返回统一 MCP `content: [{type: "text", text: "<JSON>"}]` 与对象结果的 `structuredContent`；业务错误以 `isError: true` 返回，并在 `structuredContent.error` 提供稳定 `{code, message, hint}`（普通工具错误附带「先 `list_feedback` 查重再 `submit_feedback`」提示，反馈工具与权限错误不递归附加）；`upload_image` 按当前图床配置上传并返回 `{url, markdown, provider, path, filename}`。
+- Agent 问题反馈：迁移 `018_agent_feedback.sql` 新增 `agent_feedback`（分类枚举、优先级、涉及工具、标题/详情/建议、状态、处理备注、提交人/角色/凭据/客户端/IP/平台版本快照、可选幂等键、时间）与通用 `audit_logs`（资源类型/ID、动作、可读摘要、操作者/凭据、时间）。`internal/store/feedback.go` 负责校验（Unicode 字符数上限、固定分类/优先级/状态枚举、敏感令牌/私钥拦截、幂等重放）、分页筛选与事务更新/删除/批量删除审计；MCP `list_feedback`/`get_feedback` 返回不含内部上下文的 Agent 安全视图（仅含 `is_mine`）；`submit_feedback` 所有有效令牌可用并记录请求上下文快照；管理后台 `/admin/feedback` 与 `GET/PUT/DELETE /api/v1/admin/feedback...`、`POST /api/v1/admin/feedback/batch-delete` 仅管理角色可用，支持筛选分页、完整上下文、状态/备注更新（省略字段保留原值）、单条删除与批量删除（服务端去重、单次≤100、逐条审计）。`initialize.instructions`、`get_overview` 与工具描述共同提供反馈发现、查重、分类/优先级定义与工具目录刷新提示；服务端无状态，`capabilities.tools.listChanged=false`。
 - 管理后台 `/admin/tokens` 管理访问令牌（创建 / 轮换 / 吊销 / 删除，支持按角色、状态筛选），`/admin/password` 修改管理员登录密码（调用 `PUT /api/v1/admin/password`）；`/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取元数据，使用统一 `CapabilityList` 按资源维度分类侧栏 + 表格（名称、分类、用途、权限、最低角色）展示能力清单（文章、分类、标签、专题、主题、便签、友链、个人外链、关于页面、站点配置等各自独立成类）；MCP 工具列表与文档同源生成，避免文档漂移。
 
 ### 7.3 文档分层与 OpenAPI
 
 - 人读文档：管理后台 `/admin/api-docs` 与 `/admin/mcp-docs` 通过 `/api/v1/admin/docs/api`、`/api/v1/admin/docs/mcp` 获取分类与能力元数据，使用 `CapabilityList` 按资源分类展示能力表格（名称 / 分类 / 用途 / 权限 / 最低角色），用途列完整换行展示，不省略。
-- 人读文档元数据：`docs.go` 当前提供 101 个端点 / 17 个分类与 65 个 MCP 工具 / 14 个分类；`auth` 与 `auth_methods` 仅描述访问令牌 `Authorization: Bearer <访问令牌>`，不包含管理员 Cookie 登录接口或 Cookie 认证说明。
-- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 101 个操作（64 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 80 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
+- 人读文档元数据：`docs.go` 当前提供 113 个端点 / 20 个分类与 76 个 MCP 工具 / 16 个分类；`auth` 与 `auth_methods` 仅描述访问令牌 `Authorization: Bearer <访问令牌>`，不包含管理员 Cookie 登录接口或 Cookie 认证说明。
+- Agent 文档：`internal/server/openapi.go` 基于 `docs.go` 的同一份端点清单生成 `GET /openapi.json`（OpenAPI 3.0.3，同时提供 `/api/v1/openapi.json`），包含全部 113 个操作（71 个路径）的路径、查询/路径参数、`requestBody`、响应状态与结构、`security`（管理接口仅 `BearerToken`）、`x-permission`、`x-min-role` 以及 `components.schemas` 字段说明（共 95 个 Schema）；MCP 侧通过 `tools/list` 返回含输入 Schema 与字段说明的工具清单，`tools/call` 按角色校验。
 - 站点文章写作规范：`site_config.config_data` 的 `site_article_guidelines` 字段（`internal/server/article_guidelines_default.md` 通过 `//go:embed` 代码内置默认 Agent Prompt，读取时与数据库覆盖值合并，保存后以数据库为准，无需数据库迁移）；`GET /api/v1/site/article-guidelines` 与 MCP `get_article_guidelines` 返回 `{ site_article_guidelines, purpose, precedence }`，创建/更新文章 REST 与 MCP 工具说明均提示先读取该规范，明确其仅为参考建议、用户明确要求优先。
 - 导航页面：`internal/store/navigation.go` 管理 `nav_categories` 与 `nav_links` 表（迁移 017），`GET /api/v1/navigation` 仅返回启用分类与启用站点并跳过空分类，`/api/v1/admin/nav-categories` 与 `/api/v1/admin/nav-links` 提供后台 CRUD；站点 URL 强制 http(s)、分类删除在仍有站点时拒绝、分类颜色校验 `#RRGGBB`。管理后台 `/admin/nav` 默认展示模式，按与 `GET /api/v1/navigation` 相同的规则（仅启用分类与启用站点、跳过空分类，并按分类/站点排序）在前端渲染与 `/nav/` 一致的 Launchpad 页面与搜索/筛选交互；可切换管理模式进行分类/站点 CRUD、排序与显隐维护。前台导航开关由 `siteConfig` 默认值 `site_nav_enabled: true` 控制，`PUT /api/v1/admin/site-config` 支持只传需要修改的字段并与已保存配置合并（保留其他字段）；关闭时隐藏 Navbar 的「导航」链接且 `/nav/` 路由显示「当前页面未开放」提示页，但不影响 `GET /api/v1/navigation` 与后台管理；MCP `update_site_config` 同样支持布尔字段 `site_nav_enabled`。
 - 新增或修改接口时需同步维护 `openAPIOperationDetails` / `oaSchemas()` 和文档元数据，`internal/server/openapi_test.go` 会校验操作数量、仅 BearerToken 安全方案、200 响应说明、请求/响应 Schema 与 `$ref` 可解析。
+- 写作提示词：迁移 `019_article_prompts_and_audit.sql` 新增 `article_prompts`（名称、唯一 slug、描述、完整自包含正文 content、启用状态、排序、时间）；不绑定分类、不做模板变量渲染与版本历史。MCP `article_prompts` 分类 5 个工具：`list_article_prompts`（分页摘要，不含正文；关键词/启用状态筛选）、`get_article_prompt`（按 `id` 或 `slug` 且仅传一个，返回完整内容，供创作 Agent 按用户指定 slug 精确读取）、`create_article_prompt` / `update_article_prompt` / `delete_article_prompt`（仅管理角色；更新省略字段保持原值；新增变更写审计且摘要不记录提示词正文/不记录未变更字段）。后台新增 `/admin/article-prompts` 管理页与 `/api/v1/admin/article-prompts` CRUD（GET 允许只读令牌，写入需管理角色）。
+- 审计日志：后台新增 `/admin/audit-logs` 页面与 `GET /api/v1/admin/audit-logs`（资源类型/动作/关键词/时间范围筛选、服务端分页，仅管理角色）、`POST /api/v1/admin/audit-logs/cleanup`（`keep_days` 或 `before` 二选一，`dry_run` 预览；实际删除前二次确认并写入一条 `audit/cleanup` 审计记录）。站点配置 `audit_log_retention_days` 默认 90（0 关闭自动清理，范围 0-3650），服务启动时执行一次并在后台每 24 小时自动清理过期审计（系统身份，摘要注明自动清理），服务关闭时停止清理协程。审计日志管理接口不开放 MCP 工具。- 问题反馈测试：`internal/server/feedback_test.go` 覆盖迁移 018 表创建、initialize 指引、只读/管理工具可见性与 annotations、`get_overview`、分类/长度/敏感值校验、幂等重放、Agent 安全视图与 `is_mine`、管理端完整上下文、MCP/REST 权限（含后台 Cookie 管理会话）、状态/备注更新省略字段保持、审计摘要、单条/批量删除去重与 100 条上限、结构化错误与普通工具反馈提示。
 
 ### 7.4 上传、图床与模型进化史
 

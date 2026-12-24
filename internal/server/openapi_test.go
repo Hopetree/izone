@@ -66,8 +66,8 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 			}
 		}
 	}
-	if operations != 101 {
-		t.Fatalf("openapi operations = %d, want 101", operations)
+	if operations != 113 {
+		t.Fatalf("openapi operations = %d, want 113", operations)
 	}
 
 	// Public example: GET /api/v1/articles has query params and response schema.
@@ -141,6 +141,18 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 	}
 	if spec.Paths["/api/v1/admin/image-host"]["put"] == nil || spec.Paths["/evolution/{slug}/"]["get"] == nil {
 		t.Errorf("missing image host or evolution artifact operation")
+	}
+	if spec.Paths["/api/v1/admin/feedback"]["get"] == nil || spec.Paths["/api/v1/admin/feedback/{id}"]["put"] == nil || spec.Paths["/api/v1/admin/feedback/batch-delete"]["post"] == nil {
+		t.Errorf("missing feedback admin operations")
+	}
+	if spec.Components.Schemas["Feedback"] == nil || spec.Components.Schemas["FeedbackAgent"] == nil || spec.Components.Schemas["FeedbackUpdateRequest"] == nil {
+		t.Errorf("missing feedback schemas")
+	}
+	if spec.Paths["/api/v1/admin/article-prompts"]["get"] == nil || spec.Paths["/api/v1/admin/article-prompts/{id}"]["put"] == nil || spec.Paths["/api/v1/admin/audit-logs"]["get"] == nil || spec.Paths["/api/v1/admin/audit-logs/cleanup"]["post"] == nil {
+		t.Errorf("missing article prompt or audit log admin operations")
+	}
+	if spec.Components.Schemas["ArticlePrompt"] == nil || spec.Components.Schemas["AuditLog"] == nil || spec.Components.Schemas["AuditCleanupRequest"] == nil {
+		t.Errorf("missing article prompt or audit log schemas")
 	}
 	if spec.Paths["/api/v1/admin/upload"]["post"] == nil {
 		t.Errorf("missing upload operation")
@@ -236,7 +248,7 @@ func TestDocsAdvertiseTokenOnlyAuth(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &apiDocs); err != nil {
 		t.Fatalf("decode api docs: %v", err)
 	}
-	if !strings.Contains(apiDocs.Auth, "Authorization: Bearer") || apiDocs.TotalEndpoints != 101 || len(apiDocs.Categories) != 17 {
+	if !strings.Contains(apiDocs.Auth, "Authorization: Bearer") || apiDocs.TotalEndpoints != 113 || len(apiDocs.Categories) != 20 {
 		t.Fatalf("unexpected API docs summary: auth=%q total=%d categories=%d", apiDocs.Auth, apiDocs.TotalEndpoints, len(apiDocs.Categories))
 	}
 	foundEvolution, foundImageHost := false, false
@@ -284,7 +296,7 @@ func TestDocsAdvertiseTokenOnlyAuth(t *testing.T) {
 		t.Fatalf("decode mcp docs: %v", err)
 	}
 	if len(mcpDocs.AuthMethods) != 1 || !strings.Contains(mcpDocs.AuthMethods[0], "Bearer") ||
-		mcpDocs.TotalTools != 65 || mcpDocs.ReadOnlyTools != 28 || mcpDocs.WriteTools != 37 || len(mcpDocs.Categories) != 14 {
+		mcpDocs.TotalTools != 76 || mcpDocs.ReadOnlyTools != 33 || mcpDocs.WriteTools != 43 || len(mcpDocs.Categories) != 16 {
 		t.Fatalf("unexpected MCP docs summary: auth=%v total=%d read=%d write=%d categories=%d",
 			mcpDocs.AuthMethods, mcpDocs.TotalTools, mcpDocs.ReadOnlyTools, mcpDocs.WriteTools, len(mcpDocs.Categories))
 	}
