@@ -550,7 +550,7 @@ body {
 }
 .dash-content-stat:hover { border-color: var(--adm-accent); transform: translateY(-1px); box-shadow: var(--adm-shadow-sm); }
 .dash-content-stat__icon { flex: 0 0 30px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9px; font-size: 15px; }
-.dash-content-stat__meta { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.dash-content-stat__meta { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.3; min-width: 0; }
 .dash-content-stat__label { color: var(--adm-text-3); font-size: 12px; white-space: nowrap; }
 .dash-content-stat__meta strong { color: var(--adm-text); font-size: 17px; font-weight: 700; }
 
