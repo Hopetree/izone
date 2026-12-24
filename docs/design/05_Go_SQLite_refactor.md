@@ -177,6 +177,12 @@
    - 覆盖 20 种资源（`article`/`category`/`tag`/`subject`/`topic`/`note`/`friend_link`/`menu_link`/`nav_category`/`nav_link`/`evolution_work`/`article_prompt`/`feedback`/`about`/`site_config`/`image_host`/`image`/`token`/`auth`/`audit`）与 8 种动作（`create`/`update`/`delete`/`rotate`/`revoke`/`upload`/`change_password`/`cleanup`）；摘要含资源标签/ID/名称或标题（截断 80 字符），不记录正文、密码、密钥或令牌明文；后台审计日志页筛选选项与 OpenAPI 枚举同步扩展。
    - 新增 `internal/server/audit_hooks_internal_test.go` 与全资源 REST/MCP 审计回归测试，校验每个管理写入路径与 MCP 写入工具均有映射且敏感字段不入摘要。
 
+36. **v3.5.0-beta.1 问题反馈、写作提示词与全站审计发布**：
+   - 完成 Agent 问题反馈闭环：迁移 `018_agent_feedback.sql`（`agent_feedback` + `audit_logs`）、MCP 反馈/概览工具、管理后台 `/admin/feedback` 与 REST 接口，支持安全视图、提交上下文、幂等键、敏感值校验、状态/备注更新、单条与批量删除及逐条审计。
+   - 完成写作提示词与审计日志闭环：迁移 `019_article_prompts_and_audit.sql`、`article_prompts` 表、MCP 5 个提示词工具、后台 `/admin/article-prompts`（Markdown 安全预览）、`/admin/audit-logs` 筛选分页、手动清理与保留天数配置驱动的自动清理 worker。
+   - 全站管理 REST 与 MCP 写入统一接入审计（`internal/server/audit_hooks.go`，20 种资源 / 8 种动作，摘要含资源名称/标题且不记录正文、密码、密钥或令牌明文）；修复并统一写作提示词、问题反馈、审计日志页面的响应式布局与卡片内边距，优化问题反馈详情、提示词预览与日期快捷筛选。
+   - 发布预发布版本 `v3.5.0-beta.1`，同步全部版本号声明与设计文档；当前 MCP 工具 76 个 / 16 个分类，REST 端点 113 个 / 20 个分类，OpenAPI 71 个路径 / 113 个操作 / 95 个 Schema。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。
