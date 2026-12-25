@@ -299,7 +299,9 @@ func (s *Server) handleArticleDetail(w http.ResponseWriter, r *http.Request) {
 	detail.BodyHTML = md.body
 	detail.TOC = md.toc
 	detail.HasMermaid = md.hasMermaid
-	detail.Body = ""
+	if r.URL.Query().Get("raw") != "1" {
+		detail.Body = ""
+	}
 	writeJSON(w, http.StatusOK, detail)
 }
 

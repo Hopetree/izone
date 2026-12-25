@@ -88,6 +88,32 @@ func TestOpenAPISpecCoversAllEndpoints(t *testing.T) {
 		t.Errorf("public articles endpoint should have empty security, got %#v", articlesOp["security"])
 	}
 
+	// Article detail supports raw=1 to return original Markdown for export.
+	detailOp := spec.Paths["/api/v1/articles/{slug}"]["get"]
+	detailParams, _ := detailOp["parameters"].([]any)
+	hasRawParam := false
+	for _, raw := range detailParams {
+		param, _ := raw.(map[string]any)
+		if param["name"] == "raw" {
+			hasRawParam = true
+		}
+	}
+	if !hasRawParam {
+		t.Errorf("GET /articles/{slug} missing query param raw")
+	}
+	detailAllOf, _ := spec.Components.Schemas["ArticleDetail"]["allOf"].([]any)
+	hasBodyField := false
+	for _, raw := range detailAllOf {
+		part, _ := raw.(map[string]any)
+		props, _ := part["properties"].(map[string]any)
+		if props["body"] != nil {
+			hasBodyField = true
+		}
+	}
+	if !hasBodyField {
+		t.Errorf("ArticleDetail schema missing body field")
+	}
+
 	// Admin write example: POST /api/v1/admin/articles has request body schema, security and ID response.
 	createArticle := spec.Paths["/api/v1/admin/articles"]["post"]
 	if createArticle["x-min-role"] != "管理" || createArticle["x-permission"] != "写入" {

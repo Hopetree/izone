@@ -44,7 +44,7 @@
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/articles` | 文章分页列表。查询参数：`page`、`page_size`（最大 200）、`sort`（`time` 默认 / `top` / `views` / `hot`）、`exclude_ids`（逗号分隔的文章 ID，分页前排除）、`hero=1`（按置顶优先 → 昨日阅读榜 → 当前排序补位返回首页 Hero，最多 3 篇）、`category_id`、`tag_id`、`subject_id`、`topic_id` |
-| GET | `/articles/{slug}` | 文章详情：卡片字段、`body_html`、`toc`、`has_mermaid`、`prev`/`next`、`subject_tree`；`?track=1` 时统计阅读量 |
+| GET | `/articles/{slug}` | 文章详情：卡片字段、`body_html`、`toc`、`has_mermaid`、`prev`/`next`、`subject_tree`；`?track=1` 时统计阅读量，`?raw=1` 时额外返回 Markdown 原文 `body`（用于文章页导出 Markdown 文件） |
 | GET | `/archive` | 归档文章分页列表（`page`、`page_size`，默认 50） |
 | GET | `/search` | 站内搜索，参数 `q`、`page`、`page_size`；返回带高亮摘要的文章列表 |
 

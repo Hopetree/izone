@@ -204,10 +204,11 @@ func oaSchemas() map[string]any {
 		})
 	}
 	set("ArticleDetail", map[string]any{
-		"description": "文章详情（含渲染后的 HTML、目录、上下篇与专题目录树）",
+		"description": "文章详情（含渲染后的 HTML、目录、上下篇与专题目录树；raw=1 时含 Markdown 原文）",
 		"allOf": []any{
 			oaRef("ArticleCard"),
 			oaObj("", map[string]any{
+				"body":         oaStr("文章 Markdown 原文（仅 raw=1 时返回，用于导出下载）"),
 				"body_html":    oaStr("渲染后的文章 HTML"),
 				"toc":          oaStr("文章目录 HTML 片段"),
 				"has_mermaid":  oaBool("正文是否包含 Mermaid 图表"),
@@ -1068,8 +1069,11 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 		}
 	case "GET /api/v1/articles/{slug}":
 		return &oaOpDetails{
-			Parameters: []map[string]any{oaEnumQuery("track", "传 1 时统计文章阅读量（30 分钟内同访客去重，管理员与爬虫不计）", []string{"1"}, "")},
-			Responses:  map[string]any{"200": oaJSONResp("文章详情（含渲染 HTML、目录、上下篇与专题目录树）", oaRef("ArticleDetail"))},
+			Parameters: []map[string]any{
+				oaEnumQuery("track", "传 1 时统计文章阅读量（30 分钟内同访客去重，管理员与爬虫不计）", []string{"1"}, ""),
+				oaEnumQuery("raw", "传 1 时返回文章 Markdown 原文 body 字段（用于前台导出 Markdown 文件）", []string{"1"}, ""),
+			},
+			Responses: map[string]any{"200": oaJSONResp("文章详情（含渲染 HTML、目录、上下篇与专题目录树；raw=1 时含 Markdown 原文）", oaRef("ArticleDetail"))},
 		}
 	case "GET /api/v1/archive":
 		return &oaOpDetails{

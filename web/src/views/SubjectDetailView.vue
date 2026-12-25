@@ -106,8 +106,8 @@
         <div class="side-card toc-card">
           <div class="side-card__title">
             <span><AppIcon name="list-ul" />本文大纲</span>
-            <button type="button" class="icon-btn" title="打印 / 保存为 PDF" @click="printPage">
-              <AppIcon name="print" />
+            <button type="button" class="icon-btn" title="下载 Markdown 原文" aria-label="下载 Markdown 原文" @click="downloadMarkdown">
+              <AppIcon name="download" />
             </button>
           </div>
           <div ref="tocRef" class="toc-body">
@@ -162,8 +162,24 @@ function toggleTopic(id) {
   else next.add(id)
   expanded.value = next
 }
-function printPage() {
-  window.print()
+async function downloadMarkdown() {
+  const current = article.value
+  if (!current) return
+  try {
+    const data = await api.get(`/articles/${encodeURIComponent(current.slug)}?raw=1`)
+    const markdown = typeof data?.body === 'string' ? data.body : ''
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${current.slug || 'article'}.md`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 0)
+  } catch (e) {
+    console.error(e)
+  }
 }
 function openLightbox(src) {
   lightbox.value = src
