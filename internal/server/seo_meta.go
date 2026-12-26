@@ -383,7 +383,7 @@ func (s *Server) buildSEOMeta(r *http.Request) (seoMeta, int) {
 			m.JSONLD = []any{websiteLD(), seoCollectionJSONLD(siteURL, siteName, m.PageTitle, m.Description, m.Canonical)}
 			return m, http.StatusOK
 		case "tags":
-			m := base("标签云清单", "标签云清单", "tags,标签云")
+			m := base("标签云", "按使用热度浏览全部文章标签，支持按标签名称或描述搜索", "标签云,文章标签,tags")
 			m.Canonical = canonical("/tags/")
 			m.JSONLD = []any{websiteLD(), seoCollectionJSONLD(siteURL, siteName, m.PageTitle, m.Description, m.Canonical)}
 			return m, http.StatusOK

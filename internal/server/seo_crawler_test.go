@@ -246,7 +246,7 @@ func TestSEOCrawlerDynamicRendering(t *testing.T) {
 		{
 			path: "/tags/",
 			contains: []string{
-				"<h1>标签云清单</h1>",
+				"<h1>标签云</h1>",
 				`<a href="/tag/crawler-tag/">爬虫标签</a>`,
 				"1 篇",
 			},

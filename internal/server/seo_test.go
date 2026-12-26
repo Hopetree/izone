@@ -255,7 +255,7 @@ func TestSEOServerInjectedMetadata(t *testing.T) {
 		{
 			path: "/tags/",
 			contains: []string{
-				"<title>标签云清单_TendCode_编程笔记</title>",
+				"<title>标签云_TendCode_编程笔记</title>",
 				`<link rel="canonical" href="http://example.test/tags/" />`,
 			},
 			ldType: "CollectionPage",

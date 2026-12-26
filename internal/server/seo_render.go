@@ -309,8 +309,8 @@ ul{padding-left:20px}
 </section>{{end}}{{end}}
 
 {{define "tags"}}<header class="page-head">
-  <h1>标签云清单</h1>
-  <p>标签云清单</p>
+  <h1>标签云</h1>
+  <p>按使用热度浏览全部文章标签，支持按标签名称或描述搜索</p>
 </header>
 {{if .Tags}}<ul class="tag-list">{{range .Tags}}<li><a href="{{.URL}}">{{.Name}}</a>（{{.Count}} 篇）{{if .Description}} - {{.Description}}{{end}}</li>{{end}}</ul>{{else}}<p class="empty">暂无标签</p>{{end}}{{end}}
 
