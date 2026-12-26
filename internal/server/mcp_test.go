@@ -29,7 +29,10 @@ func setupTestServer(t *testing.T) (*store.Store, *server.Server, http.Handler) 
 		t.Fatalf("ensure admin: %v", err)
 	}
 	cfg := config.Config{SiteURL: "http://example.test", AdminUser: "admin", MediaDir: filepath.Join(t.TempDir(), "media")}
-	srv := server.New(cfg, st, fstest.MapFS{"assets/keep": &fstest.MapFile{Data: []byte("x")}}, fstest.MapFS{})
+	srv := server.New(cfg, st, fstest.MapFS{
+		"assets/keep": &fstest.MapFile{Data: []byte("x")},
+		"index.html":  &fstest.MapFile{Data: []byte(`<!doctype html><html lang="zh-CN"><head><title>TendCode</title></head><body><div id="app"></div></body></html>`)},
+	}, fstest.MapFS{})
 	t.Cleanup(srv.Close)
 	return st, srv, srv.Handler()
 }

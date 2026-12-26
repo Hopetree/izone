@@ -209,6 +209,11 @@
    - 同步 API 文档、OpenAPI 参数/响应 Schema、文档元数据与回归测试。
    - 发布预发布版本 `v3.6.0-beta.3`，同步全部版本号声明与文档。
 
+42. **服务端 SEO HEAD 注入与真实 404**：
+   - 公共前台 SPA fallback 改为按路由由 Go 读取内嵌 `index.html` 并注入服务端 SEO 头部：`title`、`meta description`/`keywords`/`robots`、`link rel=canonical`、Open Graph/Twitter 卡片（含文章发布时间、分类与标签）以及 JSON-LD（`WebSite`、文章 `BlogPosting`、列表页 `CollectionPage`），确保未执行 JS 的爬虫、社交分享与抓取工具也能获取完整元信息。
+   - 文章、专题文章、分类、标签、专题详情按 slug/ID 校验存在性，草稿与不存在资源返回真实 HTTP 404，并标注 `noindex,follow`、输出无 canonical 的 SPA 404 页面；未知路径同样返回 404，搜索页与友链申请页默认 noindex，导航/模型进化史页面关闭时对应页面自动 noindex；HEAD 请求保留状态与头部且不返回响应体。
+   - 新增 `internal/server/seo_meta.go`、`internal/server/seo_test.go` 覆盖首页、文章、专题文章、分类/标签/专题/静态页元信息与转义、真实 404、noindex 与 HEAD 行为。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。
