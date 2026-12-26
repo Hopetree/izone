@@ -214,6 +214,12 @@
    - 文章、专题文章、分类、标签、专题详情按 slug/ID 校验存在性，草稿与不存在资源返回真实 HTTP 404，并标注 `noindex,follow`、输出无 canonical 的 SPA 404 页面；未知路径同样返回 404，搜索页与友链申请页默认 noindex，导航/模型进化史页面关闭时对应页面自动 noindex；HEAD 请求保留状态与头部且不返回响应体。
    - 新增 `internal/server/seo_meta.go`、`internal/server/seo_test.go` 覆盖首页、文章、专题文章、分类/标签/专题/静态页元信息与转义、真实 404、noindex 与 HEAD 行为。
 
+43. **爬虫服务端正文直出（动态渲染）**：
+   - 新增 `internal/server/seo_render.go`：仅对已知爬虫/社交预览/AI UA（Googlebot、Baiduspider、Bingbot、Twitterbot、facebookexternalhit、GPTBot 等）返回 Go 服务端渲染的完整正文 HTML；普通浏览器、微信内置浏览器、空 UA 等继续返回原有 Vue SPA 外壳与交互，不改动 `web/src` 组件、样式、路由和前端行为。
+   - 爬虫直出覆盖首页、文章详情、专题文章详情、分类、标签、标签索引、专题索引、专题详情、归档、便签、关于、友链、导航、模型进化史页面；输出语义化 H1、正文 HTML、TOC、标签/分类/专题/上下篇/导航/页脚内链及完整 SEO 头部与 JSON-LD，且不加载 Vue 模块脚本。
+   - 直出页复用同一数据库数据、`markdown.Render` 与 `buildSEOMeta`，保证内容/canonical/状态码一致；草稿与不存在资源继续返回 404；响应增加 `Vary: User-Agent` 避免缓存错用；`/search/`、`/friend/add/` 等 noindex 页面不做爬虫直出。
+   - 新增 `internal/server/seo_crawler_test.go` 覆盖多类爬虫 UA 与普通浏览器 UA 分流、各路由直出内容与内链、草稿/404 不泄露和 API 回归。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

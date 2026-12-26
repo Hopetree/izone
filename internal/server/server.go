@@ -343,6 +343,12 @@ func (s *Server) handleSPA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	meta, status := s.buildSEOMeta(r)
+	if status == http.StatusOK && isSEOCrawlerUA(r.UserAgent()) {
+		if body, ok := s.renderCrawlerPage(r, meta); ok {
+			writeHTMLResponse(w, r, body, status)
+			return
+		}
+	}
 	s.serveSPAHTML(w, r, meta, status)
 }
 
@@ -353,16 +359,7 @@ func (s *Server) serveSPAHTML(w http.ResponseWriter, r *http.Request, meta seoMe
 		return
 	}
 	body := []byte(renderSEOIndex(string(index), meta))
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
-	w.WriteHeader(status)
-	if r.Method == http.MethodHead {
-		// 标记响应已写入，避免 Gin 对 HEAD 404 追加默认文本响应体。
-		_, _ = w.Write(nil)
-		return
-	}
-	_, _ = w.Write(body)
+	writeHTMLResponse(w, r, body, status)
 }
 
 func (s *Server) handleFavicon(w http.ResponseWriter, r *http.Request) {

@@ -62,7 +62,7 @@ docs/design/                    # PRD / TDD / ERD / API 文档 / 重构记录 / 
    - `/mcp`：MCP JSON-RPC 端点（GET 返回 405，仅支持 POST）；
    - `/feed/`、`/sitemap.xml`、`/robots.txt`、`/favicon.ico`、`/evolution/:slug/`；
    - `/media/*`、`/cdn/*` 静态媒体目录；
-   - 其余 GET/HEAD 请求走 SPA fallback：`/admin` 前缀返回后台 `index.html` 与 `/admin/assets/*`；其他路径匹配公开路由并向 `index.html` 注入服务端 SEO 头部（`title`、description、keywords、robots、canonical、Open Graph/Twitter 卡片与 JSON-LD 结构化数据），文章/分类/标签/专题及未知路径不存在时返回真实 HTTP 404 状态并保留 SPA 404 页面；`/static/*`、`/assets/*` 仍直接提供静态资源。
+   - 其余 GET/HEAD 请求走 SPA fallback：`/admin` 前缀返回后台 `index.html` 与 `/admin/assets/*`；其他路径匹配公开路由并向 `index.html` 注入服务端 SEO 头部（`title`、description、keywords、robots、canonical、Open Graph/Twitter 卡片与 JSON-LD 结构化数据），文章/分类/标签/专题及未知路径不存在时返回真实 HTTP 404 状态并保留 SPA 404 页面；对已知爬虫/社交/AI UA 额外由 Go 直出完整正文与内链 HTML（普通浏览器仍收到原 Vue SPA，响应带 `Vary: User-Agent`）；`/static/*`、`/assets/*` 仍直接提供静态资源。
 3. 优雅关闭：收到 `SIGINT/SIGTERM` 后等待 HTTP 服务排空（5 秒超时），再关闭统计 worker 刷新队列、关闭数据库。
 
 ### 前端构建与资源优化
