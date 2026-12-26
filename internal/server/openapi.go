@@ -8,7 +8,7 @@ import (
 	"github.com/Hopetree/izone/internal/store"
 )
 
-const appVersion = "3.6.0-beta.4"
+const appVersion = "3.6.0-beta.5"
 
 // ---------- schema helpers ----------
 
