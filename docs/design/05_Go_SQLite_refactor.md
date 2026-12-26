@@ -221,6 +221,11 @@
    - 新增 `internal/server/seo_crawler_test.go` 覆盖多类爬虫 UA 与普通浏览器 UA 分流、各路由直出内容与内链、草稿/404 不泄露和 API 回归。
    - 结合生产 NPM 访问日志补齐高流量家族（`meta-webindexer`、`ShapBot`、`ExaSearchBot`、`KeenableBot`、`SERankingBacklinksBot`、`MirendilBot`、`DataForSeoBot`、`ElevenlabsCrawler` 等）并增加 `bot`/`spider`/`crawler`/`crawl`/`slurp`/`indexer`/`fetcher`/`scraper` 通用词兜底，同时排除 `CUBOT` 等真实设备 UA 误判。
 
+44. **v3.6.0-beta.4 服务端 SEO 与爬虫正文直出发布**：
+   - 汇总第 42、43 项改动：公开页面服务端 SEO HEAD 注入与真实 404；已知爬虫/社交/AI UA 服务端直出正文、TOC 与站内链接；普通浏览器继续使用原 Vue SPA，不改动前端 UI。
+   - 根据生产 NPM 访问日志补齐 Top 20 漏检爬虫家族并加入通用爬虫词兜底与真实设备 UA 排除规则，提升实际爬虫流量覆盖。
+   - 发布预发布版本 `v3.6.0-beta.4`，同步全部版本号声明与文档。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。
