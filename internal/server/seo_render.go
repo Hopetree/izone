@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"log"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -18,21 +19,31 @@ import (
 // Only known crawler/social/AI user agents receive server-rendered HTML.
 // Normal browsers always keep the existing Vue SPA experience.
 var seoCrawlerUAMarkers = []string{
-	"googlebot", "google-inspectiontool", "storebot-google", "googleother", "adsbot-google",
+	"googlebot", "google-inspectiontool", "storebot-google", "googleother", "adsbot-google", "google-extended",
 	"bingbot", "bingpreview", "msnbot", "adidxbot",
 	"baiduspider", "sogou web spider", "sogou inst spider", "sogou spider",
 	"360spider", "haosouspider", "yisouspider", "bytespider",
 	"duckduckbot", "yandexbot", "applebot", "slurp", "exabot", "seznambot",
 	"mj12bot", "ahrefsbot", "semrushbot", "dotbot", "petalbot",
+	"meta-webindexer", "meta-externalagent",
 	"twitterbot", "facebookexternalhit", "facebookcatalog", "facebot",
 	"telegrambot", "whatsapp", "slackbot", "slack-imgproxy", "linkedinbot",
 	"discordbot", "pinterestbot", "redditbot", "embedly", "quora link preview",
-	"vkshare", "skypeuripreview", "yeti/", "daumoa", "naver",
-	"gptbot", "oai-searchbot", "chatgpt-user", "claudebot", "claude-user",
+	"vkshare", "skypeuripreview", "line-poker", "kakaotalk-scrap", "yeti/", "daumoa", "naver",
+	"gptbot", "oai-searchbot", "oai-adsbot", "chatgpt-user", "claudebot", "claude-user",
 	"claude-searchbot", "perplexitybot", "perplexity-user", "ccbot",
-	"anthropic-ai", "cohere-ai", "meta-externalagent", "amazonbot",
-	"mistralai-user", "youbot",
+	"anthropic-ai", "cohere-ai", "amazonbot", "mistralai-user", "youbot",
+	"shapbot", "exasearchbot", "keenablebot", "serankingbacklinksbot",
+	"mirendilbot", "dataforseobot", "elevenlabscrawler",
+	"heritrix", "archivecrawler", "crawl-frontier-feed",
+	"seojuice-searchbot", "kweluxbot", "nvidiabot",
 }
+
+// Generic crawler-token fallback catches new bot families not yet listed above.
+var seoCrawlerTokenRE = regexp.MustCompile(`(?i)(?:bot|spider|crawler|crawl|slurp|indexer|fetcher|scraper)(?:[/\s;),]|$)`)
+
+// Device brands containing "bot" that belong to real browsers, not crawlers.
+var seoBrowserFalsePositiveTokens = []string{"cubot"}
 
 func isSEOCrawlerUA(ua string) bool {
 	ua = strings.ToLower(strings.TrimSpace(ua))
@@ -44,7 +55,12 @@ func isSEOCrawlerUA(ua string) bool {
 			return true
 		}
 	}
-	return false
+	for _, token := range seoBrowserFalsePositiveTokens {
+		if strings.Contains(ua, token) {
+			return false
+		}
+	}
+	return seoCrawlerTokenRE.MatchString(ua)
 }
 
 type crawlerNavItem struct {

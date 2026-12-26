@@ -219,6 +219,7 @@
    - 爬虫直出覆盖首页、文章详情、专题文章详情、分类、标签、标签索引、专题索引、专题详情、归档、便签、关于、友链、导航、模型进化史页面；输出语义化 H1、正文 HTML、TOC、标签/分类/专题/上下篇/导航/页脚内链及完整 SEO 头部与 JSON-LD，且不加载 Vue 模块脚本。
    - 直出页复用同一数据库数据、`markdown.Render` 与 `buildSEOMeta`，保证内容/canonical/状态码一致；草稿与不存在资源继续返回 404；响应增加 `Vary: User-Agent` 避免缓存错用；`/search/`、`/friend/add/` 等 noindex 页面不做爬虫直出。
    - 新增 `internal/server/seo_crawler_test.go` 覆盖多类爬虫 UA 与普通浏览器 UA 分流、各路由直出内容与内链、草稿/404 不泄露和 API 回归。
+   - 结合生产 NPM 访问日志补齐高流量家族（`meta-webindexer`、`ShapBot`、`ExaSearchBot`、`KeenableBot`、`SERankingBacklinksBot`、`MirendilBot`、`DataForSeoBot`、`ElevenlabsCrawler` 等）并增加 `bot`/`spider`/`crawler`/`crawl`/`slurp`/`indexer`/`fetcher`/`scraper` 通用词兜底，同时排除 `CUBOT` 等真实设备 UA 误判。
 
 ## 4. 后续可选事项
 

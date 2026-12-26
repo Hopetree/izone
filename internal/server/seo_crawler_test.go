@@ -96,6 +96,23 @@ func TestSEOCrawlerDynamicRendering(t *testing.T) {
 		"Twitterbot/1.0",
 		"facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
 		"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)",
+		"Mozilla/5.0 (compatible; meta-webindexer/1.1; +https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+		"Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0",
+		"Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)",
+		"Mozilla/5.0 (compatible; KeenableBot/1.0; +https://keenable.ai/bot)",
+		"Mozilla/5.0 (compatible; SERankingBacklinksBot/1.0; +https://seranking.com/backlinks-crawler)",
+		"MirendilBot/1.0 (+https://crawler.mirendil.dev/bot)",
+		"Mozilla/5.0 (compatible; DataForSeoBot/1.0; +https://dataforseo.com/dataforseo-bot)",
+		"Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io/docs/bots)",
+		"heritrix/3.19.0 +https://example.com/crawler-info",
+		"ArchiveCrawler/1.0",
+		"crawl-frontier-feed/2.0",
+		"SEOJuice-SearchBot/1.0",
+		"Mozilla/5.0 (compatible; KweluxBot/1.0)",
+		"Mozilla/5.0 (compatible; NVIDIABOT/1.0)",
+		// 未显式列名的通用爬虫词兜底
+		"NewFancyCrawler/2.1 (+https://newfancy.example/crawler)",
+		"CustomIndexer/1.0",
 	}
 	for _, ua := range crawlerUAs {
 		rec := doRequestUA(h, http.MethodGet, "/article/crawler-article/", ua)
@@ -139,6 +156,8 @@ func TestSEOCrawlerDynamicRendering(t *testing.T) {
 		"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
 		"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0",
 		"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.47(0x18002f2e) NetType/WIFI Language/zh_CN",
+		"Mozilla/5.0 (Linux; Android 13; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+		"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 EdgA/131.0.0.0",
 		"",
 	}
 	for _, ua := range browserUAs {
