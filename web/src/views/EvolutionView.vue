@@ -21,7 +21,7 @@
         <input
           v-model="keyword"
           type="search"
-          placeholder="搜索作品、平台或模型"
+          placeholder="搜索作品、平台"
           aria-label="搜索模型进化史作品"
           title="搜索作品标题、平台、模型、创作背景或事件"
           autocomplete="off"
