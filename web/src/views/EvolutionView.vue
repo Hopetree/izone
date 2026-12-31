@@ -39,44 +39,35 @@
         </button>
       </label>
 
-      <label
+      <EvolutionSelect
         v-if="platforms.length > 1"
-        class="evolution-toolbar__select evolution-toolbar__select--platform"
-        :class="{ 'is-active': selectedPlatform }"
-        :title="selectedPlatform || '全部平台'"
-      >
-        <AppIcon name="desktop" class="evolution-toolbar__select-icon" />
-        <select v-model="selectedPlatform" aria-label="按输出平台筛选">
-          <option value="">全部平台</option>
-          <option v-for="item in platforms" :key="item" :value="item">{{ item }}</option>
-        </select>
-        <AppIcon name="angle-down" class="evolution-toolbar__select-arrow" />
-      </label>
+        v-model="selectedPlatform"
+        class="evolution-toolbar__select--platform"
+        :options="platformOptions"
+        icon="desktop"
+        aria-label="按输出平台筛选"
+        :active="Boolean(selectedPlatform)"
+      />
 
-      <label
+      <EvolutionSelect
         v-if="models.length > 1"
-        class="evolution-toolbar__select evolution-toolbar__select--model"
-        :class="{ 'is-active': selectedModel }"
-        :title="selectedModel || '全部模型'"
-      >
-        <AppIcon name="robot" class="evolution-toolbar__select-icon" />
-        <select v-model="selectedModel" aria-label="按输出模型筛选">
-          <option value="">全部模型</option>
-          <option v-for="item in models" :key="item" :value="item">{{ item }}</option>
-        </select>
-        <AppIcon name="angle-down" class="evolution-toolbar__select-arrow" />
-      </label>
+        v-model="selectedModel"
+        class="evolution-toolbar__select--model"
+        :options="modelOptions"
+        icon="robot"
+        aria-label="按输出模型筛选"
+        :active="Boolean(selectedModel)"
+      />
 
-      <label
-        class="evolution-toolbar__select evolution-toolbar__select--sort"
-        :class="{ 'is-active': sortBy !== 'date-desc' }"
-      >
-        <AppIcon name="list" class="evolution-toolbar__select-icon" />
-        <select v-model="sortBy" aria-label="作品排序方式">
-          <option v-for="option in sortOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select>
-        <AppIcon name="angle-down" class="evolution-toolbar__select-arrow" />
-      </label>
+      <EvolutionSelect
+        v-model="sortBy"
+        class="evolution-toolbar__select--sort"
+        :options="sortOptions"
+        icon="list"
+        aria-label="作品排序方式"
+        :active="sortBy !== 'date-desc'"
+        align="end"
+      />
     </section>
 
     <div v-if="loading" class="loading-block">加载中...</div>
@@ -153,6 +144,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import { useMeta } from '../meta'
 import EmptyState from '../components/EmptyState.vue'
+import EvolutionSelect from '../components/EvolutionSelect.vue'
 import { site, loadSite, siteEvolutionEnabled } from '../state'
 
 const works = ref([])
@@ -168,7 +160,8 @@ const brokenCovers = ref({})
 const sortOptions = [
   { value: 'date-desc', label: '最新发布' },
   { value: 'date-asc', label: '最早发布' },
-  { value: 'title', label: '按标题' },
+  { value: 'event-desc', label: '最新事件' },
+  { value: 'event-asc', label: '最早事件' },
   { value: 'platform', label: '按平台' },
   { value: 'model', label: '按模型' },
 ]
@@ -186,6 +179,14 @@ const platforms = computed(() =>
 const models = computed(() =>
   [...new Set(works.value.map((w) => w.model).filter(Boolean))].sort((a, b) => compareText(a, b))
 )
+const platformOptions = computed(() => [
+  { value: '', label: '全部平台' },
+  ...platforms.value.map((item) => ({ value: item, label: item })),
+])
+const modelOptions = computed(() => [
+  { value: '', label: '全部模型' },
+  ...models.value.map((item) => ({ value: item, label: item })),
+])
 const hasActiveFilters = computed(() =>
   Boolean(keyword.value.trim() || selectedPlatform.value || selectedModel.value)
 )
@@ -208,8 +209,10 @@ const filteredWorks = computed(() => {
   switch (sortBy.value) {
     case 'date-asc':
       return items.sort((a, b) => compareByDate(a, b, 'asc'))
-    case 'title':
-      return items.sort((a, b) => compareText(a.title, b.title) || compareByDate(a, b))
+    case 'event-desc':
+      return items.sort((a, b) => compareByEventDate(a, b, 'desc'))
+    case 'event-asc':
+      return items.sort((a, b) => compareByEventDate(a, b, 'asc'))
     case 'platform':
       return items.sort((a, b) => compareText(a.platform, b.platform) || compareByDate(a, b))
     case 'model':
@@ -229,6 +232,18 @@ function compareByDate(a, b, direction = 'desc') {
   const dateCompare = String(a.work_date || '').localeCompare(String(b.work_date || '')) * order
   if (dateCompare !== 0) return dateCompare
   return (Number(a.id || 0) - Number(b.id || 0)) * order
+}
+
+function compareByEventDate(a, b, direction = 'desc') {
+  const left = String(a.event_date || '')
+  const right = String(b.event_date || '')
+  if (!left && !right) return compareByDate(a, b)
+  if (!left) return 1
+  if (!right) return -1
+  const order = direction === 'asc' ? 1 : -1
+  const eventCompare = left.localeCompare(right) * order
+  if (eventCompare !== 0) return eventCompare
+  return compareByDate(a, b)
 }
 
 function artifactUrl(work) {
