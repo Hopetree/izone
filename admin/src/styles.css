@@ -254,7 +254,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   padding: 0;
   border: none;
   background: transparent;
@@ -266,10 +266,13 @@ body {
   line-height: 1.4;
   user-select: all;
 }
-.admin-version__icon {
-  color: var(--adm-accent-strong);
-  font-size: 11px;
-  opacity: .9;
+.admin-version::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--adm-accent);
+  opacity: .8;
 }
 .admin-theme-row {
   display: flex;
