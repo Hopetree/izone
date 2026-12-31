@@ -15,6 +15,7 @@ import {
   BulbFilled,
   DesktopOutlined,
   ExportOutlined,
+  GithubOutlined,
   LogoutOutlined,
   ApiOutlined,
   CodeOutlined,
@@ -101,6 +102,8 @@ const themeButtons = [
   { value: 'system', label: '随系统', icon: <DesktopOutlined /> },
 ]
 
+const PROJECT_SOURCE_URL = 'https://github.com/Hopetree/izone'
+
 function AdminSiderFooter({ collapsed }) {
   const { mode, setMode } = useAdminTheme()
   const { user, logout } = useAuth()
@@ -117,6 +120,17 @@ function AdminSiderFooter({ collapsed }) {
     const next = themeButtons[(themeButtons.findIndex((t) => t.value === current.value) + 1) % themeButtons.length]
     return (
       <div className="admin-sider-footer admin-sider-footer--collapsed">
+        <Tooltip title="项目源码" placement="right">
+          <a
+            className="admin-icon-action"
+            href={PROJECT_SOURCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="项目源码"
+          >
+            <GithubOutlined />
+          </a>
+        </Tooltip>
         <Tooltip title={`主题：${current.label}（点击切换为${next.label}）`} placement="right">
           <button type="button" className="admin-icon-action" onClick={() => setMode(next.value)} aria-label="切换主题">
             {current.icon}
@@ -171,7 +185,20 @@ function AdminSiderFooter({ collapsed }) {
           </Tooltip>
         </div>
       </div>
-      <span className="admin-version" title="当前版本（与 git tag 一致）">{APP_VERSION}</span>
+      <div className="admin-sider-meta">
+        <a
+          className="admin-github-link"
+          href={PROJECT_SOURCE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="查看项目源码"
+        >
+          <GithubOutlined />
+          <span>Github</span>
+        </a>
+        <span className="admin-meta-divider" aria-hidden="true" />
+        <span className="admin-version" title="当前版本（与 git tag 一致）">{APP_VERSION}</span>
+      </div>
     </div>
   )
 }
