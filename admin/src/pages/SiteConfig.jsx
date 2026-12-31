@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { App as AntdApp, Button, Card, Col, Form, Input, InputNumber, Modal, Row, Select, Spin } from 'antd'
+import { App as AntdApp, Button, Card, Col, Form, Input, InputNumber, Row, Select, Spin } from 'antd'
 import { EyeOutlined, SaveOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
-import { sanitizePreviewHtml } from '../utils'
+import MarkdownPreviewModal from '../components/MarkdownPreviewModal'
 
 export default function SiteConfig() {
   const { message } = AntdApp.useApp()
@@ -63,7 +63,7 @@ export default function SiteConfig() {
     try {
       const rendered = await api.post('/admin/markdown/preview', { body })
       if (seq !== previewSeq.current) return
-      setPreviewHtml(sanitizePreviewHtml(rendered?.html || ''))
+      setPreviewHtml(rendered?.html || '')
     } catch (e) {
       if (seq !== previewSeq.current) return
       message.error(e.message || '加载文章写作规范预览失败')
@@ -171,32 +171,16 @@ export default function SiteConfig() {
         </Card>
       </Spin>
 
-      <Modal
+      <MarkdownPreviewModal
         open={previewOpen}
         title="文章写作规范预览"
+        heading="文章写作规范（Agent Prompt）"
+        codeLabel="site_article_guidelines"
+        loading={previewLoading}
+        loadingText="加载写作规范内容…"
+        html={previewHtml}
         onCancel={closePreview}
-        width={860}
-        destroyOnClose
-        footer={[
-          <Button key="close" onClick={closePreview}>关闭</Button>,
-        ]}
-      >
-        <div className="prompt-preview">
-          <div className="prompt-preview__head">
-            <span className="prompt-preview__name">文章写作规范（Agent Prompt）</span>
-            <code className="prompt-slug-code">site_article_guidelines</code>
-          </div>
-          {previewLoading ? (
-            <div className="prompt-preview__loading"><Spin tip="加载写作规范内容…" /></div>
-          ) : previewHtml ? (
-            <div className="markdown-preview prompt-preview__content" dangerouslySetInnerHTML={{ __html: previewHtml }} />
-          ) : (
-            <div className="markdown-preview prompt-preview__content">
-              <div className="markdown-preview__empty">暂无可预览内容</div>
-            </div>
-          )}
-        </div>
-      </Modal>
+      />
     </PageContainer>
   )
 }
