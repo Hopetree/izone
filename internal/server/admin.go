@@ -292,13 +292,14 @@ func (s *Server) handleAdminDeleteArticle(w http.ResponseWriter, r *http.Request
 
 func friendlyDBError(err error) string {
 	msg := err.Error()
-	if strings.Contains(msg, "UNIQUE constraint failed") {
-		if strings.Contains(msg, "slug") {
-			return " slug 已存在，请更换"
+	lower := strings.ToLower(msg)
+	if strings.Contains(lower, "unique constraint failed") {
+		if strings.Contains(lower, "slug") {
+			return "slug 已存在，请更换"
 		}
 		return "名称或唯一字段已存在"
 	}
-	if strings.Contains(msg, "FOREIGN KEY constraint failed") {
+	if strings.Contains(lower, "foreign key constraint failed") {
 		return "关联的分类或专题不存在"
 	}
 	return msg

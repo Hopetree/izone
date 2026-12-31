@@ -39,6 +39,26 @@ func (s *Store) ListCategories(withCounts bool) ([]Category, error) {
 	return out, rows.Err()
 }
 
+func (s *Store) ListAllCategoriesWithCounts() ([]Category, error) {
+	q := `SELECT c.id, c.name, c.slug, c.description, c.created_at, c.updated_at,
+		(SELECT COUNT(*) FROM articles a WHERE a.category_id = c.id AND a.is_publish = 1) AS total_num
+		FROM categories c ORDER BY total_num DESC, c.id ASC`
+	rows, err := s.DB.Query(q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Category{}
+	for rows.Next() {
+		var c Category
+		if err := rows.Scan(&c.ID, &c.Name, &c.Slug, &c.Description, &c.CreatedAt, &c.UpdatedAt, &c.TotalNum); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) GetCategoryBySlug(slug string) (*Category, error) {
 	c := &Category{}
 	err := s.DB.QueryRow(`SELECT id, name, slug, description, created_at, updated_at FROM categories WHERE slug = ?`, slug).
@@ -127,6 +147,33 @@ func (s *Store) ListTags(withCounts bool, limit int) ([]Tag, error) {
 			if err := rows.Scan(&t.ID, &t.Name, &t.Slug, &t.Description, &t.CreatedAt, &t.UpdatedAt); err != nil {
 				return nil, err
 			}
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) ListAllTagsWithCounts(limit int) ([]Tag, error) {
+	q := `SELECT t.id, t.name, t.slug, t.description, t.created_at, t.updated_at,
+		(SELECT COUNT(*) FROM article_tags at JOIN articles a ON a.id = at.article_id
+		 WHERE at.tag_id = t.id AND a.is_publish = 1) AS total_num
+		FROM tags t ORDER BY total_num DESC, t.id ASC`
+	var rows *sql.Rows
+	var err error
+	if limit > 0 {
+		rows, err = s.DB.Query(q+` LIMIT ?`, limit)
+	} else {
+		rows, err = s.DB.Query(q)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Tag{}
+	for rows.Next() {
+		var t Tag
+		if err := rows.Scan(&t.ID, &t.Name, &t.Slug, &t.Description, &t.CreatedAt, &t.UpdatedAt, &t.TotalNum); err != nil {
+			return nil, err
 		}
 		out = append(out, t)
 	}

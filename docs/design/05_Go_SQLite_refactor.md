@@ -251,6 +251,12 @@
    - 汇总第 49 项改动：管理后台侧栏底部版本号前展示 GitHub 图标与「Github」文字链接，新窗口跳转项目源码，版本前保留蓝色圆点。
    - 发布预发布版本 `v3.6.1-beta.1`，同步全部版本号声明与文档。
 
+51. **生产 Agent 反馈问题修复**：
+   - `list_articles`：`query` 关键词检索补充匹配 `slug`，并新增可选 `slug` 精确筛选；创建/更新文章返回回读后的 `topic_id`、`topic_order`、`topic_short_title`、`tag_ids` 等持久化字段。
+   - `list_categories` / `list_tags`：默认返回全部分类/标签（含暂无已发布文章的条目），`with_counts=true` 时显式返回 `total_num`（无已发布文章为 0），`with_counts=false` 时省略数量；同步更新 MCP 工具描述与初始化说明。
+   - `upload_image`：MCP 请求体上限提升至 32MB（匹配 20MB 原图 Base64 约 27MB），去除 Base64 空白、增加长度上限与截断/超限错误提示，并在工具描述注明 20MB 限制。
+   - `create_tag` / `update_tag`：验证空 `description` 可正常创建/清空、重复创建不会覆盖已有标签描述，补齐工具说明与友好错误文案，新增反馈回归测试覆盖全部场景。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

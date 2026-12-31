@@ -27,7 +27,7 @@ const mcpInstructions = `izone 个人博客管理 MCP 服务（HTTP JSON-RPC 2.0
 
 推荐工作流：
 1. 先调用 get_overview 查看平台版本、当前身份与角色、资源数量、当前凭据可用工具与问题反馈入口。
-2. 用对应的 list_* 工具获取资源 ID（分类/标签默认只含已发布文章使用的项；查看全量请传 with_counts:false），再用 get_* 读取详情。
+2. 用对应的 list_* 工具获取资源 ID（分类/标签默认返回全量，with_counts=true 时附带已发布文章数量，无已发布文章为 0），再用 get_* 读取详情。
 3. 执行写入或执行类工具前确认所需权限与参数来源；执行后用返回结果或 list_*/get_* 核对。
 4. 遇到工具问题按下方问题反馈闭环处理，不要重复提交已有反馈。
 
@@ -160,11 +160,12 @@ func buildMCPTools() []*mcpTool {
 	// ---------- articles ----------
 	add(&mcpTool{
 		Name: "list_articles", Title: "获取文章列表", Category: "articles", CategoryLabel: "文章", ReadOnly: true,
-		Description: "分页查询文章，可按关键词、分类、标签、专题、主题筛选，并按时间、置顶、阅读量排序。默认包含草稿。",
+		Description: "分页查询文章，可按关键词（标题、摘要、正文或 slug）、slug 精确筛选、分类、标签、专题、主题筛选，并按时间、置顶、阅读量排序。默认包含草稿。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"page":          mcpIntProp("页码，从 1 开始，默认 1"),
 			"page_size":     mcpIntProp("每页数量，默认 20，最大 200"),
-			"query":         mcpStringProp("按标题、摘要或正文关键词搜索"),
+			"query":         mcpStringProp("按标题、摘要、正文或 slug 关键词搜索"),
+			"slug":          mcpStringProp("按 slug 精确筛选（判重时直接传目标 slug）"),
 			"category_id":   mcpIntProp("分类 ID 筛选"),
 			"tag_id":        mcpIntProp("标签 ID 筛选"),
 			"subject_id":    mcpIntProp("专题 ID 筛选"),
@@ -233,9 +234,9 @@ func buildMCPTools() []*mcpTool {
 	// ---------- categories ----------
 	add(&mcpTool{
 		Name: "list_categories", Title: "获取分类列表", Category: "categories", CategoryLabel: "分类", ReadOnly: true,
-		Description: "获取全部分类，可选返回每个分类下已发布文章数量。",
+		Description: "获取全部分类（包含暂无已发布文章的分类）；默认 with_counts=true 时返回每个分类下已发布文章数量（没有已发布文章返回 0），with_counts=false 时不统计数量。",
 		InputSchema: mcpObjectSchema(map[string]any{
-			"with_counts": mcpBoolProp("是否统计文章数量，默认 true"),
+			"with_counts": mcpBoolProp("是否统计已发布文章数量，默认 true；返回全部分类，无已发布文章时 total_num 为 0"),
 		}),
 		Run: mcpToolListCategories,
 	})
@@ -276,9 +277,9 @@ func buildMCPTools() []*mcpTool {
 	// ---------- tags ----------
 	add(&mcpTool{
 		Name: "list_tags", Title: "获取标签列表", Category: "tags", CategoryLabel: "标签", ReadOnly: true,
-		Description: "获取全部标签，可选返回每个标签下已发布文章数量。",
+		Description: "获取全部标签（包含暂无已发布文章的标签）；默认 with_counts=true 时返回每个标签下已发布文章数量（没有已发布文章返回 0），with_counts=false 时不统计数量。",
 		InputSchema: mcpObjectSchema(map[string]any{
-			"with_counts": mcpBoolProp("是否统计文章数量，默认 true"),
+			"with_counts": mcpBoolProp("是否统计已发布文章数量，默认 true；返回全部标签，无已发布文章时 total_num 为 0"),
 		}),
 		Run: mcpToolListTags,
 	})
@@ -290,22 +291,22 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "create_tag", Title: "创建标签", Category: "tags", CategoryLabel: "标签",
-		Description: "创建文章标签，slug 留空时自动生成。",
+		Description: "创建文章标签，slug 留空时自动生成；description 可为空字符串。仅创建新标签：slug 已存在会返回错误且不会修改已有标签的描述。查找已有标签请用 list_tags（默认返回全量含零文章标签），修改已有标签请用 update_tag。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"name":        mcpStringProp("标签名称"),
 			"slug":        mcpStringProp("URL slug，留空自动生成"),
-			"description": mcpStringProp("标签描述"),
+			"description": mcpStringProp("标签描述，可为空字符串"),
 		}, "name"),
 		Run: mcpToolCreateTag,
 	})
 	add(&mcpTool{
 		Name: "update_tag", Title: "更新标签", Category: "tags", CategoryLabel: "标签",
-		Description: "按标签 ID 更新名称、slug 或描述。",
+		Description: "按标签 ID 更新名称、slug 或描述；未传的字段保持原值，description 传空字符串可清空描述。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"id":          mcpIntProp("标签 ID"),
 			"name":        mcpStringProp("标签名称"),
 			"slug":        mcpStringProp("URL slug"),
-			"description": mcpStringProp("标签描述"),
+			"description": mcpStringProp("标签描述（不传则保留原值）"),
 		}, "id"),
 		Run: mcpToolUpdateTag,
 	})
@@ -723,10 +724,10 @@ func buildMCPTools() []*mcpTool {
 	})
 	add(&mcpTool{
 		Name: "upload_image", Title: "上传图片到图床", Category: "image_host", CategoryLabel: "图床",
-		Description: "将 Base64 编码的图片（png/jpg/jpeg/gif/webp/ico，最大 20MB）上传到当前配置的图床（本地/S3/GitHub/自定义），同时返回可直接访问的 URL 与 Markdown 图片链接；返回的 url 可直接用作模型进化史作品的 cover_image。",
+		Description: "将 Base64 编码的图片（png/jpg/jpeg/gif/webp/ico，原始文件最大 20MB，Base64 约 27MB）上传到当前配置的图床（本地/S3/GitHub/自定义），同时返回可直接访问的 URL 与 Markdown 图片链接；返回的 url 可直接用作模型进化史作品的 cover_image。",
 		InputSchema: mcpObjectSchema(map[string]any{
 			"filename":       mcpStringProp("原始文件名（用于识别扩展名，如 cover.png）"),
-			"content_base64": mcpStringProp("图片内容的 Base64 编码（可带 data:image/...;base64, 前缀）"),
+			"content_base64": mcpStringProp("图片内容的 Base64 编码（可带 data:image/...;base64, 前缀）；原始文件最大 20MB（Base64 约 27MB），需保证完整传入、未被截断"),
 			"alt":            mcpStringProp("Markdown 图片链接的 alt 文本，留空则使用文件名"),
 		}, "filename", "content_base64"),
 		Run: mcpToolUploadImage,
@@ -1087,6 +1088,10 @@ func mcpToolListArticles(s *Server, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	slug, err := mcpStringOr(args, "slug", "")
+	if err != nil {
+		return nil, err
+	}
 	categoryID, err := mcpInt64Or(args, "category_id", 0)
 	if err != nil {
 		return nil, err
@@ -1127,7 +1132,7 @@ func mcpToolListArticles(s *Server, args map[string]any) (any, error) {
 	return s.store.ListArticles(store.ListParams{
 		Page: page, PageSize: pageSize, Sort: sortOpt,
 		CategoryID: categoryID, TagID: tagID, SubjectID: subjectID, TopicID: topicID,
-		Query: query, IncludeDraft: includeDraft,
+		Query: query, Slug: slug, IncludeDraft: includeDraft,
 	})
 }
 
@@ -1223,6 +1228,25 @@ func applyArticleArgs(a *store.AdminArticle, args map[string]any) error {
 	return nil
 }
 
+func mcpArticleMutationResult(a *store.AdminArticle, id int64) map[string]any {
+	url := "/article/" + a.Slug + "/"
+	if a.TopicID != nil && *a.TopicID > 0 {
+		url = "/subject/article/" + a.Slug + "/"
+	}
+	return map[string]any{
+		"id":                id,
+		"slug":              a.Slug,
+		"title":             a.Title,
+		"is_publish":        a.IsPublish,
+		"category_id":       a.CategoryID,
+		"tag_ids":           a.TagIDs,
+		"topic_id":          a.TopicID,
+		"topic_order":       a.TopicOrder,
+		"topic_short_title": a.TopicShortTitle,
+		"url":               url,
+	}
+}
+
 func mcpToolCreateArticle(s *Server, args map[string]any) (any, error) {
 	a := store.AdminArticle{IsPublish: true}
 	if err := applyArticleArgs(&a, args); err != nil {
@@ -1235,11 +1259,14 @@ func mcpToolCreateArticle(s *Server, args map[string]any) (any, error) {
 	if err != nil {
 		return nil, errors.New(friendlyDBError(err))
 	}
-	url := "/article/" + a.Slug + "/"
-	if a.TopicID != nil && *a.TopicID > 0 {
-		url = "/subject/article/" + a.Slug + "/"
+	saved, err := s.store.GetArticleForAdmin(id)
+	if err != nil {
+		return nil, err
 	}
-	return map[string]any{"id": id, "slug": a.Slug, "title": a.Title, "is_publish": a.IsPublish, "url": url}, nil
+	if saved == nil {
+		return nil, errors.New("文章创建后回读失败")
+	}
+	return mcpArticleMutationResult(saved, id), nil
 }
 
 func mcpToolUpdateArticle(s *Server, args map[string]any) (any, error) {
@@ -1263,11 +1290,14 @@ func mcpToolUpdateArticle(s *Server, args map[string]any) (any, error) {
 	if _, err := s.store.SaveArticle(existing, id); err != nil {
 		return nil, errors.New(friendlyDBError(err))
 	}
-	url := "/article/" + existing.Slug + "/"
-	if existing.TopicID != nil && *existing.TopicID > 0 {
-		url = "/subject/article/" + existing.Slug + "/"
+	saved, err := s.store.GetArticleForAdmin(id)
+	if err != nil {
+		return nil, err
 	}
-	return map[string]any{"id": id, "slug": existing.Slug, "title": existing.Title, "is_publish": existing.IsPublish, "url": url}, nil
+	if saved == nil {
+		return nil, errors.New("文章更新后回读失败")
+	}
+	return mcpArticleMutationResult(saved, id), nil
 }
 
 func mcpToolDeleteArticle(s *Server, args map[string]any) (any, error) {
@@ -1290,12 +1320,36 @@ func mcpToolDeleteArticle(s *Server, args map[string]any) (any, error) {
 
 // ---------- category tools ----------
 
+func mcpCategoryOutput(c store.Category, withCounts bool) map[string]any {
+	m := map[string]any{
+		"id": c.ID, "name": c.Name, "slug": c.Slug, "description": c.Description,
+		"created_at": c.CreatedAt, "updated_at": c.UpdatedAt,
+	}
+	if withCounts {
+		m["total_num"] = c.TotalNum
+	}
+	return m
+}
+
 func mcpToolListCategories(s *Server, args map[string]any) (any, error) {
 	withCounts, err := mcpBoolOr(args, "with_counts", true)
 	if err != nil {
 		return nil, err
 	}
-	return s.store.ListCategories(withCounts)
+	var items []store.Category
+	if withCounts {
+		items, err = s.store.ListAllCategoriesWithCounts()
+	} else {
+		items, err = s.store.ListCategories(false)
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := make([]map[string]any, 0, len(items))
+	for _, c := range items {
+		out = append(out, mcpCategoryOutput(c, withCounts))
+	}
+	return out, nil
 }
 
 func mcpToolGetCategory(s *Server, args map[string]any) (any, error) {
@@ -1387,12 +1441,36 @@ func mcpToolDeleteCategory(s *Server, args map[string]any) (any, error) {
 
 // ---------- tag tools ----------
 
+func mcpTagOutput(t store.Tag, withCounts bool) map[string]any {
+	m := map[string]any{
+		"id": t.ID, "name": t.Name, "slug": t.Slug, "description": t.Description,
+		"created_at": t.CreatedAt, "updated_at": t.UpdatedAt,
+	}
+	if withCounts {
+		m["total_num"] = t.TotalNum
+	}
+	return m
+}
+
 func mcpToolListTags(s *Server, args map[string]any) (any, error) {
 	withCounts, err := mcpBoolOr(args, "with_counts", true)
 	if err != nil {
 		return nil, err
 	}
-	return s.store.ListTags(withCounts, 0)
+	var items []store.Tag
+	if withCounts {
+		items, err = s.store.ListAllTagsWithCounts(0)
+	} else {
+		items, err = s.store.ListTags(false, 0)
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := make([]map[string]any, 0, len(items))
+	for _, t := range items {
+		out = append(out, mcpTagOutput(t, withCounts))
+	}
+	return out, nil
 }
 
 func mcpToolGetTag(s *Server, args map[string]any) (any, error) {
@@ -2404,14 +2482,25 @@ func mcpToolUploadImage(s *Server, args map[string]any) (any, error) {
 	}
 	encoded = strings.TrimSpace(encoded)
 	if idx := strings.Index(encoded, ","); strings.HasPrefix(encoded, "data:") && idx >= 0 {
-		encoded = encoded[idx+1:]
+		encoded = strings.TrimSpace(encoded[idx+1:])
+	}
+	encoded = strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '\n', '\r', '\t':
+			return -1
+		}
+		return r
+	}, encoded)
+	maxEncodedLen := base64.StdEncoding.EncodedLen(maxUploadBytes)
+	if len(encoded) > maxEncodedLen {
+		return nil, fmt.Errorf("content_base64 内容过长（%d 字符）：原始图片最大 20MB，Base64 编码后最多 %d 字符，请先压缩图片或确认未重复拼接", len(encoded), maxEncodedLen)
 	}
 	data, err := base64.StdEncoding.DecodeString(encoded)
 	if err != nil {
-		return nil, errors.New("content_base64 不是有效的 Base64 编码")
+		return nil, errors.New("content_base64 不是有效的 Base64 编码：请确认内容完整未被截断、仅包含合法 Base64 字符且无多余空白；图片原始文件最大 20MB（Base64 约 27MB）")
 	}
 	if len(data) > maxUploadBytes {
-		return nil, errors.New("上传文件过大（最大 20MB）")
+		return nil, errors.New("上传文件过大（原始图片最大 20MB，Base64 编码约 27MB）")
 	}
 	return s.uploadImage(context.Background(), filename, data, alt)
 }
@@ -2571,9 +2660,14 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnauthorized, mcpRPCErrorResponse(nil, -32001, "未授权：请使用 Authorization: Bearer <访问令牌>（在管理后台「访问令牌」页面创建，支持过期时间、轮换/吊销与只读/管理角色）"))
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, 4<<20))
+	const maxMCPBodyBytes = 32 << 20
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxMCPBodyBytes+1))
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, mcpRPCErrorResponse(nil, -32700, "读取请求失败"))
+		return
+	}
+	if len(body) > maxMCPBodyBytes {
+		writeJSON(w, http.StatusRequestEntityTooLarge, mcpRPCErrorResponse(nil, -32600, "请求体过大（最大 32MB）"))
 		return
 	}
 	var req mcpRPCRequest

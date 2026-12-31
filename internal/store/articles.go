@@ -95,6 +95,7 @@ type ListParams struct {
 	SubjectID    int64
 	TopicID      int64
 	Query        string
+	Slug         string
 	OnlyTop      bool
 	IncludeDraft bool
 	ExcludeIDs   []int64
@@ -355,10 +356,14 @@ func (s *Store) ListArticles(p ListParams) (PageResult[ArticleCard], error) {
 		where = append(where, "a.id NOT IN ("+placeholders(len(p.ExcludeIDs))+")")
 		args = append(args, int64sToArgs(p.ExcludeIDs)...)
 	}
+	if slug := strings.TrimSpace(p.Slug); slug != "" {
+		where = append(where, "a.slug = ?")
+		args = append(args, slug)
+	}
 	if q := strings.TrimSpace(p.Query); q != "" {
-		where = append(where, "(a.title LIKE ? OR a.summary LIKE ? OR a.body LIKE ?)")
+		where = append(where, "(a.title LIKE ? OR a.summary LIKE ? OR a.body LIKE ? OR a.slug LIKE ?)")
 		like := "%" + q + "%"
-		args = append(args, like, like, like)
+		args = append(args, like, like, like, like)
 	}
 	whereSQL := strings.Join(where, " AND ")
 
