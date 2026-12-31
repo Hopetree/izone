@@ -16,35 +16,68 @@
       <span class="count-pill">{{ filteredWorks.length }} / {{ works.length }} 个作品</span>
     </header>
 
-    <section v-if="platforms.length > 1 || models.length > 1" class="panel evolution-filter-card">
-      <div v-if="platforms.length > 1" class="evolution-filter-row">
-        <span class="evolution-filter-label">输出平台</span>
-        <div class="evolution-filter-options">
-          <button type="button" class="evolution-chip" :class="{ 'is-active': !selectedPlatform }" @click="selectedPlatform = ''">全部</button>
-          <button
-            v-for="item in platforms"
-            :key="item"
-            type="button"
-            class="evolution-chip"
-            :class="{ 'is-active': selectedPlatform === item }"
-            @click="selectedPlatform = item"
-          >{{ item }}</button>
-        </div>
-      </div>
-      <div v-if="models.length > 1" class="evolution-filter-row">
-        <span class="evolution-filter-label">输出模型</span>
-        <div class="evolution-filter-options">
-          <button type="button" class="evolution-chip" :class="{ 'is-active': !selectedModel }" @click="selectedModel = ''">全部</button>
-          <button
-            v-for="item in models"
-            :key="item"
-            type="button"
-            class="evolution-chip"
-            :class="{ 'is-active': selectedModel === item }"
-            @click="selectedModel = item"
-          >{{ item }}</button>
-        </div>
-      </div>
+    <section v-if="works.length > 1" class="panel evolution-toolbar" aria-label="作品搜索、筛选与排序">
+      <label class="evolution-toolbar__search">
+        <AppIcon name="search" />
+        <input
+          v-model="keyword"
+          type="search"
+          placeholder="搜索作品、平台或模型"
+          aria-label="搜索模型进化史作品"
+          title="搜索作品标题、平台、模型、创作背景或事件"
+          autocomplete="off"
+          @keydown.esc="keyword = ''"
+        />
+        <button
+          v-if="keyword"
+          type="button"
+          class="evolution-toolbar__clear"
+          title="清空搜索"
+          aria-label="清空搜索"
+          @click="keyword = ''"
+        >
+          <AppIcon name="close" />
+        </button>
+      </label>
+
+      <label
+        v-if="platforms.length > 1"
+        class="evolution-toolbar__select evolution-toolbar__select--platform"
+        :class="{ 'is-active': selectedPlatform }"
+        :title="selectedPlatform || '全部平台'"
+      >
+        <AppIcon name="desktop" class="evolution-toolbar__select-icon" />
+        <select v-model="selectedPlatform" aria-label="按输出平台筛选">
+          <option value="">全部平台</option>
+          <option v-for="item in platforms" :key="item" :value="item">{{ item }}</option>
+        </select>
+        <AppIcon name="angle-down" class="evolution-toolbar__select-arrow" />
+      </label>
+
+      <label
+        v-if="models.length > 1"
+        class="evolution-toolbar__select evolution-toolbar__select--model"
+        :class="{ 'is-active': selectedModel }"
+        :title="selectedModel || '全部模型'"
+      >
+        <AppIcon name="robot" class="evolution-toolbar__select-icon" />
+        <select v-model="selectedModel" aria-label="按输出模型筛选">
+          <option value="">全部模型</option>
+          <option v-for="item in models" :key="item" :value="item">{{ item }}</option>
+        </select>
+        <AppIcon name="angle-down" class="evolution-toolbar__select-arrow" />
+      </label>
+
+      <label
+        class="evolution-toolbar__select evolution-toolbar__select--sort"
+        :class="{ 'is-active': sortBy !== 'date-desc' }"
+      >
+        <AppIcon name="list" class="evolution-toolbar__select-icon" />
+        <select v-model="sortBy" aria-label="作品排序方式">
+          <option v-for="option in sortOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+        </select>
+        <AppIcon name="angle-down" class="evolution-toolbar__select-arrow" />
+      </label>
     </section>
 
     <div v-if="loading" class="loading-block">加载中...</div>
@@ -105,11 +138,11 @@
 
     <EmptyState
       v-else
-      :icon="selectedPlatform || selectedModel ? 'search' : 'experiment'"
-      :title="selectedPlatform || selectedModel ? '没有符合条件的作品' : '暂未上传模型进化史作品'"
-      :description="selectedPlatform || selectedModel ? '可以切换输出平台或输出模型查看其它作品。' : '后台创建并上传作品后会展示在这里。'"
+      :icon="hasActiveFilters ? 'search' : 'experiment'"
+      :title="hasActiveFilters ? '没有符合条件的作品' : '暂未上传模型进化史作品'"
+      :description="hasActiveFilters ? '可以调整搜索关键词、输出平台或输出模型筛选。' : '后台创建并上传作品后会展示在这里。'"
     >
-      <button v-if="selectedPlatform || selectedModel" type="button" class="btn btn--primary" @click="clearFilters">
+      <button v-if="hasActiveFilters" type="button" class="btn btn--primary" @click="clearFilters">
         清除筛选
       </button>
     </EmptyState>
@@ -127,9 +160,19 @@ const works = ref([])
 const loading = ref(true)
 const siteReady = ref(false)
 const loadError = ref('')
+const keyword = ref('')
 const selectedPlatform = ref('')
 const selectedModel = ref('')
+const sortBy = ref('date-desc')
 const brokenCovers = ref({})
+
+const sortOptions = [
+  { value: 'date-desc', label: '最新发布' },
+  { value: 'date-asc', label: '最早发布' },
+  { value: 'title', label: '按标题' },
+  { value: 'platform', label: '按平台' },
+  { value: 'model', label: '按模型' },
+]
 
 useMeta({
   title: '模型进化史',
@@ -138,15 +181,56 @@ useMeta({
 })
 
 const evolutionEnabled = computed(() => siteEvolutionEnabled(site.config))
-const platforms = computed(() => [...new Set(works.value.map((w) => w.platform).filter(Boolean))].sort())
-const models = computed(() => [...new Set(works.value.map((w) => w.model).filter(Boolean))].sort())
-const filteredWorks = computed(() =>
-  works.value.filter(
-    (w) =>
-      (!selectedPlatform.value || w.platform === selectedPlatform.value) &&
-      (!selectedModel.value || w.model === selectedModel.value)
-  )
+const platforms = computed(() =>
+  [...new Set(works.value.map((w) => w.platform).filter(Boolean))].sort((a, b) => compareText(a, b))
 )
+const models = computed(() =>
+  [...new Set(works.value.map((w) => w.model).filter(Boolean))].sort((a, b) => compareText(a, b))
+)
+const hasActiveFilters = computed(() =>
+  Boolean(keyword.value.trim() || selectedPlatform.value || selectedModel.value)
+)
+const filteredWorks = computed(() => {
+  const q = keyword.value.trim().toLowerCase()
+  const items = works.value.filter((work) => {
+    if (selectedPlatform.value && work.platform !== selectedPlatform.value) return false
+    if (selectedModel.value && work.model !== selectedModel.value) return false
+    if (!q) return true
+    return [
+      work.title,
+      work.platform,
+      work.model,
+      work.description,
+      work.event_title,
+      work.work_date,
+      work.event_date,
+    ].some((value) => String(value || '').toLowerCase().includes(q))
+  })
+  switch (sortBy.value) {
+    case 'date-asc':
+      return items.sort((a, b) => compareByDate(a, b, 'asc'))
+    case 'title':
+      return items.sort((a, b) => compareText(a.title, b.title) || compareByDate(a, b))
+    case 'platform':
+      return items.sort((a, b) => compareText(a.platform, b.platform) || compareByDate(a, b))
+    case 'model':
+      return items.sort((a, b) => compareText(a.model, b.model) || compareByDate(a, b))
+    case 'date-desc':
+    default:
+      return items.sort((a, b) => compareByDate(a, b))
+  }
+})
+
+function compareText(a, b) {
+  return String(a || '').localeCompare(String(b || ''), 'zh-CN', { numeric: true, sensitivity: 'base' })
+}
+
+function compareByDate(a, b, direction = 'desc') {
+  const order = direction === 'asc' ? 1 : -1
+  const dateCompare = String(a.work_date || '').localeCompare(String(b.work_date || '')) * order
+  if (dateCompare !== 0) return dateCompare
+  return (Number(a.id || 0) - Number(b.id || 0)) * order
+}
 
 function artifactUrl(work) {
   return `/evolution/${encodeURIComponent(work.slug)}/`
@@ -167,8 +251,10 @@ function hueFor(work) {
 }
 
 function clearFilters() {
+  keyword.value = ''
   selectedPlatform.value = ''
   selectedModel.value = ''
+  sortBy.value = 'date-desc'
 }
 
 async function load() {

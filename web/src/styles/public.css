@@ -1223,17 +1223,66 @@ html[data-theme="dark"] .post-badge { background: var(--accent); color: var(--ac
 /* ==========================================================================
    Model evolution (database-backed uploaded works)
    ========================================================================== */
-.evolution-filter-card { padding: 16px 20px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
-.evolution-filter-row { display: flex; align-items: flex-start; gap: 12px; }
-.evolution-filter-label { flex: 0 0 56px; padding-top: 4px; color: var(--text-3); font-size: 12.5px; font-weight: 600; }
-.evolution-filter-options { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; }
-.evolution-chip {
-  padding: 4px 12px; border: 1px solid var(--border); border-radius: 99px;
-  background: var(--surface-2); color: var(--text-2); font-size: 12.5px; line-height: 1.5;
-  cursor: pointer; transition: all .15s ease;
+.evolution-toolbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; margin-bottom: 20px;
 }
-.evolution-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.evolution-chip.is-active { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); font-weight: 600; }
+.evolution-toolbar__search { position: relative; flex: 1 1 220px; min-width: 150px; height: 40px; }
+.evolution-toolbar__search > .app-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--text-3); font-size: 14px; pointer-events: none;
+}
+.evolution-toolbar__search input {
+  width: 100%; height: 100%; padding: 0 36px 0 34px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); color: var(--text); font-size: 13.5px; outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.evolution-toolbar__search input::placeholder { color: var(--text-3); }
+.evolution-toolbar__search input:focus {
+  border-color: var(--accent); background: var(--surface);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.evolution-toolbar__search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.evolution-toolbar__clear {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text-3);
+  font-size: 12px; cursor: pointer;
+}
+.evolution-toolbar__clear:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.evolution-toolbar__select {
+  position: relative; display: flex; align-items: center; flex: 0 0 auto;
+  height: 40px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-2); color: var(--text-2);
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.evolution-toolbar__select:hover { border-color: var(--accent); background: var(--surface); }
+.evolution-toolbar__select:focus-within {
+  border-color: var(--accent); background: var(--surface);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.evolution-toolbar__select.is-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: var(--accent-soft); color: var(--accent-strong);
+}
+.evolution-toolbar__select-icon,
+.evolution-toolbar__select-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none;
+}
+.evolution-toolbar__select-icon { left: 11px; font-size: 13px; opacity: .85; }
+.evolution-toolbar__select-arrow { right: 9px; font-size: 11px; opacity: .65; }
+.evolution-toolbar__select select {
+  appearance: none; -webkit-appearance: none;
+  width: 100%; height: 100%; min-width: 0; padding: 0 28px 0 32px;
+  border: 0; outline: 0; background: transparent; color: inherit;
+  font-family: inherit; font-size: 13px; font-weight: 550; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html[data-theme="dark"] .evolution-toolbar__select select { color-scheme: dark; }
+.evolution-toolbar__select--platform { width: 134px; }
+.evolution-toolbar__select--model { width: 236px; }
+.evolution-toolbar__select--sort { width: 128px; }
 .evolution-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
 
 .evolution-work-card {
@@ -1283,9 +1332,21 @@ html[data-theme="dark"] .post-badge { background: var(--accent); color: var(--ac
 .evolution-event__title { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--text); font-size: 12.5px; font-weight: 650; line-height: 1.45; }
 .evolution-event__title .app-icon { color: var(--accent); font-size: 12px; flex: 0 0 auto; }
 .evolution-event__date { flex: 0 0 auto; color: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+@media (min-width: 764px) and (max-width: 829px) {
+  .evolution-toolbar__select--platform { width: 130px; }
+  .evolution-toolbar__select--model { width: 204px; }
+}
+@media (max-width: 763px) {
+  .evolution-toolbar { flex-wrap: wrap; gap: 8px; padding: 10px; }
+  .evolution-toolbar__search { flex: 1 1 100%; }
+  .evolution-toolbar__select { flex: 1 1 0; width: auto; min-width: 0; }
+}
+@media (max-width: 520px) {
+  .evolution-toolbar__select-icon { display: none; }
+  .evolution-toolbar__select select { padding: 0 24px 0 10px; }
+  .evolution-toolbar__select-arrow { right: 7px; }
+}
 @media (max-width: 720px) {
-  .evolution-filter-row { flex-direction: column; gap: 6px; }
-  .evolution-filter-label { flex: 0 0 auto; padding-top: 0; }
   .evolution-grid { grid-template-columns: 1fr; }
 }
 
