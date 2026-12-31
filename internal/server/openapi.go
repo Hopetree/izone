@@ -588,17 +588,22 @@ func oaSchemas() map[string]any {
 		"current_uv":    oaInt("本周当日独立访客 UV"),
 		"previous_uv":   oaInt("上周当日独立访客 UV"),
 	}, "weekday", "date", "previous_date", "current_pv", "previous_pv", "current_uv", "previous_uv"))
-	set("WeekCompare", oaObj("本周与上周访问对比（每周一为一周开始）", map[string]any{
-		"current_start":  oaStr("本周开始日期（周一）"),
-		"current_end":    oaStr("本周结束日期（周日）"),
-		"previous_start": oaStr("上周开始日期（周一）"),
-		"previous_end":   oaStr("上周结束日期（周日）"),
-		"current_pv":     oaInt("本周合计浏览量 PV"),
-		"previous_pv":    oaInt("上周合计浏览量 PV"),
-		"current_uv":     oaInt("本周去重独立访客 UV"),
-		"previous_uv":    oaInt("上周去重独立访客 UV"),
-		"days":           oaArrayRef("WeekCompareDay", "周一至周日 7 天对比明细"),
-	}, "current_start", "current_end", "previous_start", "previous_end", "current_pv", "previous_pv", "current_uv", "previous_uv", "days"))
+	set("WeekCompare", oaObj("本周与上周访问对比（每周一为一周开始；elapsed_* 为本周已过完整日与上周同期口径）", map[string]any{
+		"current_start":       oaStr("本周开始日期（周一）"),
+		"current_end":         oaStr("本周结束日期（周日）"),
+		"previous_start":      oaStr("上周开始日期（周一）"),
+		"previous_end":        oaStr("上周结束日期（周日）"),
+		"current_pv":          oaInt("本周合计浏览量 PV"),
+		"previous_pv":         oaInt("上周合计浏览量 PV"),
+		"current_uv":          oaInt("本周去重独立访客 UV（整周口径）"),
+		"previous_uv":         oaInt("上周去重独立访客 UV"),
+		"elapsed_days":        oaInt("本周已过完整天数（周一至昨日，不含今日实时数据，0-6）"),
+		"elapsed_current_pv":  oaInt("本周已过完整天数累计 PV"),
+		"elapsed_previous_pv": oaInt("上周同期（与本周已过完整天数对应的周一至同星期）累计 PV"),
+		"elapsed_current_uv":  oaInt("本周已过完整天数去重 UV"),
+		"elapsed_previous_uv": oaInt("上周同期去重 UV"),
+		"days":                oaArrayRef("WeekCompareDay", "周一至周日 7 天对比明细"),
+	}, "current_start", "current_end", "previous_start", "previous_end", "current_pv", "previous_pv", "current_uv", "previous_uv", "elapsed_days", "elapsed_current_pv", "elapsed_previous_pv", "elapsed_current_uv", "elapsed_previous_uv", "days"))
 	set("StatsOverview", oaObj("访问统计概览", map[string]any{
 		"days":                oaInt("统计天数"),
 		"today":               oaRef("StatsSummary"),

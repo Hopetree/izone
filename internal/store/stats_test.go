@@ -210,4 +210,29 @@ func TestStatsOverviewWeekCompareMondayStart(t *testing.T) {
 	if wc.CurrentUV != wantCurrentUV || wc.PreviousUV != 2 {
 		t.Fatalf("weekly UV = %d/%d, want %d/2", wc.CurrentUV, wc.PreviousUV, wantCurrentUV)
 	}
+	wantElapsedCurrentPV, wantElapsedPreviousPV := 0, 0
+	for i := 0; i < offset; i++ {
+		wantElapsedCurrentPV += (i + 1) * 20
+		wantElapsedPreviousPV += (i + 1) * 10
+	}
+	if wc.ElapsedDays != offset || wc.ElapsedCurrentPV != wantElapsedCurrentPV || wc.ElapsedPreviousPV != wantElapsedPreviousPV {
+		t.Fatalf("elapsed days/PV = %d/%d/%d, want %d/%d/%d", wc.ElapsedDays, wc.ElapsedCurrentPV, wc.ElapsedPreviousPV, offset, wantElapsedCurrentPV, wantElapsedPreviousPV)
+	}
+	wantElapsedCurrentUV := 0
+	if offset >= 1 {
+		wantElapsedCurrentUV = 1
+	}
+	if offset >= 3 {
+		wantElapsedCurrentUV = 2
+	}
+	wantElapsedPreviousUV := 0
+	if offset >= 1 {
+		wantElapsedPreviousUV = 1
+	}
+	if offset >= 5 {
+		wantElapsedPreviousUV = 2
+	}
+	if wc.ElapsedCurrentUV != wantElapsedCurrentUV || wc.ElapsedPreviousUV != wantElapsedPreviousUV {
+		t.Fatalf("elapsed UV = %d/%d, want %d/%d", wc.ElapsedCurrentUV, wc.ElapsedPreviousUV, wantElapsedCurrentUV, wantElapsedPreviousUV)
+	}
 }

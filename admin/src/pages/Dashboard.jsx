@@ -46,6 +46,11 @@ const EMPTY_WEEK_COMPARE = {
   previous_pv: 0,
   current_uv: 0,
   previous_uv: 0,
+  elapsed_days: 0,
+  elapsed_current_pv: 0,
+  elapsed_previous_pv: 0,
+  elapsed_current_uv: 0,
+  elapsed_previous_uv: 0,
   days: [],
 }
 const EMPTY_STATS = {
@@ -391,9 +396,9 @@ export default function Dashboard() {
               >
                 <WeeklyCompareChart week={weekCompare} todayDate={todayDate} />
                 <div className="dash-week-summary">
-                  <span>本周 <strong>{weekCompare.current_pv}</strong> PV</span>
-                  <span>上周 <strong>{weekCompare.previous_pv}</strong> PV</span>
-                  <span>环比 <WeekChange current={weekCompare.current_pv} previous={weekCompare.previous_pv} /></span>
+                  <span>本周已过 <strong>{weekCompare.elapsed_current_pv ?? 0}</strong> PV</span>
+                  <span>上周同期 <strong>{weekCompare.elapsed_previous_pv ?? 0}</strong> PV</span>
+                  <span>环比 <WeekChange current={weekCompare.elapsed_current_pv ?? 0} previous={weekCompare.elapsed_previous_pv ?? 0} /></span>
                 </div>
               </Card>
             </div>

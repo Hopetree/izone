@@ -236,6 +236,10 @@
    - 同步 `/tags/` 前端 meta、服务端 SEO 元信息与爬虫直出模板，补充回归测试。
    - 发布预发布版本 `v3.6.0-beta.5`，同步全部版本号声明与文档。
 
+47. **管理总览本周访问对比改为同期口径**：
+   - `WeekCompare` 新增 `elapsed_days`、`elapsed_current_pv`、`elapsed_previous_pv`、`elapsed_current_uv`、`elapsed_previous_uv`：按本周已过完整自然日（周一至昨日，不含今日实时数据）对比上周同一星期区间；原 `current_*`/`previous_*` 整周字段保留兼容。
+   - 管理总览「两周访问对比」底部汇总改用「本周已过 / 上周同期 / 环比」同期数据；同步 OpenAPI、API 文档与 store 回归测试。
+
 ## 4. 后续可选事项
 
 - 登录限流、密码复杂度策略与安全审计等增强。

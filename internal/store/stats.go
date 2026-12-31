@@ -44,15 +44,20 @@ type WeekCompareDay struct {
 }
 
 type WeekCompare struct {
-	CurrentStart  string           `json:"current_start"`
-	CurrentEnd    string           `json:"current_end"`
-	PreviousStart string           `json:"previous_start"`
-	PreviousEnd   string           `json:"previous_end"`
-	CurrentPV     int              `json:"current_pv"`
-	PreviousPV    int              `json:"previous_pv"`
-	CurrentUV     int              `json:"current_uv"`
-	PreviousUV    int              `json:"previous_uv"`
-	Days          []WeekCompareDay `json:"days"`
+	CurrentStart      string           `json:"current_start"`
+	CurrentEnd        string           `json:"current_end"`
+	PreviousStart     string           `json:"previous_start"`
+	PreviousEnd       string           `json:"previous_end"`
+	CurrentPV         int              `json:"current_pv"`
+	PreviousPV        int              `json:"previous_pv"`
+	CurrentUV         int              `json:"current_uv"`
+	PreviousUV        int              `json:"previous_uv"`
+	ElapsedDays       int              `json:"elapsed_days"`
+	ElapsedCurrentPV  int              `json:"elapsed_current_pv"`
+	ElapsedPreviousPV int              `json:"elapsed_previous_pv"`
+	ElapsedCurrentUV  int              `json:"elapsed_current_uv"`
+	ElapsedPreviousUV int              `json:"elapsed_previous_uv"`
+	Days              []WeekCompareDay `json:"days"`
 }
 
 type StatsOverview struct {
@@ -382,6 +387,7 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 		CurrentEnd:    currentSunday.Format(dateFmt),
 		PreviousStart: previousMonday.Format(dateFmt),
 		PreviousEnd:   currentMonday.AddDate(0, 0, -1).Format(dateFmt),
+		ElapsedDays:   weekdayOffset,
 		Days:          make([]WeekCompareDay, 7),
 	}
 	for i := 0; i < 7; i++ {
@@ -400,6 +406,10 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 		}
 		week.CurrentPV += cur.PV
 		week.PreviousPV += prev.PV
+		if i < weekdayOffset {
+			week.ElapsedCurrentPV += cur.PV
+			week.ElapsedPreviousPV += prev.PV
+		}
 	}
 	if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
 		week.CurrentStart, week.CurrentEnd).Scan(&week.CurrentUV); err != nil {
@@ -408,6 +418,18 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
 		week.PreviousStart, week.PreviousEnd).Scan(&week.PreviousUV); err != nil {
 		return nil, err
+	}
+	if week.ElapsedDays > 0 {
+		currentElapsedEnd := currentMonday.AddDate(0, 0, week.ElapsedDays-1).Format(dateFmt)
+		previousElapsedEnd := previousMonday.AddDate(0, 0, week.ElapsedDays-1).Format(dateFmt)
+		if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
+			week.CurrentStart, currentElapsedEnd).Scan(&week.ElapsedCurrentUV); err != nil {
+			return nil, err
+		}
+		if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
+			week.PreviousStart, previousElapsedEnd).Scan(&week.ElapsedPreviousUV); err != nil {
+			return nil, err
+		}
 	}
 	out.WeeklyCompare = week
 
