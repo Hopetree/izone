@@ -10,6 +10,7 @@
     <header class="section-head">
       <div class="section-head__main">
         <h1>模型进化史</h1>
+        <p>记录不同时间、不同输出平台与不同模型生成并上传的单文件 HTML 作品，直观对比模型能力与同题表现。</p>
       </div>
       <span class="count-pill">{{ filteredWorks.length }} / {{ works.length }} 个作品</span>
     </header>
