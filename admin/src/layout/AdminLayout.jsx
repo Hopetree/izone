@@ -28,6 +28,7 @@ import {
   CommentOutlined,
   FormOutlined,
   AuditOutlined,
+  TagOutlined,
 } from '@ant-design/icons'
 import { ProLayout } from '@ant-design/pro-components'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -197,7 +198,10 @@ function AdminSiderFooter({ collapsed }) {
           <span>Github</span>
         </a>
         <span className="admin-meta-divider" aria-hidden="true" />
-        <span className="admin-version" title="当前版本（与 git tag 一致）">{APP_VERSION}</span>
+        <span className="admin-version" title="当前版本（与 git tag 一致）">
+          <TagOutlined className="admin-version__icon" />
+          {APP_VERSION}
+        </span>
       </div>
     </div>
   )
