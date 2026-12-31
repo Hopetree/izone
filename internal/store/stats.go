@@ -226,7 +226,6 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	}
 	weekdayOffset := (int(now.Weekday()) + 6) % 7
 	currentMonday := now.AddDate(0, 0, -weekdayOffset)
-	currentSunday := currentMonday.AddDate(0, 0, 6)
 	previousMonday := currentMonday.AddDate(0, 0, -7)
 	dateFmt := "2006-01-02"
 
@@ -380,7 +379,25 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	}
 	hRows.Close()
 
-	// Weekly comparison: Monday-start current week vs previous week.
+	week, err := s.weeklyCompare(now, summaryFor)
+	if err != nil {
+		return nil, err
+	}
+	out.WeeklyCompare = week
+	return out, nil
+}
+
+// weeklyCompare builds Monday-start week-over-week stats for a given local
+// time. elapsed_* fields compare only completed days (Monday through
+// yesterday) against the same weekdays of the previous week, excluding the
+// still-in-progress current day.
+func (s *Store) weeklyCompare(now time.Time, summaryFor func(string) StatsSummary) (WeekCompare, error) {
+	weekdayOffset := (int(now.Weekday()) + 6) % 7 // Monday=0 ... Sunday=6
+	currentMonday := now.AddDate(0, 0, -weekdayOffset)
+	currentSunday := currentMonday.AddDate(0, 0, 6)
+	previousMonday := currentMonday.AddDate(0, 0, -7)
+	dateFmt := "2006-01-02"
+
 	weekdays := []string{"周一", "周二", "周三", "周四", "周五", "周六", "周日"}
 	week := WeekCompare{
 		CurrentStart:  currentMonday.Format(dateFmt),
@@ -413,25 +430,23 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	}
 	if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
 		week.CurrentStart, week.CurrentEnd).Scan(&week.CurrentUV); err != nil {
-		return nil, err
+		return WeekCompare{}, err
 	}
 	if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
 		week.PreviousStart, week.PreviousEnd).Scan(&week.PreviousUV); err != nil {
-		return nil, err
+		return WeekCompare{}, err
 	}
 	if week.ElapsedDays > 0 {
 		currentElapsedEnd := currentMonday.AddDate(0, 0, week.ElapsedDays-1).Format(dateFmt)
 		previousElapsedEnd := previousMonday.AddDate(0, 0, week.ElapsedDays-1).Format(dateFmt)
 		if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
 			week.CurrentStart, currentElapsedEnd).Scan(&week.ElapsedCurrentUV); err != nil {
-			return nil, err
+			return WeekCompare{}, err
 		}
 		if err := s.DB.QueryRow(`SELECT COUNT(DISTINCT visitor_id) FROM daily_visitors WHERE date >= ? AND date <= ?`,
 			week.PreviousStart, previousElapsedEnd).Scan(&week.ElapsedPreviousUV); err != nil {
-			return nil, err
+			return WeekCompare{}, err
 		}
 	}
-	out.WeeklyCompare = week
-
-	return out, nil
+	return week, nil
 }
