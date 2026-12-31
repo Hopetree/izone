@@ -8,6 +8,22 @@ export function mediaUrl(path) {
   return '/media/' + raw.replace(/^\/+/, '')
 }
 
+export function sanitizePreviewHtml(html) {
+  const doc = new DOMParser().parseFromString(html || '', 'text/html')
+  doc.querySelectorAll('script,style,iframe,object,embed,form,input,button,textarea,select,link,meta,base').forEach((el) => el.remove())
+  doc.body.querySelectorAll('*').forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase()
+      if (name.startsWith('on')) {
+        el.removeAttribute(attr.name)
+      } else if ((name === 'href' || name === 'src' || name === 'xlink:href') && /^\s*(javascript|vbscript|data:text\/html):/i.test(attr.value)) {
+        el.removeAttribute(attr.name)
+      }
+    }
+  })
+  return doc.body.innerHTML
+}
+
 export function formatDateTime(str) {
   if (!str) return ''
   const d = new Date(String(str).replace(' ', 'T'))

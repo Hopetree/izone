@@ -1727,6 +1727,14 @@ html[data-theme="dark"] .cap-note {
 
 
 /* ---------- Writing prompts & audit logs ---------- */
+.site-config-guidelines-field { position: relative; }
+.site-config-guidelines-field .ant-form-item-label { padding-right: 76px; }
+.site-config-guidelines-preview {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
 .prompt-preview { display: flex; flex-direction: column; gap: 12px; }
 .prompt-preview__head {
   display: flex;

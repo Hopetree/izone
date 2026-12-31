@@ -5,25 +5,9 @@ import {
 import { DeleteOutlined, EditOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
-import { formatDateTime } from '../utils'
+import { formatDateTime, sanitizePreviewHtml } from '../utils'
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-
-function sanitizePreviewHtml(html) {
-  const doc = new DOMParser().parseFromString(html || '', 'text/html')
-  doc.querySelectorAll('script,style,iframe,object,embed,form,input,button,textarea,select,link,meta,base').forEach((el) => el.remove())
-  doc.body.querySelectorAll('*').forEach((el) => {
-    for (const attr of Array.from(el.attributes)) {
-      const name = attr.name.toLowerCase()
-      if (name.startsWith('on')) {
-        el.removeAttribute(attr.name)
-      } else if ((name === 'href' || name === 'src' || name === 'xlink:href') && /^\s*(javascript|vbscript|data:text\/html):/i.test(attr.value)) {
-        el.removeAttribute(attr.name)
-      }
-    }
-  })
-  return doc.body.innerHTML
-}
 
 function statusLabel(enabled) {
   return enabled ? '启用' : '禁用'

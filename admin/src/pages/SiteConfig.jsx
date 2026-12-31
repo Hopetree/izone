@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { App as AntdApp, Button, Card, Col, Form, Input, InputNumber, Row, Select, Spin } from 'antd'
-import { SaveOutlined } from '@ant-design/icons'
+import { useEffect, useRef, useState } from 'react'
+import { App as AntdApp, Button, Card, Col, Form, Input, InputNumber, Modal, Row, Select, Spin } from 'antd'
+import { EyeOutlined, SaveOutlined } from '@ant-design/icons'
 import { PageContainer } from '@ant-design/pro-components'
 import { api } from '../api'
+import { sanitizePreviewHtml } from '../utils'
 
 export default function SiteConfig() {
   const { message } = AntdApp.useApp()
@@ -10,6 +11,10 @@ export default function SiteConfig() {
   const [model, setModel] = useState({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewHtml, setPreviewHtml] = useState('')
+  const previewSeq = useRef(0)
 
   useEffect(() => {
     api.get('/admin/site-config')
@@ -36,6 +41,35 @@ export default function SiteConfig() {
       message.error(e.message || '保存失败')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const closePreview = () => {
+    previewSeq.current += 1
+    setPreviewOpen(false)
+    setPreviewLoading(false)
+  }
+
+  const openPreview = async () => {
+    const seq = ++previewSeq.current
+    const body = form.getFieldValue('site_article_guidelines') || ''
+    setPreviewOpen(true)
+    setPreviewHtml('')
+    if (!body.trim()) {
+      setPreviewLoading(false)
+      return
+    }
+    setPreviewLoading(true)
+    try {
+      const rendered = await api.post('/admin/markdown/preview', { body })
+      if (seq !== previewSeq.current) return
+      setPreviewHtml(sanitizePreviewHtml(rendered?.html || ''))
+    } catch (e) {
+      if (seq !== previewSeq.current) return
+      message.error(e.message || '加载文章写作规范预览失败')
+      setPreviewOpen(false)
+    } finally {
+      if (seq === previewSeq.current) setPreviewLoading(false)
     }
   }
 
@@ -110,22 +144,59 @@ export default function SiteConfig() {
                 </Form.Item>
               </Col>
               <Col span={24}>
-                <Form.Item
-                  label="文章写作规范（Agent Prompt）"
-                  name="site_article_guidelines"
-                  extra="供 Agent / 自动化工具创建或更新文章前读取的默认参考规范；仅在用户未明确提出要求时生效，用户明确要求优先。该字段会通过公开接口返回，请勿填写密钥或内部敏感信息。"
-                >
-                  <Input.TextArea
-                    rows={16}
-                    placeholder="例如：文章结构、标题约定、Markdown 扩展语法、封面与元数据规范等"
-                    style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}
-                  />
-                </Form.Item>
+                <div className="site-config-guidelines-field">
+                  <Form.Item
+                    label="文章写作规范（Agent Prompt）"
+                    name="site_article_guidelines"
+                    extra="供 Agent / 自动化工具创建或更新文章前读取的默认参考规范；仅在用户未明确提出要求时生效，用户明确要求优先。该字段会通过公开接口返回，请勿填写密钥或内部敏感信息。"
+                  >
+                    <Input.TextArea
+                      rows={16}
+                      placeholder="例如：文章结构、标题约定、Markdown 扩展语法、封面与元数据规范等"
+                      style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}
+                    />
+                  </Form.Item>
+                  <Button
+                    className="site-config-guidelines-preview"
+                    size="small"
+                    icon={<EyeOutlined />}
+                    onClick={openPreview}
+                  >
+                    预览
+                  </Button>
+                </div>
               </Col>
             </Row>
           </Form>
         </Card>
       </Spin>
+
+      <Modal
+        open={previewOpen}
+        title="文章写作规范预览"
+        onCancel={closePreview}
+        width={860}
+        destroyOnClose
+        footer={[
+          <Button key="close" onClick={closePreview}>关闭</Button>,
+        ]}
+      >
+        <div className="prompt-preview">
+          <div className="prompt-preview__head">
+            <span className="prompt-preview__name">文章写作规范（Agent Prompt）</span>
+            <code className="prompt-slug-code">site_article_guidelines</code>
+          </div>
+          {previewLoading ? (
+            <div className="prompt-preview__loading"><Spin tip="加载写作规范内容…" /></div>
+          ) : previewHtml ? (
+            <div className="markdown-preview prompt-preview__content" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+          ) : (
+            <div className="markdown-preview prompt-preview__content">
+              <div className="markdown-preview__empty">暂无可预览内容</div>
+            </div>
+          )}
+        </div>
+      </Modal>
     </PageContainer>
   )
 }
