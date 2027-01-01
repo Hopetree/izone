@@ -545,6 +545,31 @@ ul, ol { margin: 0; padding: 0; }
 .page-btn.is-active { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); font-weight: 700; }
 .page-btn:disabled { opacity: .45; cursor: not-allowed; }
 .page-ellipsis { padding: 0 2px; color: var(--text-3); }
+.pagination__mobile-status { display: none; }
+@media (max-width: 600px) {
+  .pagination {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px; margin-top: 22px;
+  }
+  .pagination > .page-btn:not(.page-btn--nav),
+  .pagination > .page-ellipsis { display: none; }
+  .pagination .page-btn--prev { grid-column: 1; grid-row: 1; }
+  .pagination .page-btn--next { grid-column: 3; grid-row: 1; }
+  .pagination .page-btn--nav {
+    width: 100%; min-width: 0; height: 42px; padding: 0 10px;
+    border-radius: 10px; font-size: 13.5px;
+  }
+  .pagination .page-btn--nav .app-icon { font-size: 12px; }
+  .pagination__mobile-status {
+    grid-column: 2; grid-row: 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    color: var(--text-3); font-size: 12.5px; line-height: 1; white-space: nowrap;
+  }
+  .pagination__mobile-status strong {
+    color: var(--accent-strong); font-size: 16px; font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+}
 
 /* ---------- Archive (redesigned timeline) ---------- */
 .archive { display: flex; flex-direction: column; gap: 22px; }
