@@ -219,7 +219,7 @@ export default function AdminLayout() {
       menuItemRender={(item, dom) => (item.path ? <Link to={item.path}>{dom}</Link> : dom)}
       onMenuHeaderClick={() => { window.location.href = '/' }}
       menuFooterRender={(props) => <AdminSiderFooter collapsed={!!props?.collapsed} />}
-      contentStyle={{ padding: 24, minHeight: '100vh' }}
+      contentStyle={{ padding: '12px 24px 24px', minHeight: '100vh' }}
     >
       <Outlet />
     </ProLayout>

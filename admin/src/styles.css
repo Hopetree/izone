@@ -188,6 +188,13 @@ body {
 /* ---------- Layout & ProLayout surface alignment with public site ---------- */
 .ant-pro-layout { background: var(--adm-bg) !important; }
 .ant-pro-layout .ant-pro-layout-content { background: transparent !important; }
+.ant-pro-page-container .ant-page-header {
+  padding-top: 0 !important;
+  padding-bottom: 12px !important;
+}
+.ant-pro-page-container .ant-page-header-heading {
+  padding-top: 0 !important;
+}
 .ant-pro-layout .ant-layout-sider,
 .ant-pro-sider,
 .ant-pro-sider-menu { background: var(--adm-surface) !important; }
@@ -844,7 +851,7 @@ body {
     padding: 0 !important;
   }
   .ant-pro-page-container .ant-page-header {
-    padding: 8px 2px 12px !important;
+    padding: 0 2px 12px !important;
   }
   .ant-pro-page-container .ant-page-header-heading {
     flex-wrap: wrap;
