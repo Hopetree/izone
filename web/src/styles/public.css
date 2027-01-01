@@ -546,7 +546,7 @@ ul, ol { margin: 0; padding: 0; }
 .page-btn:disabled { opacity: .45; cursor: not-allowed; }
 .page-ellipsis { padding: 0 2px; color: var(--text-3); }
 @media (max-width: 600px) {
-  .pagination { flex-wrap: nowrap; gap: 5px; margin-top: 22px; }
+  .pagination { flex-wrap: nowrap; gap: 4px; margin-top: 22px; }
   .pagination .page-btn {
     min-width: 34px; height: 36px; padding: 0 8px; border-radius: 9px;
   }
@@ -558,7 +558,7 @@ ul, ol { margin: 0; padding: 0; }
   .pagination .page-ellipsis { padding: 0; }
 }
 @media (max-width: 360px) {
-  .pagination { gap: 4px; }
+  .pagination { gap: 3px; }
   .pagination .page-btn { min-width: 31px; padding: 0 5px; }
   .pagination .page-btn--nav { width: 32px; min-width: 32px; }
 }

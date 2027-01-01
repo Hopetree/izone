@@ -23,22 +23,22 @@ const props = defineProps({
 })
 defineEmits(['change'])
 
-const mobileQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 600px)') : null
-const isMobile = ref(mobileQuery ? mobileQuery.matches : false)
-const visiblePages = computed(() => rangeFor(isMobile.value ? 5 : 7))
+const compactQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 420px)') : null
+const isCompact = ref(compactQuery ? compactQuery.matches : false)
+const visiblePages = computed(() => rangeFor(isCompact.value ? 5 : 7))
 
-function syncMobile(event) {
-  isMobile.value = event.matches
+function syncCompact(event) {
+  isCompact.value = event.matches
 }
 
 onMounted(() => {
-  if (!mobileQuery) return
-  isMobile.value = mobileQuery.matches
-  mobileQuery.addEventListener('change', syncMobile)
+  if (!compactQuery) return
+  isCompact.value = compactQuery.matches
+  compactQuery.addEventListener('change', syncCompact)
 })
 
 onBeforeUnmount(() => {
-  mobileQuery?.removeEventListener('change', syncMobile)
+  compactQuery?.removeEventListener('change', syncCompact)
 })
 
 function rangeFor(maxLength) {
