@@ -452,8 +452,12 @@ body {
 .hourly-bar--today { background: linear-gradient(180deg, var(--adm-accent), var(--adm-accent-strong)); }
 .hourly-bar--yesterday { background: var(--adm-border-strong); }
 .hourly-label { height: 16px; color: var(--adm-text-3); font-size: 10px; line-height: 16px; }
-.dash-hourly-note { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--adm-border); color: var(--adm-text-3); font-size: 12px; }
-.dash-hourly-note strong { color: var(--adm-text); }
+.dash-hourly-note {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--adm-border);
+  color: var(--adm-text-3); font-size: 12px;
+}
+.dash-hourly-note strong { color: var(--adm-text); font-weight: 650; }
 .dash-hourly-note > span { white-space: nowrap; }
 
 .dash-stats-grid,
@@ -533,17 +537,23 @@ body {
 .dash-week-summary > span { white-space: nowrap; }
 .dash-week-summary strong { color: var(--adm-text); font-weight: 650; }
 @media (min-width: 992px) and (max-width: 1180px) {
-  .dash-week-card .ant-card-body { padding-left: 12px; padding-right: 12px; }
-  .dash-week-summary { font-size: 10.5px; gap: 2px 4px; }
-  .dash-week-summary .week-change { font-size: 10.5px; }
+  .dash-week-card .ant-card-body,
+  .dash-hourly-card .ant-card-body { padding-left: 12px; padding-right: 12px; }
+  .dash-week-summary,
+  .dash-hourly-note { font-size: 10.5px; gap: 2px 4px; }
+  .dash-week-summary .week-change,
+  .dash-hourly-note .week-change { font-size: 10.5px; }
   .week-chart__legend { font-size: 11px; gap: 10px; }
   .week-bar { width: 9px; }
   .week-bars { gap: 3px; }
 }
 @media (min-width: 992px) and (max-width: 1030px) {
-  .dash-week-card .ant-card-body { padding-left: 10px; padding-right: 10px; }
-  .dash-week-summary { font-size: 10px; gap: 2px 3px; }
-  .dash-week-summary .week-change { font-size: 10px; }
+  .dash-week-card .ant-card-body,
+  .dash-hourly-card .ant-card-body { padding-left: 10px; padding-right: 10px; }
+  .dash-week-summary,
+  .dash-hourly-note { font-size: 10px; gap: 2px 3px; }
+  .dash-week-summary .week-change,
+  .dash-hourly-note .week-change { font-size: 10px; }
 }
 @media (max-width: 991px) {
   .dash-stats-grid { height: auto; grid-template-columns: 1fr; }

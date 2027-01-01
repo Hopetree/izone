@@ -68,6 +68,9 @@ const EMPTY_STATS = {
   week_compare: EMPTY_WEEK_COMPARE,
   hourly_today: Array(24).fill(0),
   hourly_yesterday: Array(24).fill(0),
+  hourly_elapsed_hours: 0,
+  hourly_elapsed_today_pv: 0,
+  hourly_elapsed_yesterday_pv: 0,
 }
 
 function weekChange(current, previous) {
@@ -386,8 +389,9 @@ export default function Dashboard() {
               <Card className="dash-hourly-card" title="时段访问分布（今日 / 昨日）">
                 <HourlyChart today={stats.hourly_today || []} yesterday={stats.hourly_yesterday || []} />
                 <div className="dash-hourly-note">
-                  <span>今日合计 <strong>{today.pv}</strong> PV</span>
-                  <span>昨日合计 <strong>{yesterday.pv}</strong> PV</span>
+                  <span>今日已过 <strong>{stats.hourly_elapsed_today_pv ?? 0}</strong> PV</span>
+                  <span>昨日同时 <strong>{stats.hourly_elapsed_yesterday_pv ?? 0}</strong> PV</span>
+                  <span>环比 <WeekChange current={stats.hourly_elapsed_today_pv ?? 0} previous={stats.hourly_elapsed_yesterday_pv ?? 0} /></span>
                 </div>
               </Card>
               <Card

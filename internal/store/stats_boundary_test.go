@@ -8,6 +8,33 @@ import (
 	"github.com/Hopetree/izone/internal/database"
 )
 
+func TestHourlyElapsedTotals(t *testing.T) {
+	today := make([]int, 24)
+	yesterday := make([]int, 24)
+	for h := 0; h < 24; h++ {
+		today[h] = h + 1
+		yesterday[h] = (h + 1) * 2
+	}
+
+	cases := []struct {
+		name            string
+		now             time.Time
+		wantHours       int
+		wantTodayPV     int
+		wantYesterdayPV int
+	}{
+		{name: "midnight has no completed hour", now: time.Date(2027, 1, 1, 0, 30, 0, 0, shanghai), wantHours: 0, wantTodayPV: 0, wantYesterdayPV: 0},
+		{name: "morning uses completed hours only", now: time.Date(2027, 1, 1, 9, 15, 0, 0, shanghai), wantHours: 9, wantTodayPV: 45, wantYesterdayPV: 90},
+		{name: "late night excludes current hour", now: time.Date(2027, 1, 1, 23, 59, 0, 0, shanghai), wantHours: 23, wantTodayPV: 276, wantYesterdayPV: 552},
+	}
+	for _, tc := range cases {
+		hours, todayPV, yesterdayPV := hourlyElapsedTotals(tc.now, today, yesterday)
+		if hours != tc.wantHours || todayPV != tc.wantTodayPV || yesterdayPV != tc.wantYesterdayPV {
+			t.Fatalf("%s: got hours=%d today=%d yesterday=%d, want %d/%d/%d", tc.name, hours, todayPV, yesterdayPV, tc.wantHours, tc.wantTodayPV, tc.wantYesterdayPV)
+		}
+	}
+}
+
 func TestWeeklyCompareBoundaryDays(t *testing.T) {
 	db, err := database.Open(filepath.Join(t.TempDir(), "stats-boundary.db"))
 	if err != nil {

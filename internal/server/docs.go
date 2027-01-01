@@ -255,7 +255,7 @@ func (s *Server) buildAPIDocs() apiDocsResponse {
 					apiParam("path", "string", "前台路由路径，如 / 或 /archive/", true),
 				),
 				docEndpoint("GET", "/admin/dashboard", "获取内容统计", adminAuth, "返回文章、草稿、分类、标签、专题、便签、友链、写作提示词、问题反馈数量。"),
-				docEndpoint("GET", "/admin/stats/overview", "获取访问统计概览", adminAuth, "返回今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、每日明细、页面分布、热门文章与小时分布。",
+				docEndpoint("GET", "/admin/stats/overview", "获取访问统计概览", adminAuth, "返回今日/昨日/区间 PV、UV（区间 UV 为区间内去重访客）、每日明细、页面分布、热门文章、小时分布及今日已过/昨日同时累计 PV（按已过完整小时口径）。",
 					apiParam("days", "integer", "统计天数 1-90，默认 14", false),
 				),
 			},

@@ -61,20 +61,23 @@ type WeekCompare struct {
 }
 
 type StatsOverview struct {
-	Days              int              `json:"days"`
-	Today             StatsSummary     `json:"today"`
-	Yesterday         StatsSummary     `json:"yesterday"`
-	Range             StatsSummary     `json:"range"`
-	TotalArticleViews int              `json:"total_article_views"`
-	TotalPageViews    int              `json:"total_page_views"`
-	TotalVisitors     int              `json:"total_visitors"`
-	TotalArticles     int              `json:"total_articles"`
-	Daily             []DailyStat      `json:"daily"`
-	Pages             []PageStat       `json:"pages"`
-	TopArticles       []TopArticleStat `json:"top_articles"`
-	WeeklyCompare     WeekCompare      `json:"week_compare"`
-	HourlyToday       []int            `json:"hourly_today"`
-	HourlyYesterday   []int            `json:"hourly_yesterday"`
+	Days                     int              `json:"days"`
+	Today                    StatsSummary     `json:"today"`
+	Yesterday                StatsSummary     `json:"yesterday"`
+	Range                    StatsSummary     `json:"range"`
+	TotalArticleViews        int              `json:"total_article_views"`
+	TotalPageViews           int              `json:"total_page_views"`
+	TotalVisitors            int              `json:"total_visitors"`
+	TotalArticles            int              `json:"total_articles"`
+	Daily                    []DailyStat      `json:"daily"`
+	Pages                    []PageStat       `json:"pages"`
+	TopArticles              []TopArticleStat `json:"top_articles"`
+	WeeklyCompare            WeekCompare      `json:"week_compare"`
+	HourlyToday              []int            `json:"hourly_today"`
+	HourlyYesterday          []int            `json:"hourly_yesterday"`
+	HourlyElapsedHours       int              `json:"hourly_elapsed_hours"`
+	HourlyElapsedTodayPV     int              `json:"hourly_elapsed_today_pv"`
+	HourlyElapsedYesterdayPV int              `json:"hourly_elapsed_yesterday_pv"`
 }
 
 // AnalyticsEvent is a validated page/article view event produced by the HTTP
@@ -379,12 +382,35 @@ func (s *Store) StatsOverview(days int) (*StatsOverview, error) {
 	}
 	hRows.Close()
 
+	out.HourlyElapsedHours, out.HourlyElapsedTodayPV, out.HourlyElapsedYesterdayPV = hourlyElapsedTotals(now, out.HourlyToday, out.HourlyYesterday)
+
 	week, err := s.weeklyCompare(now, summaryFor)
 	if err != nil {
 		return nil, err
 	}
 	out.WeeklyCompare = week
 	return out, nil
+}
+
+// hourlyElapsedTotals compares today and yesterday over the same completed
+// hours: hours 0 through now.Hour()-1, excluding the still-in-progress hour.
+func hourlyElapsedTotals(now time.Time, today, yesterday []int) (elapsedHours, todayPV, yesterdayPV int) {
+	elapsedHours = now.Hour()
+	if elapsedHours < 0 {
+		elapsedHours = 0
+	}
+	if elapsedHours > 24 {
+		elapsedHours = 24
+	}
+	for h := 0; h < elapsedHours; h++ {
+		if h < len(today) {
+			todayPV += today[h]
+		}
+		if h < len(yesterday) {
+			yesterdayPV += yesterday[h]
+		}
+	}
+	return elapsedHours, todayPV, yesterdayPV
 }
 
 // weeklyCompare builds Monday-start week-over-week stats for a given local
