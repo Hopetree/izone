@@ -227,7 +227,7 @@ function NavPreview({ categories, links, loading }) {
         <div className="nav-page__inner">
           <div className="nav-hero">
             <div className="nav-hero__main">
-              <h1>好收藏就是要分享！</h1>
+              <h1>好收藏要分享！</h1>
             </div>
             {!loading && total > 0 ? (
               <div className="nav-hero__meta">
