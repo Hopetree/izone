@@ -6,8 +6,11 @@ type archiveYearCount struct {
 }
 
 // archiveYearBundles groups consecutive archive years (newest first) into
-// pages without ever splitting a year. A single year larger than pageSize
-// gets its own page instead of being truncated or split across pages.
+// pages without ever splitting a year. Years are added to the current page
+// until it reaches pageSize, so small years never become an underfilled page
+// on their own. A trailing underfilled page is merged into the previous page;
+// only when all articles together are smaller than pageSize can a page be
+// below that target. A single year larger than pageSize occupies its own page.
 func archiveYearBundles(years []archiveYearCount, pageSize int) [][]string {
 	if len(years) == 0 || pageSize <= 0 {
 		return nil
@@ -15,28 +18,30 @@ func archiveYearBundles(years []archiveYearCount, pageSize int) [][]string {
 	pages := make([][]string, 0)
 	current := make([]string, 0)
 	currentCount := 0
-	flush := func() {
-		if len(current) == 0 {
-			return
-		}
-		pages = append(pages, current)
-		current = make([]string, 0)
-		currentCount = 0
-	}
 	for _, item := range years {
-		if len(current) > 0 && currentCount+item.Count > pageSize {
-			flush()
-		}
 		current = append(current, item.Year)
 		currentCount += item.Count
+		if currentCount >= pageSize {
+			pages = append(pages, current)
+			current = make([]string, 0)
+			currentCount = 0
+		}
 	}
-	flush()
+	if len(current) > 0 {
+		if len(pages) > 0 {
+			pages[len(pages)-1] = append(pages[len(pages)-1], current...)
+		} else {
+			pages = append(pages, current)
+		}
+	}
 	return pages
 }
 
 // ListArchiveArticles returns archive articles paginated by whole-year groups.
 // Every year shown on a page includes all of that year's published articles;
-// page_size is a target capacity and may be exceeded by a single large year.
+// page_size is a minimum page-size target: years keep merging until a page
+// reaches the target, and only the final remaining group is merged backward
+// when necessary.
 func (s *Store) ListArchiveArticles(page, pageSize int) (PageResult[ArticleCard], error) {
 	page, pageSize = NormalizePage(page, pageSize)
 
