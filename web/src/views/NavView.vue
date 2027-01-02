@@ -10,7 +10,7 @@
     <div class="container nav-page__inner">
       <div class="nav-hero">
         <div class="nav-hero__main">
-          <h1>今天要去哪里？</h1>
+          <h1>好收藏就是要分享！</h1>
         </div>
         <div v-if="!loading && !error && nav.total" class="nav-hero__meta">
           <strong>{{ nav.total }}</strong><span>个站点 · {{ categories.length }} 个分类</span>
