@@ -1087,9 +1087,9 @@ func openAPIOperationDetails(method, path string) *oaOpDetails {
 		return &oaOpDetails{
 			Parameters: []map[string]any{
 				oaQueryParam("page", "integer", "页码，默认 1", false, map[string]any{"default": 1, "minimum": 1}),
-				oaQueryParam("page_size", "integer", "每页数量，默认 50，最大 200", false, map[string]any{"default": 50, "minimum": 1, "maximum": 200}),
+				oaQueryParam("page_size", "integer", "每页目标文章数量，默认 50，最大 200；按年份整组打包，单一年份超过该值时该年份独占一页且不拆分", false, map[string]any{"default": 50, "minimum": 1, "maximum": 200}),
 			},
-			Responses: map[string]any{"200": oaJSONResp("归档文章分页列表", oaRef("ArticlesPage"))},
+			Responses: map[string]any{"200": oaJSONResp("按年份整组分页的归档文章列表（同一年份的文章始终在同一页；单一年份可能超过 page_size）", oaRef("ArticlesPage"))},
 		}
 	case "GET /api/v1/search":
 		return &oaOpDetails{

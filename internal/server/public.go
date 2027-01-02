@@ -306,11 +306,7 @@ func (s *Server) handleArticleDetail(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleArchive(w http.ResponseWriter, r *http.Request) {
-	res, err := s.store.ListArticles(store.ListParams{
-		Page:     queryInt(r, "page", 1),
-		PageSize: queryInt(r, "page_size", 50),
-		Sort:     store.SortTime,
-	})
+	res, err := s.store.ListArchiveArticles(queryInt(r, "page", 1), queryInt(r, "page_size", 50))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
